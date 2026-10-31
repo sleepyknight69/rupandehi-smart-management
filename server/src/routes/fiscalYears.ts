@@ -1,0 +1,171 @@
+import { Router, Request, Response } from 'express';
+import { dbHelper } from '../db/connection';
+import { requireActiveAdmin } from '../middleware/auth';
+import { CarryForwardService } from '../services/carryForward';
+import { adToBs, bsToAd, isValidBsDate } from '../services/nepaliDate';
+
+const router = Router();
+
+// GET /api/fiscal-years
+router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
+  const years = dbHelper.all(`
+    SELECT fy.*, 
+      (SELECT COUNT(*) FROM sales_invoices WHERE fiscal_year_id = fy.id) as sales_count,
+      (SELECT COUNT(*) FROM purchase_invoices WHERE fiscal_year_id = fy.id) as purchase_count,
+      (SELECT COUNT(*) FROM vouchers WHERE fiscal_year_id = fy.id) as voucher_count,
+      cf.status as carry_forward_status,
+      cf.is_stale as carry_forward_stale
+    FROM fiscal_years fy
+    LEFT JOIN fiscal_year_carry_forwards cf ON cf.to_fiscal_year_id = fy.id
+    ORDER BY fy.id DESC
+  `);
+
+  res.json({ success: true, fiscalYears: years });
+});
+
+// POST /api/fiscal-years
+router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
+  const { name, startDateBs, endDateBs } = req.body;
+
+  if (!name || !startDateBs || !endDateBs) {
+    res.status(400).json({ success: false, error: 'Name, Start Date (BS), and End Date (BS) are required.' });
+    return;
+  }
+
+  if (!isValidBsDate(startDateBs) || !isValidBsDate(endDateBs)) {
+    res.status(400).json({ success: false, error: 'Invalid Bikram Sambat start or end date.' });
+    return;
+  }
+
+  const existing = dbHelper.get('SELECT id FROM fiscal_years WHERE name = ?', [name.trim()]);
+  if (existing) {
+    res.status(400).json({ success: false, error: `Fiscal year '${name}' already exists.` });
+    return;
+  }
+
+  const startDateAd = bsToAd(startDateBs);
+  const endDateAd = bsToAd(endDateBs);
+
+  if (startDateAd >= endDateAd) {
+    res.status(400).json({ success: false, error: 'Fiscal year start date must be before end date.' });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const result = dbHelper.run(
+    `INSERT INTO fiscal_years (name, start_date_bs, end_date_bs, start_date_ad, end_date_ad, is_closed, created_at)
+     VALUES (?, ?, ?, ?, ?, 0, ?)`,
+    [name.trim(), startDateBs, endDateBs, startDateAd, endDateAd, now]
+  );
+
+  dbHelper.logAudit(req.user!.id, 'CREATE', 'FISCAL_YEAR', Number(result.lastInsertRowid), JSON.stringify({ name, startDateBs, endDateBs }));
+
+  const created = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [result.lastInsertRowid]);
+  res.json({ success: true, fiscalYear: created, message: 'Fiscal year created successfully.' });
+});
+
+// PUT /api/fiscal-years/:id
+router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+  const id = parseInt(req.params.id, 10);
+  const { name, isClosed, reopenReason } = req.body;
+
+  const existing = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [id]);
+  if (!existing) {
+    res.status(404).json({ success: false, error: 'Fiscal year not found.' });
+    return;
+  }
+
+  const now = new Date().toISOString();
+
+  // If reopening a closed fiscal year
+  if (existing.is_closed === 1 && isClosed === false) {
+    if (!reopenReason || reopenReason.trim().length < 5) {
+      res.status(400).json({
+        success: false,
+        error: 'Reopening a closed fiscal year requires an explicit, documented explanation for audit compliance.'
+      });
+      return;
+    }
+
+    dbHelper.run(
+      `UPDATE fiscal_years 
+       SET is_closed = 0, reopened_at = ?, reopened_reason = ? 
+       WHERE id = ?`,
+      [now, reopenReason.trim(), id]
+    );
+
+    // Check if next year had already carried forward from this year, mark it stale!
+    dbHelper.run(
+      `UPDATE fiscal_year_carry_forwards 
+       SET is_stale = 1 
+       WHERE from_fiscal_year_id = ?`,
+      [id]
+    );
+
+    dbHelper.logAudit(req.user!.id, 'REOPEN', 'FISCAL_YEAR', id, JSON.stringify({ reason: reopenReason }));
+
+    const updated = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [id]);
+    res.json({ success: true, fiscalYear: updated, message: 'Fiscal year reopened. Audit trail recorded.' });
+    return;
+  }
+
+  // If closing the fiscal year
+  if (existing.is_closed === 0 && isClosed === true) {
+    dbHelper.run('UPDATE fiscal_years SET is_closed = 1 WHERE id = ?', [id]);
+    dbHelper.logAudit(req.user!.id, 'CLOSE', 'FISCAL_YEAR', id, 'Fiscal year closed');
+
+    const updated = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [id]);
+    res.json({ success: true, fiscalYear: updated, message: 'Fiscal year closed. Edits to this year will be rejected.' });
+    return;
+  }
+
+  // Update label
+  if (name) {
+    dbHelper.run('UPDATE fiscal_years SET name = ? WHERE id = ?', [name.trim(), id]);
+  }
+
+  const updated = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [id]);
+  res.json({ success: true, fiscalYear: updated, message: 'Fiscal year updated.' });
+});
+
+// GET /api/fiscal-years/carry-forward/preview
+router.get('/carry-forward/preview', requireActiveAdmin, (req: Request, res: Response) => {
+  const fromFyId = parseInt(req.query.fromFyId as string, 10);
+  const toFyId = parseInt(req.query.toFyId as string, 10);
+
+  if (!fromFyId || !toFyId) {
+    res.status(400).json({ success: false, error: 'Both fromFyId and toFyId are required.' });
+    return;
+  }
+
+  try {
+    const preview = CarryForwardService.preview(fromFyId, toFyId);
+    res.json({ success: true, ...preview });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// POST /api/fiscal-years/carry-forward/execute
+router.post('/carry-forward/execute', requireActiveAdmin, (req: Request, res: Response) => {
+  const { fromFyId, toFyId, forceReconcile } = req.body;
+
+  if (!fromFyId || !toFyId) {
+    res.status(400).json({ success: false, error: 'Both fromFyId and toFyId are required.' });
+    return;
+  }
+
+  try {
+    const result = CarryForwardService.execute(fromFyId, toFyId, req.user!.id, Boolean(forceReconcile));
+    res.json({
+      success: true,
+      message: `Carry-forward successfully completed: ${result.accountsCarried} accounts and ${result.itemsCarried} item stocks transferred.`,
+      ...result
+    });
+  } catch (err: any) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+export default router;
+

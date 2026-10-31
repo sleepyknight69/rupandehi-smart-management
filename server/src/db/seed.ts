@@ -1,0 +1,148 @@
+import bcrypt from 'bcryptjs';
+import { dbHelper } from './connection';
+
+export async function seedInitialData(): Promise<void> {
+  const now = new Date().toISOString();
+
+  // 1. One-time Administrator Bootstrap
+  const existingUser = dbHelper.get('SELECT * FROM users WHERE username = ?', ['Rupandehi']);
+  if (!existingUser) {
+    const passwordHash = await bcrypt.hash('Shriamsh', 10);
+    dbHelper.run(
+      `INSERT INTO users (username, password_hash, email, email_verified, must_change_password, created_at, updated_at)
+       VALUES (?, ?, NULL, 0, 1, ?, ?)`,
+      ['Rupandehi', passwordHash, now, now]
+    );
+  }
+
+  // 2. Default Business Settings
+  const existingSettings = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  if (!existingSettings) {
+    dbHelper.run(
+      `INSERT INTO business_settings 
+       (id, business_name, short_name, pan_number, address, country, phone, email, currency, timezone, date_preference, logo_path, is_onboarded, allow_negative_stock, updated_at)
+       VALUES (1, ?, ?, ?, ?, 'Nepal', ?, ?, 'NPR', 'Asia/Kathmandu', 'BS', '/uploads/logo.png', 0, 0, ?)`,
+      [
+        'New Rupandehi Books and Stationers',
+        'RSM',
+        '300670905',
+        'Ward No. 4, Butwal, Rupandehi, Nepal',
+        '9857020000',
+        'admin@rupandehibooks.com',
+        now
+      ]
+    );
+  }
+
+  // 3. Default Fiscal Year (2082/83 BS)
+  const existingFY = dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2082/83 BS']);
+  let fyId = existingFY?.id;
+  if (!existingFY) {
+    const result = dbHelper.run(
+      `INSERT INTO fiscal_years (name, start_date_bs, end_date_bs, start_date_ad, end_date_ad, is_closed, created_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?)`,
+      ['2082/83 BS', '2082-04-01', '2083-03-31', '2025-07-16', '2026-07-15', now]
+    );
+    fyId = result.lastInsertRowid;
+  }
+
+  // Also create current fiscal year 2083/84 BS so user can test switching or carry forward!
+  const existingFY2 = dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2083/84 BS']);
+  if (!existingFY2) {
+    dbHelper.run(
+      `INSERT INTO fiscal_years (name, start_date_bs, end_date_bs, start_date_ad, end_date_ad, is_closed, created_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?)`,
+      ['2083/84 BS', '2083-04-01', '2084-03-31', '2026-07-16', '2027-07-15', now]
+    );
+  }
+
+  // 4. Default Account Groups
+  const defaultGroups = [
+    { name: 'Sundry Debtors', nature: 'ASSET', is_system: 1 },
+    { name: 'Sundry Creditors', nature: 'LIABILITY', is_system: 1 },
+    { name: 'Cash-in-hand', nature: 'ASSET', is_system: 1 },
+    { name: 'Bank Accounts', nature: 'ASSET', is_system: 1 },
+    { name: 'Sales Accounts', nature: 'REVENUE', is_system: 1 },
+    { name: 'Purchase Accounts', nature: 'EXPENSE', is_system: 1 },
+    { name: 'Duties and Taxes', nature: 'LIABILITY', is_system: 1 },
+    { name: 'Discount Allowed', nature: 'EXPENSE', is_system: 1 },
+    { name: 'Discount Received', nature: 'REVENUE', is_system: 1 },
+    { name: 'Rounding Off', nature: 'EXPENSE', is_system: 1 },
+    { name: 'Direct Expenses', nature: 'EXPENSE', is_system: 0 },
+    { name: 'Indirect Expenses', nature: 'EXPENSE', is_system: 0 },
+  ];
+
+  for (const g of defaultGroups) {
+    const exists = dbHelper.get('SELECT id FROM account_groups WHERE name = ?', [g.name]);
+    if (!exists) {
+      dbHelper.run(
+        `INSERT INTO account_groups (name, nature, is_system, is_active, created_at)
+         VALUES (?, ?, ?, 1, ?)`,
+        [g.name, g.nature, g.is_system, now]
+      );
+    }
+  }
+
+  // Helper to get group ID
+  const getGroupId = (name: string): number => {
+    const row = dbHelper.get('SELECT id FROM account_groups WHERE name = ?', [name]);
+    return row ? row.id : 1;
+  };
+
+  // 5. System Accounts
+  const defaultAccounts = [
+    { code: 'ACC-CASH', name: 'Cash in Hand', group: 'Cash-in-hand', is_system: 1 },
+    { code: 'ACC-BANK1', name: 'Nabil Bank Ltd.', group: 'Bank Accounts', is_system: 1 },
+    { code: 'ACC-SALES', name: 'Sales Account', group: 'Sales Accounts', is_system: 1 },
+    { code: 'ACC-PURCH', name: 'Purchase Account', group: 'Purchase Accounts', is_system: 1 },
+    { code: 'ACC-SRTN', name: 'Sales Return Account', group: 'Sales Accounts', is_system: 1 },
+    { code: 'ACC-PRTN', name: 'Purchase Return Account', group: 'Purchase Accounts', is_system: 1 },
+    { code: 'ACC-VAT-OUT', name: 'Output VAT 13%', group: 'Duties and Taxes', is_system: 1 },
+    { code: 'ACC-VAT-IN', name: 'Input VAT 13%', group: 'Duties and Taxes', is_system: 1 },
+    { code: 'ACC-DISC-ALW', name: 'Discount Allowed', group: 'Discount Allowed', is_system: 1 },
+    { code: 'ACC-DISC-REC', name: 'Discount Received', group: 'Discount Received', is_system: 1 },
+    { code: 'ACC-RND', name: 'Rounding Adjustment', group: 'Rounding Off', is_system: 1 },
+  ];
+
+  for (const a of defaultAccounts) {
+    const exists = dbHelper.get('SELECT id FROM accounts WHERE code = ? OR name = ?', [a.code, a.name]);
+    if (!exists) {
+      dbHelper.run(
+        `INSERT INTO accounts (code, name, group_id, country, is_system, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, 'Nepal', ?, 1, ?, ?)`,
+        [a.code, a.name, getGroupId(a.group), a.is_system, now, now]
+      );
+    }
+  }
+
+  // 6. Default Units
+  const defaultUnits = [
+    { name: 'Piece', symbol: 'Pcs' },
+    { name: 'Set', symbol: 'Set' },
+    { name: 'Packet', symbol: 'Pkt' },
+    { name: 'Box', symbol: 'Box' },
+    { name: 'Dozen', symbol: 'Dzn' },
+  ];
+
+  for (const u of defaultUnits) {
+    const exists = dbHelper.get('SELECT id FROM units WHERE name = ?', [u.name]);
+    if (!exists) {
+      dbHelper.run(`INSERT INTO units (name, symbol, is_active, created_at) VALUES (?, ?, 1, ?)`, [u.name, u.symbol, now]);
+    }
+  }
+
+  // 7. Default Item Groups
+  const defaultItemGroups = [
+    { name: 'School Textbooks', description: 'Curriculum books for Grade 1 to 10' },
+    { name: 'Higher Secondary & College', description: 'Class 11, 12, BBS, BBA textbooks' },
+    { name: 'Stationery & Notebooks', description: 'Registers, copies, pens, paper' },
+    { name: 'General & Reference Books', description: 'Dictionaries, literature, guides' },
+  ];
+
+  for (const ig of defaultItemGroups) {
+    const exists = dbHelper.get('SELECT id FROM item_groups WHERE name = ?', [ig.name]);
+    if (!exists) {
+      dbHelper.run(`INSERT INTO item_groups (name, description, is_active, created_at) VALUES (?, ?, 1, ?)`, [ig.name, ig.description, now]);
+    }
+  }
+}

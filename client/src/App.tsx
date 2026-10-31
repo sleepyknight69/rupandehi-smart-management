@@ -1,0 +1,238 @@
+import React, { useState } from 'react';
+import { useAuth } from './context/AuthContext';
+import { Login } from './pages/Login';
+import { Onboarding } from './pages/Onboarding';
+import { Layout } from './components/Layout';
+import { NavItemKey } from './components/Sidebar';
+
+import { MasterGateway } from './pages/Gateway/MasterGateway';
+import { Overview } from './pages/Overview';
+import { AccountsList } from './pages/Accounts/AccountsList';
+import { AccountEntryPage } from './pages/Accounts/AccountEntryPage';
+import { AccountGroupEntryPage } from './pages/Accounts/AccountGroupEntryPage';
+import { ItemsList } from './pages/Items/ItemsList';
+import { ItemEntryPage } from './pages/Items/ItemEntryPage';
+import { ItemGroupEntryPage } from './pages/Items/ItemGroupEntryPage';
+import { SalesList } from './pages/Sales/SalesList';
+import { SalesEntry } from './pages/Sales/SalesEntry';
+import { SalesReturnEntry } from './pages/Sales/SalesReturnEntry';
+import { SalesReturnsList } from './pages/Sales/SalesReturnsList';
+import { SalesConfirmationHub } from './pages/SalesConfirmation/SalesConfirmationHub';
+import { PurchasesList } from './pages/Purchases/PurchasesList';
+import { PurchaseEntry } from './pages/Purchases/PurchaseEntry';
+import { PurchaseReturnEntry } from './pages/Purchases/PurchaseReturnEntry';
+import { PaymentsList } from './pages/Payments/PaymentsList';
+import { ReceiptsList } from './pages/Receipts/ReceiptsList';
+import { FinancialNotesList } from './pages/FinancialNotes/FinancialNotesList';
+import { CalendarView } from './pages/Calendar/CalendarView';
+import { ReportsHub } from './pages/Reports/ReportsHub';
+import { SettingsHub } from './pages/Settings/SettingsHub';
+import { DocumentsView } from './pages/Documents/DocumentsView';
+import { GlobalAlertModal } from './components/GlobalAlertModal';
+
+export const App: React.FC = () => {
+  const { user, settings, loading } = useAuth();
+  const [currentNav, setCurrentNav] = useState<NavItemKey>('overview');
+  const [navParams, setNavParams] = useState<any>({});
+  const [selectedLedgerAccountId, setSelectedLedgerAccountId] = useState<number | null>(null);
+
+  const handleNavigate = (nav: NavItemKey, params?: any) => {
+    setCurrentNav(nav);
+    setNavParams(params || {});
+  };
+
+  // Splash Loading
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+        <img
+          src="/logo.png"
+          alt="RSM Logo"
+          className="w-16 h-16 object-contain mb-3 animate-pulse"
+        />
+        <h2 className="text-base font-bold text-slate-800">Rupandehi Smart Management</h2>
+        <p className="text-xs text-slate-500 mt-1">Starting wholesale system...</p>
+      </div>
+    );
+  }
+
+  // Not Authenticated
+  if (!user) {
+    return (
+      <>
+        <GlobalAlertModal />
+        <Login />
+      </>
+    );
+  }
+
+  // First Login Onboarding Requirement (or if password must be changed)
+  if (user.mustChangePassword || !settings?.is_onboarded) {
+    return (
+      <>
+        <GlobalAlertModal />
+        <Onboarding />
+      </>
+    );
+  }
+
+  // Main Authenticated Application Layout
+  return (
+    <>
+      <GlobalAlertModal />
+      <Layout currentNav={currentNav} onNavigate={handleNavigate}>
+      {/* 0. Master Gateway */}
+      {currentNav === 'gateway' && (
+        <MasterGateway onNavigate={handleNavigate} />
+      )}
+
+      {/* 1. Dashboard Overview */}
+      {currentNav === 'overview' && (
+        <Overview onNavigate={handleNavigate} />
+      )}
+
+      {/* 2. Accounts & Ledger */}
+      {currentNav === 'accounts' && (
+        <AccountsList
+          onNavigate={handleNavigate}
+          onSelectAccountForLedger={(accId) => {
+            setSelectedLedgerAccountId(accId);
+            handleNavigate('reports');
+          }}
+        />
+      )}
+
+      {/* Dedicated Full Page Account Add / Edit */}
+      {currentNav === 'account-add' && (
+        <AccountEntryPage
+          accountId={navParams.accountId || null}
+          onNavigate={handleNavigate}
+        />
+      )}
+
+      {/* Dedicated Full Page Account Group Add */}
+      {currentNav === 'account-group-add' && (
+        <AccountGroupEntryPage onNavigate={handleNavigate} />
+      )}
+
+      {/* 3. Items & Inventory */}
+      {currentNav === 'items' && (
+        <ItemsList onNavigate={handleNavigate} />
+      )}
+
+      {/* Dedicated Full Page Item Add / Edit */}
+      {currentNav === 'item-add' && (
+        <ItemEntryPage
+          itemId={navParams.itemId || null}
+          onNavigate={handleNavigate}
+        />
+      )}
+
+      {/* Dedicated Full Page Item Group Add */}
+      {currentNav === 'item-group-add' && (
+        <ItemGroupEntryPage onNavigate={handleNavigate} />
+      )}
+
+      {/* 4. Sales Suite (Add, Modify/Edit, List, Returns) */}
+      {currentNav === 'sales-add' && (
+        <SalesEntry mode="add" onNavigate={handleNavigate} />
+      )}
+
+      {currentNav === 'sales-edit' && (
+        <SalesEntry
+          mode="edit"
+          editInvoiceId={navParams.invoiceId || null}
+          onNavigate={handleNavigate}
+        />
+      )}
+
+      {(currentNav === 'sales' || currentNav === 'sales-list') && (
+        <SalesList onNavigate={handleNavigate} />
+      )}
+
+      {currentNav === 'returns-sales-add' && (
+        <SalesReturnEntry onNavigate={handleNavigate} />
+      )}
+
+      {currentNav === 'returns-sales-list' && (
+        <SalesReturnsList onNavigate={handleNavigate} />
+      )}
+
+      {/* Sales Confirmation (Transaction & Balance Audit Letters) */}
+      {currentNav === 'sales-confirmation' && (
+        <SalesConfirmationHub onNavigate={handleNavigate} />
+      )}
+
+      {/* 5. Purchases Suite (Add, Modify/Edit, List, Returns) */}
+      {currentNav === 'purchases-add' && (
+        <PurchaseEntry mode="add" onNavigate={handleNavigate} />
+      )}
+
+      {currentNav === 'purchases-edit' && (
+        <PurchaseEntry
+          mode="edit"
+          editPurchaseId={navParams.purchaseId || null}
+          onNavigate={handleNavigate}
+        />
+      )}
+
+      {(currentNav === 'purchases' || currentNav === 'purchases-list') && (
+        <PurchasesList onNavigate={handleNavigate} />
+      )}
+
+      {currentNav === 'returns-purchases-add' && (
+        <PurchaseReturnEntry onNavigate={handleNavigate} />
+      )}
+
+      {currentNav === 'returns-purchases-list' && (
+        <PurchasesList onNavigate={handleNavigate} initialTab="returns" />
+      )}
+
+      {/* 6. Cheques & BS/AD Calendar */}
+      {currentNav === 'calendar' && (
+        <CalendarView onNavigate={handleNavigate} />
+      )}
+
+      {/* 7. Receipts (Inward Collections) */}
+      {currentNav === 'receipts-add' && (
+        <ReceiptsList onNavigate={handleNavigate} initialOpenAdd={true} />
+      )}
+
+      {(currentNav === 'receipts' || currentNav === 'receipts-list') && (
+        <ReceiptsList onNavigate={handleNavigate} />
+      )}
+
+      {/* 8. Payments (Outward Disbursements) */}
+      {currentNav === 'payments-add' && (
+        <PaymentsList onNavigate={handleNavigate} initialOpenAdd={true} />
+      )}
+
+      {(currentNav === 'payments' || currentNav === 'payments-list') && (
+        <PaymentsList onNavigate={handleNavigate} />
+      )}
+
+      {/* Financial Notes (Debit & Credit Notes) */}
+      {currentNav === 'financial-notes' && (
+        <FinancialNotesList onNavigate={handleNavigate} />
+      )}
+
+      {/* 9. Financial & Tax Reports Hub */}
+      {currentNav === 'reports' && (
+        <ReportsHub initialAccountId={selectedLedgerAccountId} />
+      )}
+
+      {/* 10. System Settings */}
+      {currentNav === 'settings' && (
+        <SettingsHub />
+      )}
+
+      {/* 11. Business Documents Vault */}
+      {currentNav === 'documents' && (
+        <DocumentsView onNavigate={handleNavigate} />
+      )}
+    </Layout>
+    </>
+  );
+};
+
+export default App;
