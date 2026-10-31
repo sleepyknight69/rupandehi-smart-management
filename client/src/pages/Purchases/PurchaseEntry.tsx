@@ -488,10 +488,26 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
 
   // Load supplier balance
   useEffect(() => {
-    if (!supplierId || !activeFiscalYear) {
+    if (!supplierId || Number(supplierId) <= 0 || !activeFiscalYear) {
       setSupplierBalance(null);
       return;
     }
+
+    // If suppliers are loaded and this ID does not exist in the database, clear it
+    if (suppliers.length > 0 && !suppliers.some((s) => s.id === Number(supplierId))) {
+      setSupplierId(0);
+      setSupplierBalance(null);
+      try {
+        const rawDraft = sessionStorage.getItem('rsm_purchase_draft');
+        if (rawDraft) {
+          const d = JSON.parse(rawDraft);
+          delete d.supplierId;
+          sessionStorage.setItem('rsm_purchase_draft', JSON.stringify(d));
+        }
+      } catch {}
+      return;
+    }
+
     api.get(`/accounts/${supplierId}?fiscalYearId=${activeFiscalYear.id}`)
       .then((res) => {
         if (res.success && res.account) {
@@ -502,7 +518,7 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
         }
       })
       .catch(() => setSupplierBalance(null));
-  }, [supplierId, activeFiscalYear]);
+  }, [supplierId, activeFiscalYear, suppliers]);
 
   const handleSelectRowItem = (rowIndex: number, item: Item) => {
     const listPrice = item.purchase_price && item.purchase_price > 0 ? item.purchase_price : item.mrp;

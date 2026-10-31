@@ -73,8 +73,10 @@ export async function apiRequest<T = any>(
       window.dispatchEvent(new Event('rsm_unauthorized'));
     }
 
-    // Immediately pop up alert so client sees it right away
-    showPopupAlert(friendlyMsg, 'Notice');
+    // Immediately pop up alert for mutations (POST, PUT, DELETE) so user sees operation errors
+    if (options.method && options.method !== 'GET') {
+      showPopupAlert(friendlyMsg, 'Notice');
+    }
 
     throw new ApiError(friendlyMsg, response.status, data.requiresPasswordChange);
   }

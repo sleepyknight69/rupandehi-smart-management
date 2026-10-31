@@ -512,10 +512,26 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
 
   // Fetch party live balance when customer changes
   useEffect(() => {
-    if (!customerId || !activeFiscalYear) {
+    if (!customerId || Number(customerId) <= 0 || !activeFiscalYear) {
       setCustomerBalance(null);
       return;
     }
+
+    // If customers are loaded and this ID does not exist in the database, clear it
+    if (customers.length > 0 && !customers.some((c) => c.id === Number(customerId))) {
+      setCustomerId(0);
+      setCustomerBalance(null);
+      try {
+        const rawDraft = sessionStorage.getItem('rsm_sales_draft');
+        if (rawDraft) {
+          const d = JSON.parse(rawDraft);
+          delete d.customerId;
+          sessionStorage.setItem('rsm_sales_draft', JSON.stringify(d));
+        }
+      } catch {}
+      return;
+    }
+
     api.get(`/accounts/${customerId}?fiscalYearId=${activeFiscalYear.id}`)
       .then((res) => {
         if (res.success && res.account) {
@@ -526,7 +542,7 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
         }
       })
       .catch(() => setCustomerBalance(null));
-  }, [customerId, activeFiscalYear]);
+  }, [customerId, activeFiscalYear, customers]);
 
   // Row operations
   const handleSelectRowItem = (rowIndex: number, item: Item) => {
