@@ -8,8 +8,8 @@ export function runMigrations(): void {
       username TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
       email TEXT,
-      email_verified INTEGER NOT NULL DEFAULT 0,
-      must_change_password INTEGER NOT NULL DEFAULT 1,
+      email_verified INTEGER NOT NULL DEFAULT 1,
+      must_change_password INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -57,8 +57,8 @@ export function runMigrations(): void {
       timezone TEXT NOT NULL DEFAULT 'Asia/Kathmandu',
       date_preference TEXT NOT NULL DEFAULT 'BS',
       logo_path TEXT,
-      is_onboarded INTEGER NOT NULL DEFAULT 0,
-      allow_negative_stock INTEGER NOT NULL DEFAULT 0,
+      is_onboarded INTEGER NOT NULL DEFAULT 1,
+      allow_negative_stock INTEGER NOT NULL DEFAULT 1,
       updated_at TEXT NOT NULL
     );
 

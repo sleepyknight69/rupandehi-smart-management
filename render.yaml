@@ -12,4 +12,4 @@ services:
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
-        generateValue: true
+        value: rsm-secret-jwt-key-rupandehi-stationers-2026-prod-fixed

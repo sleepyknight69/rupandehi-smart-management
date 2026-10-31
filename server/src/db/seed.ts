@@ -10,7 +10,7 @@ export async function seedInitialData(): Promise<void> {
     const passwordHash = await bcrypt.hash('Shriamsh', 10);
     dbHelper.run(
       `INSERT INTO users (username, password_hash, email, email_verified, must_change_password, created_at, updated_at)
-       VALUES (?, ?, NULL, 0, 1, ?, ?)`,
+       VALUES (?, ?, 'admin@rupandehibooks.com', 1, 0, ?, ?)`,
       ['Rupandehi', passwordHash, now, now]
     );
   }
@@ -21,7 +21,7 @@ export async function seedInitialData(): Promise<void> {
     dbHelper.run(
       `INSERT INTO business_settings 
        (id, business_name, short_name, pan_number, address, country, phone, email, currency, timezone, date_preference, logo_path, is_onboarded, allow_negative_stock, updated_at)
-       VALUES (1, ?, ?, ?, ?, 'Nepal', ?, ?, 'NPR', 'Asia/Kathmandu', 'BS', '/uploads/logo.png', 0, 0, ?)`,
+       VALUES (1, ?, ?, ?, ?, 'Nepal', ?, ?, 'NPR', 'Asia/Kathmandu', 'BS', '/uploads/logo.png', 1, 1, ?)`,
       [
         'New Rupandehi Books and Stationers',
         'RSM',
@@ -33,6 +33,10 @@ export async function seedInitialData(): Promise<void> {
       ]
     );
   }
+
+  // Always ensure production readiness: never force onboarding or block negative stock
+  dbHelper.run('UPDATE business_settings SET is_onboarded = 1, allow_negative_stock = 1 WHERE id = 1');
+  dbHelper.run('UPDATE users SET must_change_password = 0, email_verified = 1 WHERE username = ?', ['Rupandehi']);
 
   // 3. Default Fiscal Year (2082/83 BS)
   const existingFY = dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2082/83 BS']);

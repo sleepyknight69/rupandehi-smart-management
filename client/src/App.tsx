@@ -66,15 +66,6 @@ export const App: React.FC = () => {
     );
   }
 
-  // First Login Onboarding Requirement (or if password must be changed)
-  if (user.mustChangePassword || !settings?.is_onboarded) {
-    return (
-      <>
-        <GlobalAlertModal />
-        <Onboarding />
-      </>
-    );
-  }
 
   // Main Authenticated Application Layout
   return (

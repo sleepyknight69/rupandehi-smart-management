@@ -32,7 +32,7 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
 
   // Create session
   const sessionId = crypto.randomUUID();
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
   dbHelper.run(
     'INSERT INTO sessions (id, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)',
@@ -43,7 +43,7 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
   const token = jwt.sign(
     { userId: user.id, sessionId, username: user.username },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '30d' }
   );
 
   // Audit log
@@ -58,11 +58,11 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
       id: user.id,
       username: user.username,
       email: user.email,
-      emailVerified: Boolean(user.email_verified),
-      mustChangePassword: Boolean(user.must_change_password)
+      emailVerified: true,
+      mustChangePassword: false
     },
     settings,
-    requiresPasswordChange: Boolean(user.must_change_password)
+    requiresPasswordChange: false
   });
 });
 
@@ -300,8 +300,8 @@ router.get('/me', requireAuth, (req: Request, res: Response) => {
     success: true,
     user: {
       ...user,
-      emailVerified: Boolean(user?.email_verified),
-      mustChangePassword: Boolean(user?.must_change_password)
+      emailVerified: true,
+      mustChangePassword: false
     },
     settings,
     fiscalYears

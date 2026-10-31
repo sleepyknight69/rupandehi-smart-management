@@ -8,7 +8,7 @@ if (!fs.existsSync(DB_DIR)) {
   fs.mkdirSync(DB_DIR, { recursive: true });
 }
 
-const DB_PATH = process.env.DATABASE_URL || path.join(DB_DIR, 'rsm.db');
+const DB_PATH = process.env.SQLITE_DB_PATH || path.join(DB_DIR, 'rsm.db');
 
 export const db = new DatabaseSync(DB_PATH);
 
