@@ -203,8 +203,8 @@ export const FinancialNoteModal: React.FC<FinancialNoteModalProps> = ({
     const groupName = acc.group_name || '';
     return {
       id: acc.id,
-      label: `[${acc.code}] ${acc.name}`,
-      subLabel: `${groupName} • ${acc.group_nature || ''}`,
+      label: acc.address?.trim() ? `[${acc.code}] ${acc.name} (${acc.address.trim()})` : `[${acc.code}] ${acc.name}`,
+      subLabel: `${groupName} • ${acc.group_nature || ''} • ${acc.address || ''}`,
       badge: groupName,
       badgeColor: groupName.includes('Debtor')
         ? 'bg-blue-50 text-blue-700'
@@ -225,7 +225,7 @@ export const FinancialNoteModal: React.FC<FinancialNoteModalProps> = ({
     })
     .map((acc) => ({
       id: acc.id,
-      label: `[${acc.code}] ${acc.name}`,
+      label: acc.address?.trim() ? `[${acc.code}] ${acc.name} (${acc.address.trim()})` : `[${acc.code}] ${acc.name}`,
       subLabel: [acc.phone, acc.address].filter(Boolean).join(' • '),
       raw: acc
     }));

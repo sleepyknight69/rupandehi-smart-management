@@ -269,8 +269,8 @@ export const AccountLedgerReport: React.FC<AccountLedgerReportProps> = ({
 
   const accountOptions: ComboboxOption[] = accounts.map((acc) => ({
     id: acc.id,
-    label: acc.name,
-    subLabel: `${acc.code || ''} • ${acc.group_name || ''} • ${acc.phone || ''}`,
+    label: acc.address?.trim() ? `${acc.name} (${acc.address.trim()})` : acc.name,
+    subLabel: `${acc.code || ''} • ${acc.group_name || ''} • ${acc.address || ''} • ${acc.phone || ''}`,
     badge: acc.group_name
   }));
 

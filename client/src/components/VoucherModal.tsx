@@ -187,8 +187,8 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
 
   const partyComboboxOptions: ComboboxOption[] = parties.map((p) => ({
     id: p.id,
-    label: p.name,
-    subLabel: p.phone ? `Phone: ${p.phone}` : p.code ? `Code: ${p.code}` : undefined,
+    label: p.address?.trim() ? `${p.name} (${p.address.trim()})` : p.name,
+    subLabel: [p.phone ? `Phone: ${p.phone}` : '', p.address || '', p.code ? `Code: ${p.code}` : ''].filter(Boolean).join(' • '),
     badge: p.currentBalance !== undefined ? `NPR ${p.currentBalance.toFixed(0)} ${p.currentBalanceType || ''}` : undefined,
     badgeColor: p.currentBalanceType === 'CR' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
   }));

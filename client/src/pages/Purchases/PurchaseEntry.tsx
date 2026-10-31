@@ -749,7 +749,7 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
 
   const supplierOptions: ComboboxOption[] = suppliers.map((s) => ({
     id: s.id,
-    label: s.name,
+    label: s.address?.trim() ? `${s.name} (${s.address.trim()})` : s.name,
     subLabel: [s.phone, s.address].filter(Boolean).join(' • '),
     badge: s.pan_number ? `PAN: ${s.pan_number}` : undefined,
     badgeColor: 'bg-amber-50 text-amber-800 border border-amber-200',

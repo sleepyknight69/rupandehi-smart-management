@@ -152,6 +152,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <kbd className="text-[11px] text-slate-400 font-mono shrink-0 ml-2">Alt+D</kbd>
           </button>
 
+          {/* Accounts & Khatas - Top Priority */}
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate('accounts');
+              onCloseMobile();
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
+              currentNav === 'accounts' || currentNav === 'account-add' || currentNav === 'account-group-add'
+                ? 'bg-rsm-600 text-white shadow-xs font-semibold'
+                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Users className={`w-4 h-4 ${currentNav === 'accounts' || currentNav === 'account-add' || currentNav === 'account-group-add' ? 'text-white' : 'text-slate-400'}`} />
+              <span>Accounts & Khatas</span>
+            </div>
+            <kbd className="text-[11px] text-slate-400 font-mono">Alt+A</kbd>
+          </button>
+
+          {/* Reports & Registers - Top Priority */}
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate('reports');
+              onCloseMobile();
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
+              currentNav === 'reports'
+                ? 'bg-rsm-600 text-white shadow-xs font-semibold'
+                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <FileSpreadsheet className={`w-4 h-4 ${currentNav === 'reports' ? 'text-white' : 'text-slate-400'}`} />
+              <span>Reports & Registers</span>
+            </div>
+          </button>
+
+          {/* Documents Vault - Top Priority */}
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate('documents');
+              onCloseMobile();
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
+              currentNav === 'documents'
+                ? 'bg-rsm-600 text-white shadow-xs font-semibold'
+                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <FolderArchive className={`w-4 h-4 ${currentNav === 'documents' ? 'text-white' : 'text-slate-400'}`} />
+              <span>Documents Vault</span>
+            </div>
+          </button>
+
           {/* Section Divider */}
           <div className="pt-3 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Billing & Invoices
@@ -537,25 +595,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Section Divider */}
           <div className="pt-3 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Catalog & General Ledger
+            Catalog & System
           </div>
-
-          {/* Accounts */}
-          <button
-            type="button"
-            onClick={() => {
-              onNavigate('accounts');
-              onCloseMobile();
-            }}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
-              currentNav === 'accounts'
-                ? 'bg-rsm-600 text-white shadow-xs font-semibold'
-                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
-            }`}
-          >
-            <Users className={`w-4 h-4 ${currentNav === 'accounts' ? 'text-white' : 'text-slate-400'}`} />
-            <span>Accounts & Khatas</span>
-          </button>
 
           {/* Items */}
           <button
@@ -565,47 +606,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onCloseMobile();
             }}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
-              currentNav === 'items'
+              currentNav === 'items' || currentNav === 'item-add' || currentNav === 'item-group-add'
                 ? 'bg-rsm-600 text-white shadow-xs font-semibold'
                 : 'text-slate-300 hover:bg-slate-900 hover:text-white'
             }`}
           >
-            <Package className={`w-4 h-4 ${currentNav === 'items' ? 'text-white' : 'text-slate-400'}`} />
+            <Package className={`w-4 h-4 ${currentNav === 'items' || currentNav === 'item-add' || currentNav === 'item-group-add' ? 'text-white' : 'text-slate-400'}`} />
             <span>Items & Inventory</span>
-          </button>
-
-          {/* Reports */}
-          <button
-            type="button"
-            onClick={() => {
-              onNavigate('reports');
-              onCloseMobile();
-            }}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
-              currentNav === 'reports'
-                ? 'bg-rsm-600 text-white shadow-xs font-semibold'
-                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
-            }`}
-          >
-            <FileSpreadsheet className={`w-4 h-4 ${currentNav === 'reports' ? 'text-white' : 'text-slate-400'}`} />
-            <span>Reports & Registers</span>
-          </button>
-
-          {/* Company Documents Vault */}
-          <button
-            type="button"
-            onClick={() => {
-              onNavigate('documents');
-              onCloseMobile();
-            }}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
-              currentNav === 'documents'
-                ? 'bg-rsm-600 text-white shadow-xs font-semibold'
-                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
-            }`}
-          >
-            <FolderArchive className={`w-4 h-4 ${currentNav === 'documents' ? 'text-white' : 'text-slate-400'}`} />
-            <span>Documents Vault</span>
           </button>
 
           {/* Settings */}

@@ -364,8 +364,8 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
 
   const customerOptions: ComboboxOption[] = customers.map((c) => ({
     id: c.id,
-    label: c.name,
-    subLabel: `Group: ${c.group_name} • Phone: ${c.phone || 'N/A'} • PAN: ${c.pan_number || 'N/A'}`,
+    label: c.address?.trim() ? `${c.name} (${c.address.trim()})` : c.name,
+    subLabel: `Group: ${c.group_name} • Phone: ${c.phone || 'N/A'} • Address: ${c.address || 'N/A'} • PAN: ${c.pan_number || 'N/A'}`,
     badge: c.code,
     raw: c
   }));

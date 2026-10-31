@@ -369,8 +369,8 @@ export const PurchaseReturnEntry: React.FC<PurchaseReturnEntryProps> = ({ onNavi
 
   const supplierOptions: ComboboxOption[] = suppliers.map((s) => ({
     id: s.id,
-    label: s.name,
-    subLabel: `Group: ${s.group_name} • Phone: ${s.phone || 'N/A'} • PAN: ${s.pan_number || 'N/A'}`,
+    label: s.address?.trim() ? `${s.name} (${s.address.trim()})` : s.name,
+    subLabel: `Group: ${s.group_name} • Phone: ${s.phone || 'N/A'} • Address: ${s.address || 'N/A'} • PAN: ${s.pan_number || 'N/A'}`,
     badge: s.code,
     raw: s
   }));

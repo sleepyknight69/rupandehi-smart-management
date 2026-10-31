@@ -823,7 +823,7 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
   // Combobox options for Customers
   const customerOptions: ComboboxOption[] = customers.map((c) => ({
     id: c.id,
-    label: c.name,
+    label: c.address?.trim() ? `${c.name} (${c.address.trim()})` : c.name,
     subLabel: [c.phone, c.address].filter(Boolean).join(' • '),
     badge: c.pan_number ? `PAN: ${c.pan_number}` : undefined,
     badgeColor: 'bg-blue-50 text-blue-700 border border-blue-200',

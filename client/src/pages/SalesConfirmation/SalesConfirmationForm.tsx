@@ -301,7 +301,7 @@ export const SalesConfirmationForm: React.FC<SalesConfirmationFormProps> = ({
   // Account options for combobox
   const accountOptions: ComboboxOption[] = accounts.map((acc) => ({
     id: acc.id,
-    label: `[${acc.code}] ${acc.name}`,
+    label: acc.address?.trim() ? `[${acc.code}] ${acc.name} (${acc.address.trim()})` : `[${acc.code}] ${acc.name}`,
     subLabel: [acc.phone, acc.address, acc.pan_number ? `PAN: ${acc.pan_number}` : ''].filter(Boolean).join(' • '),
     badge: acc.group_name || 'Account',
     badgeColor: (acc.group_name || '').toLowerCase().includes('debtor')
