@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { dbHelper } from '../db/connection';
+import { db, dbHelper } from '../db/connection';
 import { requireActiveAdmin } from '../middleware/auth';
 
 const router = Router();
@@ -164,6 +164,22 @@ router.post('/backup', requireActiveAdmin, (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.send(finalPayload);
+});
+
+// GET /api/settings/backup/sqlite - Direct raw SQLite .db download
+router.get('/backup/sqlite', requireActiveAdmin, (req: Request, res: Response) => {
+  try {
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+    const dbPath = process.env.DATABASE_URL || path.resolve(__dirname, '../../data/rsm.db');
+    if (!fs.existsSync(dbPath)) {
+      res.status(404).json({ success: false, error: 'Database file not found.' });
+      return;
+    }
+    const filename = `rsm_database_${new Date().toISOString().slice(0, 10)}.db`;
+    res.download(dbPath, filename);
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: `Failed to download database: ${err.message}` });
+  }
 });
 
 // POST /api/settings/restore

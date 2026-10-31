@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 export const BackupRestoreView: React.FC = () => {
   const { refreshMe } = useAuth();
   const [downloading, setDownloading] = useState(false);
+  const [downloadingDb, setDownloadingDb] = useState(false);
   const [restoreModalOpen, setRestoreModalOpen] = useState(false);
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -20,6 +21,17 @@ export const BackupRestoreView: React.FC = () => {
       alert('Failed to download database backup.');
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const handleDownloadSqlite = async () => {
+    setDownloadingDb(true);
+    try {
+      await api.download('/settings/backup/sqlite', `rsm_database_${new Date().toISOString().slice(0, 10)}.db`);
+    } catch {
+      alert('Failed to download raw database file.');
+    } finally {
+      setDownloadingDb(false);
     }
   };
 
@@ -92,15 +104,27 @@ export const BackupRestoreView: React.FC = () => {
             Archive includes all fiscal years, accounts, item catalog, stock movements, sales invoices, purchase bills, and double-entry journals. Keep this backup in safe cloud storage or an external drive.
           </p>
 
-          <button
-            type="button"
-            disabled={downloading}
-            onClick={handleDownloadBackup}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-rsm-600 hover:bg-rsm-700 rounded-md transition-colors disabled:opacity-50"
-          >
-            <Download className="w-4 h-4" />
-            <span>{downloading ? 'Generating Snapshot...' : 'Download Database Backup (.json)'}</span>
-          </button>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <button
+              type="button"
+              disabled={downloading}
+              onClick={handleDownloadBackup}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-rsm-600 hover:bg-rsm-700 rounded-md transition-colors disabled:opacity-50"
+            >
+              <Download className="w-4 h-4" />
+              <span>{downloading ? 'Generating Snapshot...' : 'Download Backup (.json)'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={downloadingDb}
+              onClick={handleDownloadSqlite}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-md transition-colors disabled:opacity-50"
+            >
+              <Download className="w-4 h-4 text-slate-500" />
+              <span>{downloadingDb ? 'Exporting Database...' : 'Download Raw SQLite (.db)'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Restore Card */}
