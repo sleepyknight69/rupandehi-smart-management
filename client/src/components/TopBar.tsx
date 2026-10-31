@@ -124,49 +124,53 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
 
   return (
     <>
-      <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 md:px-6 flex items-center justify-between no-print">
+      <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white border-b border-slate-200 px-3 sm:px-4 md:px-6 flex items-center justify-between no-print gap-2">
         {/* Left Side: Mobile toggle + Business Title */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onToggleMobileSidebar}
-            className="md:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md"
+            className="md:hidden p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md shrink-0"
             aria-label="Open sidebar"
           >
             <Menu className="w-5 h-5" />
           </button>
-          <div>
-            <h1 className="text-sm md:text-base font-semibold text-slate-900 leading-tight">
+          <div className="min-w-0">
+            <span className="text-sm font-bold text-slate-900 leading-tight truncate sm:hidden block">
+              {settings?.short_name || 'RSM'}
+            </span>
+            <h1 className="text-sm md:text-base font-semibold text-slate-900 leading-tight truncate hidden sm:block">
               {settings?.business_name || 'New Rupandehi Books and Stationers'}
             </h1>
-            <p className="text-[11px] text-slate-500 hidden sm:block">
+            <p className="text-[11px] text-slate-500 hidden sm:block truncate">
               Wholesale Books & Stationery • Butwal-4, Rupandehi
             </p>
           </div>
         </div>
 
         {/* Right Side: Fiscal Year Switcher + Date Pref + Reminders Bell + User Menu */}
-        <div className="flex items-center gap-2 md:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0">
           {/* Fiscal Year Switcher */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setFyDropdownOpen(!fyDropdownOpen)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-md transition-colors"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-md transition-colors"
               title="Current Active Fiscal Year"
             >
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span>FY: {activeFiscalYear ? activeFiscalYear.name : 'Select FY'}</span>
+              <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span className="hidden sm:inline">FY: {activeFiscalYear ? activeFiscalYear.name : 'Select FY'}</span>
+              <span className="inline sm:hidden font-mono text-[11px]">{activeFiscalYear ? activeFiscalYear.name.split(' ')[0] : 'FY'}</span>
               {activeFiscalYear?.is_closed ? (
-                <span className="px-1.5 py-0.2 rounded text-[10px] bg-amber-100 text-amber-800 border border-amber-300">
+                <span className="px-1.5 py-0.2 rounded text-[10px] bg-amber-100 text-amber-800 border border-amber-300 hidden sm:inline">
                   Closed
                 </span>
               ) : (
-                <span className="px-1.5 py-0.2 rounded text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300">
+                <span className="px-1.5 py-0.2 rounded text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 hidden sm:inline">
                   Open
                 </span>
               )}
-              <ChevronDown className="w-3.5 h-3.5 text-slate-500 ml-0.5" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 ml-0.5 shrink-0" />
             </button>
 
             {fyDropdownOpen && (
@@ -213,7 +217,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
             <button
               type="button"
               onClick={onOpenSearch}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors cursor-pointer"
               title="Search Features, Vouchers & Masters (Alt+K / Ctrl+K)"
             >
               <Search className="w-3.5 h-3.5 text-slate-500" />
@@ -228,10 +232,10 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
           <button
             type="button"
             onClick={handleDatePrefToggle}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
+            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
             title={`Active display format: ${datePreference}. Click to toggle.`}
           >
-            <span className="text-slate-400 text-[10px]">Calendar:</span>
+            <span className="text-slate-400 text-[10px] hidden sm:inline">Calendar:</span>
             <span className="font-mono text-rsm-600">{datePreference}</span>
           </button>
 
@@ -245,7 +249,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
               applyFontSize(cycle[nextIdx]);
               setFontTicker((prev) => prev + 1);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
             title="Cycle UI font size (Compact -> Standard -> Large -> Extra Large)"
           >
             <Type className="w-3.5 h-3.5 text-slate-500" />

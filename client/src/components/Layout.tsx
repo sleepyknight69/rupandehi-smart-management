@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Sidebar, NavItemKey } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
+import { MobileBottomNav } from './MobileBottomNav';
 
 interface LayoutProps {
   currentNav: NavItemKey;
@@ -94,10 +95,17 @@ export const Layout: React.FC<LayoutProps> = ({ currentNav, onNavigate, children
           onOpenSearch={() => setSearchPaletteOpen(true)}
         />
 
-        <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-4 md:p-6 max-w-7xl w-full mx-auto pb-20 md:pb-6">
           {children}
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <MobileBottomNav
+        currentNav={currentNav}
+        onNavigate={onNavigate}
+        onOpenSidebar={() => setMobileOpen(true)}
+      />
     </div>
   );
 };

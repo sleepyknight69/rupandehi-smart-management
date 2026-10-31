@@ -77,7 +77,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       const rect = containerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       const placeAbove = spaceBelow < 280 && rect.top > 280;
-      const calculatedWidth = Math.max(rect.width, 320);
+      const calculatedWidth = Math.min(window.innerWidth - 16, Math.max(rect.width, 280));
       const calculatedLeft = Math.max(8, Math.min(rect.left, window.innerWidth - calculatedWidth - 8));
       setMenuPos({
         top: placeAbove ? rect.top - 4 : rect.bottom + 4,
@@ -240,7 +240,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
             width: `${menuPos.width}px`,
             zIndex: 9999
           }}
-          className="bg-white border border-slate-300 rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-72 animate-in fade-in zoom-in-95 duration-100"
+          className="bg-white border border-slate-300 rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[45dvh] sm:max-h-72 animate-in fade-in zoom-in-95 duration-100"
         >
           {/* Header indicator when filtering */}
           {isTyping && query.trim() && (
@@ -251,7 +251,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
           )}
 
           {/* Options List */}
-          <div ref={listRef} className="overflow-y-auto max-h-56 divide-y divide-slate-50">
+          <div ref={listRef} className="overflow-y-auto max-h-[38dvh] sm:max-h-56 divide-y divide-slate-50">
             {filteredOptions.length > 0 ? (
               filteredOptions.map((opt, idx) => {
                 const isSelected = String(opt.id) === String(value);

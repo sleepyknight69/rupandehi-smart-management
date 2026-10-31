@@ -1127,8 +1127,8 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
         </div>
 
         {/* Interactive Spreadsheet Items Table */}
-        <div className="overflow-x-auto bg-white">
-          <table className="w-full text-left text-xs">
+        <div className="overflow-x-auto bg-white -mx-3 sm:mx-0">
+          <table className="w-full text-left text-xs min-w-[760px]">
             <thead>
               <tr className="bg-slate-800 text-white font-bold text-[11px] uppercase tracking-wider border-b border-slate-700">
                 <th className="px-3 py-2.5 w-10 text-center">#</th>

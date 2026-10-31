@@ -120,21 +120,21 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate }) => {
       <QuickJumpBar currentNav="overview" onNavigate={onNavigate} />
 
       {/* Header with Quick Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <span>Executive Wholesale Dashboard</span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rsm-50 text-rsm-700 border border-rsm-200">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            <span>Wholesale Dashboard</span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rsm-50 text-rsm-700 border border-rsm-200">
               <span className="w-1.5 h-1.5 rounded-full bg-rsm-600 animate-pulse"></span>
               Live Real-Time
             </span>
           </h2>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Active Fiscal Year: <span className="font-semibold text-slate-700">{activeFiscalYear?.name}</span> ({activeFiscalYear?.start_date_bs} to {activeFiscalYear?.end_date_bs} BS)
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => fetchOverview(true)}
@@ -147,25 +147,25 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => onNavigate('sales-add')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-white bg-rsm-600 hover:bg-rsm-700 rounded-md transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-semibold text-white bg-rsm-600 hover:bg-rsm-700 rounded-md transition-colors shadow-2xs"
           >
-            <PlusCircle className="w-4 h-4" />
-            <span>New Sale (Alt+S)</span>
+            <PlusCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span>New Sale</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('purchases-add')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-md transition-colors shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-md transition-colors shadow-2xs"
           >
-            <PlusCircle className="w-4 h-4 text-slate-500" />
-            <span>New Purchase (Alt+P)</span>
+            <PlusCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500" />
+            <span>New Purchase</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('calendar')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-md transition-colors shadow-2xs"
+            className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-md transition-colors shadow-2xs"
           >
             <CalendarIcon className="w-4 h-4 text-slate-500" />
             <span>Cheques & Reminders</span>
@@ -174,24 +174,24 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate }) => {
       </div>
 
       {/* KPI Stats Cards - 6 Key Financial Metrics (Interactive & Clickable to Navigate to Details) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5">
         {/* 1. Sales */}
         <div
           onClick={() => onNavigate('sales-list')}
-          className="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-rsm-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
+          className="bg-white p-3 sm:p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-rsm-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
           title="Click to view full Sales List & Invoices"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-rsm-700 transition-colors">Total Sales</span>
-            <span className="p-1.5 rounded-md bg-slate-100 text-rsm-700 border border-slate-200 group-hover:bg-rsm-50 group-hover:border-rsm-300 transition-colors">
-              <TrendingUp className="w-4 h-4" />
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-rsm-700 transition-colors">Total Sales</span>
+            <span className="p-1 sm:p-1.5 rounded-md bg-slate-100 text-rsm-700 border border-slate-200 group-hover:bg-rsm-50 group-hover:border-rsm-300 transition-colors">
+              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-2 text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-rsm-700 transition-colors truncate">
+          <div className="mt-1.5 sm:mt-2 text-sm sm:text-lg lg:text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-rsm-700 transition-colors truncate">
             NPR {metrics.salesTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500 flex items-center justify-between font-sans">
-            <span className="tabular-nums">{metrics.salesCount} invoices</span>
+          <div className="mt-1 text-[11px] sm:text-xs text-slate-500 flex items-center justify-between font-sans">
+            <span className="tabular-nums">{metrics.salesCount} bills</span>
             <span className="text-rsm-600 group-hover:text-rsm-800 font-semibold flex items-center gap-0.5">
               <span>View</span>
               <span className="transition-transform group-hover:translate-x-0.5">&rarr;</span>
@@ -202,19 +202,19 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate }) => {
         {/* 2. Purchases */}
         <div
           onClick={() => onNavigate('purchases-list')}
-          className="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-blue-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
+          className="bg-white p-3 sm:p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-blue-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
           title="Click to view Purchases List & Bills"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-blue-700 transition-colors">Purchases</span>
-            <span className="p-1.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 group-hover:bg-blue-50 group-hover:border-blue-300 group-hover:text-blue-700 transition-colors">
-              <TrendingDown className="w-4 h-4" />
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-blue-700 transition-colors">Purchases</span>
+            <span className="p-1 sm:p-1.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 group-hover:bg-blue-50 group-hover:border-blue-300 group-hover:text-blue-700 transition-colors">
+              <TrendingDown className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-2 text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-blue-700 transition-colors truncate">
+          <div className="mt-1.5 sm:mt-2 text-sm sm:text-lg lg:text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-blue-700 transition-colors truncate">
             NPR {metrics.purchasesTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500 flex items-center justify-between font-sans">
+          <div className="mt-1 text-[11px] sm:text-xs text-slate-500 flex items-center justify-between font-sans">
             <span className="tabular-nums">{metrics.purchasesCount} bills</span>
             <span className="text-blue-600 group-hover:text-blue-800 font-semibold flex items-center gap-0.5">
               <span>View</span>
@@ -226,19 +226,19 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate }) => {
         {/* 3. Customer Receivables */}
         <div
           onClick={() => onNavigate('accounts')}
-          className="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-emerald-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
+          className="bg-white p-3 sm:p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-emerald-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
           title="Click to view Customer Accounts & Khatas"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-emerald-700 transition-colors">Receivables</span>
-            <span className="p-1.5 rounded-md bg-slate-100 text-rsm-700 border border-slate-200 group-hover:bg-emerald-50 group-hover:border-emerald-300 group-hover:text-emerald-700 transition-colors">
-              <Users className="w-4 h-4" />
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-emerald-700 transition-colors">Receivables</span>
+            <span className="p-1 sm:p-1.5 rounded-md bg-slate-100 text-rsm-700 border border-slate-200 group-hover:bg-emerald-50 group-hover:border-emerald-300 group-hover:text-emerald-700 transition-colors">
+              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-2 text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
+          <div className="mt-1.5 sm:mt-2 text-sm sm:text-lg lg:text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
             NPR {metrics.customerReceivables.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500 flex items-center justify-between font-sans">
+          <div className="mt-1 text-[11px] sm:text-xs text-slate-500 flex items-center justify-between font-sans">
             <span>Customer khatas</span>
             <span className="text-emerald-600 group-hover:text-emerald-800 font-semibold flex items-center gap-0.5">
               <span>View</span>
@@ -250,20 +250,20 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate }) => {
         {/* 4. Supplier Payables */}
         <div
           onClick={() => onNavigate('accounts')}
-          className="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
+          className="bg-white p-3 sm:p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
           title="Click to view Supplier Payables & Khatas"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-amber-700 transition-colors">Payables</span>
-            <span className="p-1.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 group-hover:bg-amber-50 group-hover:border-amber-300 group-hover:text-amber-700 transition-colors">
-              <Building className="w-4 h-4" />
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-amber-700 transition-colors">Payables</span>
+            <span className="p-1 sm:p-1.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 group-hover:bg-amber-50 group-hover:border-amber-300 group-hover:text-amber-700 transition-colors">
+              <Building className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-2 text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-amber-700 transition-colors truncate">
+          <div className="mt-1.5 sm:mt-2 text-sm sm:text-lg lg:text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-amber-700 transition-colors truncate">
             NPR {metrics.supplierPayables.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500 flex items-center justify-between font-sans">
-            <span>Due to publishers</span>
+          <div className="mt-1 text-[11px] sm:text-xs text-slate-500 flex items-center justify-between font-sans">
+            <span>Due publishers</span>
             <span className="text-amber-600 group-hover:text-amber-800 font-semibold flex items-center gap-0.5">
               <span>View</span>
               <span className="transition-transform group-hover:translate-x-0.5">&rarr;</span>
@@ -274,19 +274,19 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate }) => {
         {/* 5. Inventory Valuation */}
         <div
           onClick={() => onNavigate('items')}
-          className="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-indigo-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
+          className="bg-white p-3 sm:p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-indigo-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
           title="Click to view Items & Stock Inventory"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-indigo-700 transition-colors">Stock Value</span>
-            <span className="p-1.5 rounded-md bg-slate-100 text-rsm-700 border border-slate-200 group-hover:bg-indigo-50 group-hover:border-indigo-300 group-hover:text-indigo-700 transition-colors">
-              <Package className="w-4 h-4" />
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-indigo-700 transition-colors">Stock Value</span>
+            <span className="p-1 sm:p-1.5 rounded-md bg-slate-100 text-rsm-700 border border-slate-200 group-hover:bg-indigo-50 group-hover:border-indigo-300 group-hover:text-indigo-700 transition-colors">
+              <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-2 text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-indigo-700 transition-colors truncate">
+          <div className="mt-1.5 sm:mt-2 text-sm sm:text-lg lg:text-xl font-bold font-sans tabular-nums text-slate-900 group-hover:text-indigo-700 transition-colors truncate">
             NPR {metrics.totalStockValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500 flex items-center justify-between font-sans">
+          <div className="mt-1 text-[11px] sm:text-xs text-slate-500 flex items-center justify-between font-sans">
             <span className="truncate tabular-nums">{metrics.totalStockQty.toLocaleString()} units</span>
             <span className="text-indigo-600 group-hover:text-indigo-800 font-semibold flex items-center gap-0.5">
               <span>View</span>
@@ -298,19 +298,19 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate }) => {
         {/* 6. Cash & Bank Liquidity */}
         <div
           onClick={() => onNavigate('accounts')}
-          className="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-slate-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
+          className="bg-white p-3 sm:p-4 rounded-lg border border-slate-200 shadow-2xs hover:shadow-md hover:border-slate-400 transition-all cursor-pointer group hover:scale-[1.01] select-none"
           title="Click to view Cash & Bank Ledger Accounts"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-slate-800 transition-colors">Cash & Bank</span>
-            <span className="p-1.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 group-hover:bg-slate-200 transition-colors">
-              <Banknote className="w-4 h-4" />
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-slate-800 transition-colors">Cash & Bank</span>
+            <span className="p-1 sm:p-1.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 group-hover:bg-slate-200 transition-colors">
+              <Banknote className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </span>
           </div>
-          <div className="mt-2 text-xl font-bold font-sans tabular-nums text-slate-900 truncate">
+          <div className="mt-1.5 sm:mt-2 text-sm sm:text-lg lg:text-xl font-bold font-sans tabular-nums text-slate-900 truncate">
             NPR {metrics.cashBankLiquidity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <div className="mt-1.5 text-xs text-slate-500 flex items-center justify-between font-sans">
+          <div className="mt-1 text-[11px] sm:text-xs text-slate-500 flex items-center justify-between font-sans">
             <span>Liquid balance</span>
             <span className="text-slate-600 group-hover:text-slate-900 font-semibold flex items-center gap-0.5">
               <span>View</span>
