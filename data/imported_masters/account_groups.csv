@@ -1,0 +1,30 @@
+code,name,parent_code,parent_name,nature
+101,Capital Account,0,,EQUITY
+102,Current Assets,0,,ASSET
+103,Current Liabilities,0,,LIABILITY
+104,Fixed Assets,0,,ASSET
+105,Investments,0,,ASSET
+106,Loans (Liability),0,,LIABILITY
+107,Pre-Operative Expenses,0,,ASSET
+108,Profit & Loss,0,,EQUITY
+109,Revenue Accounts,0,,REVENUE
+110,Suspense Account,0,,ASSET
+111,Cash-in-hand,102,Current Assets,ASSET
+112,Bank Accounts,102,Current Assets,ASSET
+113,Securities & Deposits (Asset),102,Current Assets,ASSET
+114,Loans & Advances (Asset),102,Current Assets,ASSET
+115,Stock-in-hand,102,Current Assets,ASSET
+116,Sundry Debtors,102,Current Assets,ASSET
+117,Sundry Creditors,103,Current Liabilities,LIABILITY
+118,Duties & Taxes,103,Current Liabilities,LIABILITY
+119,Provisions/Expenses Payable,103,Current Liabilities,LIABILITY
+120,Secured Loans,106,Loans (Liability),LIABILITY
+121,Unsecured Loans,106,Loans (Liability),LIABILITY
+122,Purchase,109,Revenue Accounts,EXPENSE
+123,Sale,109,Revenue Accounts,REVENUE
+124,Expenses (Direct/Mfg.),109,Revenue Accounts,EXPENSE
+125,Expenses (Indirect/Admn.),109,Revenue Accounts,EXPENSE
+126,Income (Direct/Opr.),109,Revenue Accounts,REVENUE
+127,Income (Indirect),109,Revenue Accounts,REVENUE
+128,Bank O/D Account,106,Loans (Liability),LIABILITY
+129,Reserves & Surplus,101,Capital Account,EQUITY

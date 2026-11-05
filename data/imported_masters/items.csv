@@ -1,0 +1,583 @@
+busy_code,code,name,print_name,item_group_code,item_group_name,publisher,item_type,unit_code,unit_symbol,purchase_price,selling_price,mrp,min_selling_price,tax_category,opening_qty,opening_value
+1154,1154,666 Rochak Tathyaharu,666 Rochak Tathyaharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1155,1155,Aachchhu Aachchhu Jado,Aachchhu Aachchhu Jado,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1156,1156,Aapakateko Bhai,Aapakateko Bhai,1153,Sahitya,Sahitya,book,1093,Pcs.,0,75,75,0,EXEMPT,0,0
+1158,1158,Account  Eng. XI,Account  Eng. XI,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,815,815,815,0,EXEMPT,0,0
+1159,1159,Account Eng. XII,Account Eng. XII,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,800,800,800,0,EXEMPT,0,0
+1160,1160,Account Nep. XI,Account Nep. XI,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,720,720,720,0,EXEMPT,0,0
+1161,1161,Account Nep. XII,Account Nep. XII,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,785,785,785,0,EXEMPT,0,0
+1163,1163,Adhyapan Anumati Mashyamik Taha,Adhyapan Anumati Mashyamik Taha,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1230,1230,0,EXEMPT,0,0
+1164,1164,Adhyapan Anumati Patra Aadharbhut Taha,Adhyapan Anumati Patra Aadharbhut Taha,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1100,1100,0,EXEMPT,0,0
+1166,1166,Advance Banking,Advance Banking,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,935,935,0,EXEMPT,0,0
+1168,1168,Agriculture Officer IInd Paper,Agriculture Officer IInd Paper,1167,Loksewa,Loksewa,book,1093,Pcs.,0,995,995,0,EXEMPT,0,0
+1169,1169,Akabar Birbal Ra Aru Chutkilaharu,Akabar Birbal Ra Aru Chutkilaharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1170,1170,Amar Mitrata,Amar Mitrata,1153,Sahitya,Sahitya,book,1093,Pcs.,0,100,100,0,EXEMPT,0,0
+1171,1171,Anautha Andhabiswash Ra Prathaharu,Anautha Andhabiswash Ra Prathaharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,110,110,0,EXEMPT,0,0
+1172,1172,Anumati Patra Mnnual Aadharbhut Taha,Anumati Patra Mnnual Aadharbhut Taha,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,875,875,0,EXEMPT,0,0
+1173,1173,Anusandhan Adhikrit Digdarshan,Anusandhan Adhikrit Digdarshan,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1025,1025,0,EXEMPT,0,0
+1174,1174,Apriya,Apriya,1153,Sahitya,Sahitya,book,1093,Pcs.,0,235,235,0,EXEMPT,0,0
+1176,1176,Ashish Grammer-1,Ashish Grammer-1,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,209,209,209,0,EXEMPT,0,0
+1177,1177,Ashish Grammer-2,Ashish Grammer-2,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,221,221,221,0,EXEMPT,0,0
+1178,1178,Ashish Grammer-3,Ashish Grammer-3,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,244,244,244,0,EXEMPT,0,0
+1179,1179,Ashish Grammer-4,Ashish Grammer-4,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,255,255,255,0,EXEMPT,0,0
+1180,1180,Ashish Grammer-5,Ashish Grammer-5,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,273,273,273,0,EXEMPT,0,0
+1181,1181,Ashish Grammer-6,Ashish Grammer-6,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,296,296,296,0,EXEMPT,0,0
+1182,1182,Ashish Grammer-7,Ashish Grammer-7,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,348,348,348,0,EXEMPT,0,0
+1183,1183,Ashish Grammer-8,Ashish Grammer-8,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,383,383,383,0,EXEMPT,0,0
+1184,1184,Atripta Garbadhan,Atripta Garbadhan,1153,Sahitya,Sahitya,book,1093,Pcs.,0,220,220,0,EXEMPT,0,0
+1186,1186,BA 1st Yr  Sukshma Arthasastra,BA 1st Yr  Sukshma Arthasastra,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,495,495,0,EXEMPT,0,0
+1187,1187,BA 1st Yr. Math And Stat for Economics,BA 1st Yr. Math And Stat for Economics,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,595,595,0,EXEMPT,0,0
+1188,1188,BA IInd Yr. Brihat Arthashastra,BA IInd Yr. Brihat Arthashastra,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,325,325,0,EXEMPT,0,0
+1189,1189,Baaishau Shatabdi,Baaishau Shatabdi,1153,Sahitya,Sahitya,book,1093,Pcs.,0,130,130,0,EXEMPT,0,0
+1191,1191,Baal Bikash Ra Shikai -XI,Baal Bikash Ra Shikai -XI,1190,Ashish +2,Ashish Book House,book,1093,Pcs.,0,375,375,0,EXEMPT,0,0
+1192,1192,Bachna Najanda Haare,Bachna Najanda Haare,1153,Sahitya,Sahitya,book,1093,Pcs.,0,80,80,0,EXEMPT,0,0
+1193,1193,Banarakshak Parkchha,Banarakshak Parkchha,1167,Loksewa,Loksewa,book,1093,Pcs.,0,450,450,0,EXEMPT,0,0
+1194,1194,Banijya Bank Taha -4,Banijya Bank Taha -4,1167,Loksewa,Loksewa,book,1093,Pcs.,0,690,690,0,EXEMPT,0,0
+1196,1196,Pioneer Basic Biology - XI,Pioneer Basic Biology - XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,813,813,813,0,EXEMPT,0,0
+1197,1197,Pioneer Basic Biology -  XII,Pioneer Basic Biology -  XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,813,813,813,0,EXEMPT,0,0
+1198,1198,BBA BBM  Corporate Taxation in Nepal,BBA BBM  Corporate Taxation in Nepal,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,575,575,0,EXEMPT,0,0
+1199,1199,BBA International Business,BBA International Business,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,355,355,0,EXEMPT,0,0
+1201,1201,BBS 1st Economics,BBS 1st Economics,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,380,380,0,EXEMPT,0,0
+1202,1202,BBS 1st Economics Solution,BBS 1st Economics Solution,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,350,350,0,EXEMPT,0,0
+1203,1203,BBS 1st Yr. Account Eng. Medium,BBS 1st Yr. Account Eng. Medium,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,895,895,895,0,EXEMPT,0,0
+1204,1204,BBS 1st Yr. Account Nep. Medium,BBS 1st Yr. Account Nep. Medium,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,895,895,0,EXEMPT,0,0
+1205,1205,BBS 1st Yr. Business Sttistics [new],BBS 1st Yr. Business Sttistics [new],1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,755,755,0,EXEMPT,0,0
+1206,1206,BBS 1st Yr. Business Sttistics[ Old],BBS 1st Yr. Business Sttistics[ Old],1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,625,625,0,EXEMPT,0,0
+1207,1207,BBS 1st Yr. Economics Eng. Medium,BBS 1st Yr. Economics Eng. Medium,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,495,495,0,EXEMPT,0,0
+1208,1208,BBS 1st Yr. Economics Nep. Medium,BBS 1st Yr. Economics Nep. Medium,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,495,495,0,EXEMPT,0,0
+1209,1209,BBS 1st Yr. Principle of Management,BBS 1st Yr. Principle of Management,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,525,525,0,EXEMPT,0,0
+1210,1210,BBS IIIrd Yr. Taxation in Nepal,BBS IIIrd Yr. Taxation in Nepal,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,595,595,595,0,EXEMPT,0,0
+1211,1211,BBS IInd Yr Account Eng. Medieum,BBS IInd Yr Account Eng. Medieum,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,795,795,0,EXEMPT,0,0
+1212,1212,BBS IInd Yr Account Nep.. Medieum,BBS IInd Yr Account Nep.. Medieum,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,795,795,0,EXEMPT,0,0
+1213,1213,BBS IInd Yr Economics Eng. Medieum,BBS IInd Yr Economics Eng. Medieum,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,495,495,0,EXEMPT,0,0
+1214,1214,BBS IInd Yr Economics Nep.. Medieum,BBS IInd Yr Economics Nep.. Medieum,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,395,395,0,EXEMPT,0,0
+1215,1215,BBS IInd Yr Finance Eng. Medieum,BBS IInd Yr Finance Eng. Medieum,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,765,765,0,EXEMPT,0,0
+1216,1216,BBS IInd Yr Finance Nep. Medieum,BBS IInd Yr Finance Nep. Medieum,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,695,695,0,EXEMPT,0,0
+1217,1217,BBS IInd Yr OB HRM Eng. Medieum,BBS IInd Yr OB HRM Eng. Medieum,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,455,455,0,EXEMPT,0,0
+1219,1219,Beam of Life-1,Beam of Life-1,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,75,75,0,EXEMPT,0,0
+1221,1221,Beam of Life-2,Beam of Life-2,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,80,80,0,EXEMPT,0,0
+1222,1222,Beam of Life-3,Beam of Life-3,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,85,85,0,EXEMPT,0,0
+1223,1223,Beam of Life-4,Beam of Life-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,90,90,0,EXEMPT,0,0
+1224,1224,Beam of Life-5,Beam of Life-5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,95,95,0,EXEMPT,0,0
+1225,1225,Beam of Life-6,Beam of Life-6,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,115,115,0,EXEMPT,0,0
+1226,1226,Beam of Life-7,Beam of Life-7,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,125,125,0,EXEMPT,0,0
+1227,1227,Beam of Life-8,Beam of Life-8,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,165,165,0,EXEMPT,0,0
+1228,1228,Bhaisi Rukha Chadchha,Bhaisi Rukha Chadchha,1153,Sahitya,Sahitya,book,1093,Pcs.,0,80,80,0,EXEMPT,0,0
+1229,1229,BHM Financial Management,BHM Financial Management,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,495,495,0,EXEMPT,0,0
+1230,1230,BHM Food Production,BHM Food Production,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,795,795,0,EXEMPT,0,0
+1231,1231,BHM Tourisum Economics,BHM Tourisum Economics,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,325,325,0,EXEMPT,0,0
+1232,1232,Bhyagutako Bihe,Bhyagutako Bihe,1153,Sahitya,Sahitya,book,1093,Pcs.,0,130,130,0,EXEMPT,0,0
+1233,1233,Biddhut Pradhikaran Sahayak Lekhapal -4,Biddhut Pradhikaran Sahayak Lekhapal -4,1167,Loksewa,Loksewa,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1234,1234,Biddhut Pradhikaran Taha-4 Senior Meter,Biddhut Pradhikaran Taha-4 Senior Meter,1167,Loksewa,Loksewa,book,1093,Pcs.,0,975,975,0,EXEMPT,0,0
+1235,1235,Biddhut Pradhikaran Taha-5 Meter Reading,Biddhut Pradhikaran Taha-5 Meter Reading,1167,Loksewa,Loksewa,book,1093,Pcs.,0,975,975,0,EXEMPT,0,0
+1236,1236,Biddhyalaya Nirikshak Tritiya Patra,Biddhyalaya Nirikshak Tritiya Patra,1167,Loksewa,Loksewa,book,1093,Pcs.,0,750,750,0,EXEMPT,0,0
+1237,1237,Bidhi Ra Mulyankan-XII,Bidhi Ra Mulyankan-XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,234,234,0,EXEMPT,0,0
+1238,1238,Bidhyalay Nirikshak Duitiya Patra,Bidhyalay Nirikshak Duitiya Patra,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1195,1195,0,EXEMPT,0,0
+1239,1239,Bidhyalaya Nirikshak Prayham Patra,Bidhyalaya Nirikshak Prayham Patra,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1350,1350,0,EXEMPT,0,0
+1240,1240,Bigyanko Kaidi,Bigyanko Kaidi,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1241,1241,Bishwaka Adabhut Balbalikaharu,Bishwaka Adabhut Balbalikaharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1242,1242,Bishwaka Adabhut Samyogaharu,Bishwaka Adabhut Samyogaharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,115,115,0,EXEMPT,0,0
+1243,1243,Bishwaprasiddha Aadabhut Asharya Haru,Bishwaprasiddha Aadabhut Asharya Haru,1153,Sahitya,Sahitya,book,1093,Pcs.,0,125,125,0,EXEMPT,0,0
+1244,1244,Bishwash Bhitraka Abishwasharu,Bishwash Bhitraka Abishwasharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,250,250,0,EXEMPT,0,0
+1245,1245,Bridge Cource,Bridge Cource,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,795,795,0,EXEMPT,0,0
+1247,1247,Brihat Gyankosh,Brihat Gyankosh,1246,Others,General,book,1093,Pcs.,0,1675,1675,0,EXEMPT,0,0
+1248,1248,Bsc 1st yr. Basic Chemistry,Bsc 1st yr. Basic Chemistry,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,875,875,875,0,EXEMPT,0,0
+1249,1249,Bsc 4th Yr Nano Science,Bsc 4th Yr Nano Science,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,325,325,0,EXEMPT,0,0
+1250,1250,Bsc IIIrd Yr. Analytical Chemistry,Bsc IIIrd Yr. Analytical Chemistry,1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,0,595,595,0,EXEMPT,0,0
+1251,1251,Bsc Nursingbehavioural Mental Health,Bsc Nursingbehavioural Mental Health,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,555,555,0,EXEMPT,0,0
+1252,1252,Business Study nep. -XII [new],Business Study nep. -XII [new],1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,232,232,232,0,EXEMPT,0,0
+1253,1253,Business Study-XI,Business Study-XI,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,0,388,388,0,EXEMPT,0,0
+1254,1254,Business Study-XI Nep.,Business Study-XI Nep.,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,366,366,366,0,EXEMPT,0,0
+1255,1255,Business Study-XII Nep. [old],Business Study-XII Nep. [old],1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,0,247,247,0,EXEMPT,0,0
+1256,1256,Byabaharik Lekhan,Byabaharik Lekhan,1153,Sahitya,Sahitya,book,1093,Pcs.,0,135,135,0,EXEMPT,0,0
+1257,1257,Byabaharik Lekhan Ke Kasari Lekhne?,Byabaharik Lekhan Ke Kasari Lekhne?,1153,Sahitya,Sahitya,book,1093,Pcs.,0,100,100,0,EXEMPT,0,0
+1259,1259,Byakaran Ra Rachana [ASH]-1,Byakaran Ra Rachana [ASH]-1,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,157,157,0,EXEMPT,0,0
+1260,1260,Byakaran Ra Rachana [ASH]-2,Byakaran Ra Rachana [ASH]-2,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,162,162,0,EXEMPT,0,0
+1261,1261,Byakaran Ra Rachana [ASH]-3,Byakaran Ra Rachana [ASH]-3,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,157,157,0,EXEMPT,0,0
+1262,1262,Byakaran Ra Rachana [ASH]-4,Byakaran Ra Rachana [ASH]-4,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1263,1263,Byakaran Ra Rachana [ASH]-5,Byakaran Ra Rachana [ASH]-5,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,180,180,0,EXEMPT,0,0
+1264,1264,Byakaran Ra Rachana [ASH]-6,Byakaran Ra Rachana [ASH]-6,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,186,186,0,EXEMPT,0,0
+1265,1265,Byakaran Ra Rachana [ASH]-7,Byakaran Ra Rachana [ASH]-7,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,203,203,0,EXEMPT,0,0
+1266,1266,Byakaran Ra Rachana [ASH]-8,Byakaran Ra Rachana [ASH]-8,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,275,275,0,EXEMPT,0,0
+1267,1267,Charu Katha Sangraha,Charu Katha Sangraha,1153,Sahitya,Sahitya,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1268,1268,Chaturele Chal Payo,Chaturele Chal Payo,1153,Sahitya,Sahitya,book,1093,Pcs.,0,70,70,0,EXEMPT,0,0
+1269,1269,Chhanda Parag,Chhanda Parag,1153,Sahitya,Sahitya,book,1093,Pcs.,0,400,400,0,EXEMPT,0,0
+1270,1270,Chipko,Chipko,1153,Sahitya,Sahitya,book,1093,Pcs.,0,75,75,0,EXEMPT,0,0
+1271,1271,CMAT,CMAT,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,795,795,0,EXEMPT,0,0
+1272,1272,Computer Science-XI,Computer Science-XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,710,710,710,0,EXEMPT,0,0
+1273,1273,Computer Science-XII,Computer Science-XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,488,488,488,0,EXEMPT,0,0
+1274,1274,Conversation Biology,Conversation Biology,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,1195,1195,0,EXEMPT,0,0
+1275,1275,CTEVT Chemistry Diploma in Health,CTEVT Chemistry Diploma in Health,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,795,795,0,EXEMPT,0,0
+1276,1276,CTEVT Engineering Physics  Part -I,CTEVT Engineering Physics  Part -I,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,695,695,0,EXEMPT,0,0
+1277,1277,CTEVT Oversear Entrance,CTEVT Oversear Entrance,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,695,695,0,EXEMPT,0,0
+1278,1278,Delight English -1,Delight English -1,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,318,318,318,0,EXEMPT,0,0
+1279,1279,Delight English -2,Delight English -2,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,342,342,342,0,EXEMPT,0,0
+1280,1280,Delight English -3,Delight English -3,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,306,306,306,0,EXEMPT,0,0
+1281,1281,Delight English -4,Delight English -4,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,412,412,412,0,EXEMPT,0,0
+1282,1282,Delight English -5,Delight English -5,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,319,319,319,0,EXEMPT,0,0
+1283,1283,Delight English -6,Delight English -6,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,383,383,383,0,EXEMPT,0,0
+1284,1284,Delight English -7,Delight English -7,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,505,505,505,0,EXEMPT,0,0
+1285,1285,Dhaajo,Dhaajo,1153,Sahitya,Sahitya,book,1093,Pcs.,0,300,300,0,EXEMPT,0,0
+1286,1286,Dhaajo Pahilako,Dhaajo Pahilako,1153,Sahitya,Sahitya,book,1093,Pcs.,0,295,295,0,EXEMPT,0,0
+1287,1287,Dhito Kokha,Dhito Kokha,1153,Sahitya,Sahitya,book,1093,Pcs.,0,330,330,0,EXEMPT,0,0
+1288,1288,Economics-XI,Economics-XI,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,570,570,570,0,EXEMPT,0,0
+1289,1289,Economics-XI Nep.,Economics-XI Nep.,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,360,360,360,0,EXEMPT,0,0
+1290,1290,Economics-XII,Economics-XII,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,435,435,435,0,EXEMPT,0,0
+1291,1291,Economics-XII Nep.,Economics-XII Nep.,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,330,330,330,0,EXEMPT,0,0
+1292,1292,Engineer Babu,Engineer Babu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,80,80,0,EXEMPT,0,0
+1293,1293,English Grammer Essays And Letters 1-8,English Grammer Essays And Letters 1-8,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,250,250,0,EXEMPT,0,0
+1294,1294,Flash Backma Jindagi,Flash Backma Jindagi,1153,Sahitya,Sahitya,book,1093,Pcs.,0,170,170,0,EXEMPT,0,0
+1295,1295,Foundation of Health,Foundation of Health,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,400,400,0,EXEMPT,0,0
+1296,1296,General Knowledge-1,General Knowledge-1,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,105,105,0,EXEMPT,0,0
+1297,1297,General Knowledge-2,General Knowledge-2,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1298,1298,General Knowledge-3,General Knowledge-3,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,130,130,0,EXEMPT,0,0
+1299,1299,General Knowledge-4,General Knowledge-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,142,142,0,EXEMPT,0,0
+1300,1300,General Knowledge-5,General Knowledge-5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,142,142,0,EXEMPT,0,0
+1301,1301,General Knowloedge [ASH]-1,General Knowloedge [ASH]-1,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,134,134,134,0,EXEMPT,0,0
+1302,1302,General Knowloedge [ASH]-2,General Knowloedge [ASH]-2,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,148,148,148,0,EXEMPT,0,0
+1303,1303,General Knowloedge [ASH]-3,General Knowloedge [ASH]-3,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,157,157,157,0,EXEMPT,0,0
+1304,1304,General Knowloedge [ASH]-4,General Knowloedge [ASH]-4,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1305,1305,General Knowloedge [ASH]-5,General Knowloedge [ASH]-5,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1306,1306,Ghamandako Parinam,Ghamandako Parinam,1153,Sahitya,Sahitya,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1307,1307,Ghar Jasto Mero School,Ghar Jasto Mero School,1153,Sahitya,Sahitya,book,1093,Pcs.,0,110,110,0,EXEMPT,0,0
+1308,1308,Grahama Pani,Grahama Pani,1153,Sahitya,Sahitya,book,1093,Pcs.,0,80,80,0,EXEMPT,0,0
+1309,1309,Haami Garna Sakchhau,Haami Garna Sakchhau,1153,Sahitya,Sahitya,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1310,1310,Haami Sana Nani,Haami Sana Nani,1153,Sahitya,Sahitya,book,1093,Pcs.,0,110,110,0,EXEMPT,0,0
+1311,1311,Haamra Githaru,Haamra Githaru,1153,Sahitya,Sahitya,book,1093,Pcs.,0,50,50,0,EXEMPT,0,0
+1312,1312,Hajur Aamako Lauro,Hajur Aamako Lauro,1153,Sahitya,Sahitya,book,1093,Pcs.,0,100,100,0,EXEMPT,0,0
+1313,1313,Hamro Serophero (ASH)-1,Hamro Serophero (ASH)-1,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,366,366,366,0,EXEMPT,0,0
+1314,1314,Hamro Serophero (ASH)-2,Hamro Serophero (ASH)-2,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,366,366,366,0,EXEMPT,0,0
+1315,1315,Hamro Serophero (ASH)-3,Hamro Serophero (ASH)-3,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,366,366,366,0,EXEMPT,0,0
+1316,1316,Hamro Serophero-1,Hamro Serophero-1,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,330,330,0,EXEMPT,0,0
+1317,1317,Hamro Serophero-2,Hamro Serophero-2,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,372,372,0,EXEMPT,0,0
+1318,1318,Hamro Serophero-3,Hamro Serophero-3,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,366,366,0,EXEMPT,0,0
+1319,1319,Health And Physical-4,Health And Physical-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,319,319,319,0,EXEMPT,0,0
+1320,1320,Health And Physical-6,Health And Physical-6,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,330,330,330,0,EXEMPT,0,0
+1321,1321,Health And Physical-7,Health And Physical-7,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,353.8,353.8,353.8,0,EXEMPT,0,0
+1322,1322,High School Essay,High School Essay,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,210,210,0,EXEMPT,0,0
+1323,1323,Hotel Management-XI,Hotel Management-XI,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,365,365,365,0,EXEMPT,0,0
+1324,1324,Hotel Management-XII,Hotel Management-XII,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,310,310,310,0,EXEMPT,0,0
+1325,1325,Indrabahadur Rai Ra Aayameli Chintan,Indrabahadur Rai Ra Aayameli Chintan,1153,Sahitya,Sahitya,book,1093,Pcs.,0,160,160,0,EXEMPT,0,0
+1326,1326,Inspector English Proficieancy,Inspector English Proficieancy,1167,Loksewa,Loksewa,book,1093,Pcs.,0,350,350,0,EXEMPT,0,0
+1327,1327,Jaaduko Topi,Jaaduko Topi,1153,Sahitya,Sahitya,book,1093,Pcs.,0,85,85,0,EXEMPT,0,0
+1328,1328,Janasankhya Addhyan -XII,Janasankhya Addhyan -XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,340,340,0,EXEMPT,0,0
+1329,1329,Janasankhya Gatishilata,Janasankhya Gatishilata,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,220,220,0,EXEMPT,0,0
+1330,1330,Jangal Hamro Ghar,Jangal Hamro Ghar,1153,Sahitya,Sahitya,book,1093,Pcs.,0,140,140,0,EXEMPT,0,0
+1331,1331,JIWANUPAYOGI SIKSHYA-XI,JIWANUPAYOGI SIKSHYA-XI,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,385,385,0,EXEMPT,0,0
+1332,1332,JIWANUPAYOGI SIKSHYA-XII,JIWANUPAYOGI SIKSHYA-XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,481,481,481,0,EXEMPT,0,0
+1333,1333,Jiwsnka Ghumtiharu,Jiwsnka Ghumtiharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,175,175,0,EXEMPT,0,0
+1334,1334,Junior School Essays And Letters 6-8,Junior School Essays And Letters 6-8,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1335,1335,Kaadaghaarika Phulharu,Kaadaghaarika Phulharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,295,295,0,EXEMPT,0,0
+1336,1336,Kagale Lagyo Kan,Kagale Lagyo Kan,1153,Sahitya,Sahitya,book,1093,Pcs.,0,70,70,0,EXEMPT,0,0
+1337,1337,Kala Jaduko Katha,Kala Jaduko Katha,1153,Sahitya,Sahitya,book,1093,Pcs.,0,70,70,0,EXEMPT,0,0
+1338,1338,Kalajaduko Katha,Kalajaduko Katha,1153,Sahitya,Sahitya,book,1093,Pcs.,0,70,70,0,EXEMPT,0,0
+1339,1339,Kanun Ra Nyaya Prashasan Janakari,Kanun Ra Nyaya Prashasan Janakari,1167,Loksewa,Loksewa,book,1093,Pcs.,0,350,350,0,EXEMPT,0,0
+1340,1340,Karmachari Sanchay Kosh-4 Taha,Karmachari Sanchay Kosh-4 Taha,1167,Loksewa,Loksewa,book,1093,Pcs.,0,650,650,0,EXEMPT,0,0
+1341,1341,Kavya Samalochana,Kavya Samalochana,1153,Sahitya,Sahitya,book,1093,Pcs.,0,250,250,0,EXEMPT,0,0
+1342,1342,Kharidar Digdarshan,Kharidar Digdarshan,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1395,1395,0,EXEMPT,0,0
+1343,1343,Kharidar Doshro Patra Saphalatako Sutra,Kharidar Doshro Patra Saphalatako Sutra,1167,Loksewa,Loksewa,book,1093,Pcs.,0,375,375,0,EXEMPT,0,0
+1344,1344,Khelerai Sansar Hallaauneharu,Khelerai Sansar Hallaauneharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1345,1345,Khurkhure Chheparo Ra Sululu Machho,Khurkhure Chheparo Ra Sululu Machho,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1346,1346,Krishi Bikash Bank Byabasay Sahayak-5,Krishi Bikash Bank Byabasay Sahayak-5,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1450,1450,0,EXEMPT,0,0
+1347,1347,Krishi Bikash Bank Lekhapal -4 Taha,Krishi Bikash Bank Lekhapal -4 Taha,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1125,1125,0,EXEMPT,0,0
+1348,1348,Kukhurako Bihe,Kukhurako Bihe,1153,Sahitya,Sahitya,book,1093,Pcs.,0,85,85,0,EXEMPT,0,0
+1349,1349,La Hai Mitjyu,La Hai Mitjyu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,75,75,0,EXEMPT,0,0
+1350,1350,LKG Set Ashish,LKG Set Ashish,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,1110,1110,0,EXEMPT,0,0
+1352,1352,MA IIIrd Sem Basic Econometrics,MA IIIrd Sem Basic Econometrics,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,475,475,0,EXEMPT,0,0
+1353,1353,MA IInd Sem Statistical Methods,MA IInd Sem Statistical Methods,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,595,595,0,EXEMPT,0,0
+1354,1354,MA Mathematical Methods,MA Mathematical Methods,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1355,1355,Ma. Vi. Ganit,Ma. Vi. Ganit,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1150,1150,0,EXEMPT,0,0
+1356,1356,Ma. Vi. Samajik,Ma. Vi. Samajik,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,875,875,0,EXEMPT,0,0
+1357,1357,Maato Ra Mutu,Maato Ra Mutu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1358,1358,Mahakabya Siddhanta Ra Nepali Prayog,Mahakabya Siddhanta Ra Nepali Prayog,1153,Sahitya,Sahitya,book,1093,Pcs.,0,300,300,0,EXEMPT,0,0
+1359,1359,Mahakabyamaa Bargiyata Ra Bargadwanda,Mahakabyamaa Bargiyata Ra Bargadwanda,1153,Sahitya,Sahitya,book,1093,Pcs.,0,400,400,0,EXEMPT,0,0
+1360,1360,Maina Chari Danga Pari,Maina Chari Danga Pari,1153,Sahitya,Sahitya,book,1093,Pcs.,0,130,130,0,EXEMPT,0,0
+1361,1361,Mamataki Khani,Mamataki Khani,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1362,1362,Man Pagliera Pani Pani,Man Pagliera Pani Pani,1153,Sahitya,Sahitya,book,1093,Pcs.,0,200,200,0,EXEMPT,0,0
+1363,1363,Marketing -XI,Marketing -XI,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,0,273,273,0,EXEMPT,0,0
+1364,1364,Marketing -XI Nep.,Marketing -XI Nep.,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,0,238,238,0,EXEMPT,0,0
+1365,1365,Marketing -XII,Marketing -XII,1157,DL +2 (Management),Dreamland Publication,book,1093,Pcs.,0,207,207,0,EXEMPT,0,0
+1366,1366,MBS 1st Sem Statistical metods,MBS 1st Sem Statistical metods,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,695,695,0,EXEMPT,0,0
+1367,1367,MBS IIIrd Sem Account,MBS IIIrd Sem Account,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,725,725,0,EXEMPT,0,0
+1368,1368,MBS IIIrd Sem Corporate Finance,MBS IIIrd Sem Corporate Finance,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,495,495,0,EXEMPT,0,0
+1369,1369,MBS IIIrd Sem Enterprenurship,MBS IIIrd Sem Enterprenurship,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,445,445,0,EXEMPT,0,0
+1370,1370,MBS IIIrd Sem International Business Eng,MBS IIIrd Sem International Business Eng,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,355,355,0,EXEMPT,0,0
+1371,1371,MBS IIIrd Sem International Business Nep,MBS IIIrd Sem International Business Nep,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,355,355,0,EXEMPT,0,0
+1372,1372,MBS IInd Sem Account,MBS IInd Sem Account,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,750,750,0,EXEMPT,0,0
+1373,1373,Med Byabaharik Lekhan Tatha Sampaadana,Med Byabaharik Lekhan Tatha Sampaadana,1351,DL Master,Dreamland Publication,book,1093,Pcs.,0,395,395,0,EXEMPT,0,0
+1374,1374,Mero Pyaro Nepali-1,Mero Pyaro Nepali-1,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,318,318,318,0,EXEMPT,0,0
+1375,1375,Mero Pyaro Nepali-2,Mero Pyaro Nepali-2,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,360,360,360,0,EXEMPT,0,0
+1376,1376,Mero Pyaro Nepali-3,Mero Pyaro Nepali-3,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,384,384,384,0,EXEMPT,0,0
+1377,1377,Mero Pyaro Nepali-4,Mero Pyaro Nepali-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,365,365,365,0,EXEMPT,0,0
+1378,1378,Mero Pyaro Nepali-5,Mero Pyaro Nepali-5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,400,400,400,0,EXEMPT,0,0
+1379,1379,Mero Pyaro Nepali-6,Mero Pyaro Nepali-6,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,382,382,382,0,EXEMPT,0,0
+1380,1380,Mero Pyaro Nepali-7,Mero Pyaro Nepali-7,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,400,400,400,0,EXEMPT,0,0
+1381,1381,Midwifery of Nursing Part -1,Midwifery of Nursing Part -1,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,755,755,0,EXEMPT,0,0
+1382,1382,Midwifery of Nursing Part -2,Midwifery of Nursing Part -2,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,485,485,0,EXEMPT,0,0
+1383,1383,Midwifery of Nursing Part -3,Midwifery of Nursing Part -3,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,485,485,0,EXEMPT,0,0
+1384,1384,Milestone English-1,Milestone English-1,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,318,318,318,0,EXEMPT,0,0
+1385,1385,Milestone English-2,Milestone English-2,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,342,342,342,0,EXEMPT,0,0
+1386,1386,Milestone English-3,Milestone English-3,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,354,354,354,0,EXEMPT,0,0
+1387,1387,Milestone English-4,Milestone English-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,394.4,394.4,394.4,0,EXEMPT,0,0
+1388,1388,Milestone English-5,Milestone English-5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,411.8,411.8,411.8,0,EXEMPT,0,0
+1389,1389,Milestone English-6,Milestone English-6,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,423,423,423,0,EXEMPT,0,0
+1390,1390,Milestone English-7,Milestone English-7,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,469.8,469.8,469.8,0,EXEMPT,0,0
+1391,1391,Milestone Mathematics-1,Milestone Mathematics-1,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,294,294,0,EXEMPT,0,0
+1392,1392,Milestone Mathematics-2,Milestone Mathematics-2,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,378,378,378,0,EXEMPT,0,0
+1393,1393,Milestone Mathematics-3,Milestone Mathematics-3,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,390,390,0,EXEMPT,0,0
+1394,1394,Milestone Mathematics-4,Milestone Mathematics-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,385,385,0,EXEMPT,0,0
+1395,1395,Milestone Mathematics-6,Milestone Mathematics-6,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,412,412,0,EXEMPT,0,0
+1396,1396,Milestone Mathematics-7,Milestone Mathematics-7,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,406,406,0,EXEMPT,0,0
+1397,1397,Murdaharuko Basti,Murdaharuko Basti,1153,Sahitya,Sahitya,book,1093,Pcs.,0,300,300,0,EXEMPT,0,0
+1398,1398,Na Su Duitiya Patra Samasamayik Addhayan,Na Su Duitiya Patra Samasamayik Addhayan,1167,Loksewa,Loksewa,book,1093,Pcs.,0,975,975,0,EXEMPT,0,0
+1399,1399,Nanga Ra Nangra,Nanga Ra Nangra,1153,Sahitya,Sahitya,book,1093,Pcs.,0,70,70,0,EXEMPT,0,0
+1400,1400,Naya Adhyaya,Naya Adhyaya,1153,Sahitya,Sahitya,book,1093,Pcs.,0,280,280,0,EXEMPT,0,0
+1401,1401,Nayab Subba,Nayab Subba,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1450,1450,0,EXEMPT,0,0
+1402,1402,Nayab Subba 32 Set,Nayab Subba 32 Set,1167,Loksewa,Loksewa,book,1093,Pcs.,0,495,495,0,EXEMPT,0,0
+1403,1403,Nepal Bank Limited Taha-3,Nepal Bank Limited Taha-3,1167,Loksewa,Loksewa,book,1093,Pcs.,0,590,590,0,EXEMPT,0,0
+1404,1404,Nepal Bank Limited Taha-4,Nepal Bank Limited Taha-4,1167,Loksewa,Loksewa,book,1093,Pcs.,0,675,675,0,EXEMPT,0,0
+1405,1405,Nepal Rastra Bank Sahayak - 1st Phase,Nepal Rastra Bank Sahayak - 1st Phase,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1450,1450,0,EXEMPT,0,0
+1406,1406,Nepali Byakaran Ra Rachana-1,Nepali Byakaran Ra Rachana-1,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,215,215,215,0,EXEMPT,0,0
+1407,1407,Nepali Byakaran Ra Rachana-10,Nepali Byakaran Ra Rachana-10,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,425,425,425,0,EXEMPT,0,0
+1408,1408,Nepali Byakaran Ra Rachana-2,Nepali Byakaran Ra Rachana-2,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,226,226,226,0,EXEMPT,0,0
+1409,1409,Nepali Byakaran Ra Rachana-3,Nepali Byakaran Ra Rachana-3,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,238,238,238,0,EXEMPT,0,0
+1410,1410,Nepali Byakaran Ra Rachana-4,Nepali Byakaran Ra Rachana-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,261,261,261,0,EXEMPT,0,0
+1411,1411,Nepali Byakaran Ra Rachana-5,Nepali Byakaran Ra Rachana-5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,261,261,261,0,EXEMPT,0,0
+1412,1412,Nepali Byakaran Ra Rachana-6,Nepali Byakaran Ra Rachana-6,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,273,273,273,0,EXEMPT,0,0
+1413,1413,Nepali Byakaran Ra Rachana-7,Nepali Byakaran Ra Rachana-7,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,284,284,284,0,EXEMPT,0,0
+1414,1414,Nepali Byakaran Ra Rachana-8,Nepali Byakaran Ra Rachana-8,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,319,319,319,0,EXEMPT,0,0
+1415,1415,Nepali Byakaran Ra Rachana-9,Nepali Byakaran Ra Rachana-9,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,395,395,395,0,EXEMPT,0,0
+1416,1416,Ni Ma Vi Badhuwa Shrota Samagri,Ni Ma Vi Badhuwa Shrota Samagri,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1275,1275,0,EXEMPT,0,0
+1417,1417,Ni Ma Vi Ganit,Ni Ma Vi Ganit,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,890,890,0,EXEMPT,0,0
+1418,1418,Nibandha Kopila,Nibandha Kopila,1153,Sahitya,Sahitya,book,1093,Pcs.,200,200,200,0,EXEMPT,0,0
+1419,1419,Nibandha Samalochana,Nibandha Samalochana,1153,Sahitya,Sahitya,book,1093,Pcs.,0,200,200,0,EXEMPT,0,0
+1420,1420,Nurssery Set Ashish,Nurssery Set Ashish,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,882,882,0,EXEMPT,0,0
+1421,1421,Ocen of  Love,Ocen of  Love,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1422,1422,Padhayo Padhayo Patha Sohra Duna Aatha,Padhayo Padhayo Patha Sohra Duna Aatha,1153,Sahitya,Sahitya,book,1093,Pcs.,0,75,75,0,EXEMPT,0,0
+1423,1423,Parichaya Samalochana,Parichaya Samalochana,1153,Sahitya,Sahitya,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1424,1424,Pharmacy Hand Book of Pharmacology -I,Pharmacy Hand Book of Pharmacology -I,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,375,375,0,EXEMPT,0,0
+1425,1425,Pharmacy Hand Book of Pharmacuiticals-I,Pharmacy Hand Book of Pharmacuiticals-I,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,395,395,0,EXEMPT,0,0
+1426,1426,Pharmacy Handbook of Pharmacy,Pharmacy Handbook of Pharmacy,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,395,395,0,EXEMPT,0,0
+1427,1427,Phuchche Robot,Phuchche Robot,1153,Sahitya,Sahitya,book,1093,Pcs.,0,65,65,0,EXEMPT,0,0
+1428,1428,Pioneer Chemistry-XI,Pioneer Chemistry-XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,845,845,845,0,EXEMPT,0,0
+1429,1429,Pioneer Chemistry-XII,Pioneer Chemistry-XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,820,820,820,0,EXEMPT,0,0
+1430,1430,Pioneer Math-XI,Pioneer Math-XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,765,765,765,0,EXEMPT,0,0
+1431,1431,Pioneer Math-XII,Pioneer Math-XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,713,713,713,0,EXEMPT,0,0
+1432,1432,Pioneer Physics-XI,Pioneer Physics-XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,835,835,835,0,EXEMPT,0,0
+1433,1433,Pioneer Physics-XII,Pioneer Physics-XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,820,820,820,0,EXEMPT,0,0
+1434,1434,Pra Vi Badhuwa Shrota Samagri,Pra Vi Badhuwa Shrota Samagri,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1225,1225,0,EXEMPT,0,0
+1435,1435,prabidhik sahayak gandaki pradesh,prabidhik sahayak gandaki pradesh,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1175,1175,0,EXEMPT,0,0
+1436,1436,Prabidhik Sahayak Lumbini Pradesh,Prabidhik Sahayak Lumbini Pradesh,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1600,1600,0,EXEMPT,0,0
+1437,1437,Practical Biology-XI,Practical Biology-XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,365,365,365,0,EXEMPT,0,0
+1438,1438,Practical Biology-XII,Practical Biology-XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,255,255,255,0,EXEMPT,0,0
+1439,1439,Practical Chemistry-XI,Practical Chemistry-XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,375,375,375,0,EXEMPT,0,0
+1440,1440,Practical Chemistry-XII,Practical Chemistry-XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,430,430,430,0,EXEMPT,0,0
+1441,1441,Practical Physics-XI,Practical Physics-XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,405,405,405,0,EXEMPT,0,0
+1442,1442,Practical Physics-XII,Practical Physics-XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,380,380,380,0,EXEMPT,0,0
+1443,1443,Prashashanik Abhiruchi,Prashashanik Abhiruchi,1167,Loksewa,Loksewa,book,1093,Pcs.,0,1725,1725,0,EXEMPT,0,0
+1444,1444,Raamro Samajik - 9,Raamro Samajik - 9,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,350,350,0,EXEMPT,0,0
+1445,1445,Raato Chandra Ra Surya,Raato Chandra Ra Surya,1153,Sahitya,Sahitya,book,1093,Pcs.,0,85,85,0,EXEMPT,0,0
+1446,1446,Ramesh Bikal Katha Dekhi Katha Samma,Ramesh Bikal Katha Dekhi Katha Samma,1153,Sahitya,Sahitya,book,1093,Pcs.,0,300,300,0,EXEMPT,0,0
+1447,1447,Ramro Samajik-XII,Ramro Samajik-XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,475,475,0,EXEMPT,0,0
+1448,1448,Rastra Bank Sahayak Duitiya,Rastra Bank Sahayak Duitiya,1167,Loksewa,Loksewa,book,1093,Pcs.,0,995,995,0,EXEMPT,0,0
+1449,1449,Rastriya Banijya Bank -4 Level,Rastriya Banijya Bank -4 Level,1167,Loksewa,Loksewa,book,1093,Pcs.,0,895,895,0,EXEMPT,0,0
+1451,1451,Rectified Chemistry-XI,Rectified Chemistry-XI,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,0,730,730,0,EXEMPT,0,0
+1452,1452,Rectified Chemistry-XII,Rectified Chemistry-XII,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,0,690,690,0,EXEMPT,0,0
+1453,1453,Rectified Physics-XI,Rectified Physics-XI,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,0,670,670,0,EXEMPT,0,0
+1454,1454,Rectified Physics-XII,Rectified Physics-XII,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,0,735,735,0,EXEMPT,0,0
+1455,1455,Sahayak Suchak,Sahayak Suchak,1167,Loksewa,Loksewa,book,1093,Pcs.,0,700,700,0,EXEMPT,0,0
+1456,1456,Saikshik IQ Mirror,Saikshik IQ Mirror,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,650,650,0,EXEMPT,0,0
+1457,1457,Sainya Pariksha,Sainya Pariksha,1167,Loksewa,Loksewa,book,1093,Pcs.,0,475,475,0,EXEMPT,0,0
+1458,1458,Samajik Addhayan [ASH]-10,Samajik Addhayan [ASH]-10,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,609,609,609,0,EXEMPT,0,0
+1459,1459,Samajik Addhayan [ASH]-4,Samajik Addhayan [ASH]-4,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,285,285,285,0,EXEMPT,0,0
+1460,1460,Samajik Addhayan [ASH]-5,Samajik Addhayan [ASH]-5,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,308,308,308,0,EXEMPT,0,0
+1461,1461,Samajik Addhayan [ASH]-6,Samajik Addhayan [ASH]-6,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,412,412,412,0,EXEMPT,0,0
+1462,1462,Samajik Addhayan [ASH]-7,Samajik Addhayan [ASH]-7,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,412,412,412,0,EXEMPT,0,0
+1463,1463,Samajik Addhayan [ASH]-8,Samajik Addhayan [ASH]-8,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,435,435,435,0,EXEMPT,0,0
+1464,1464,Samajik Addhayan [ASH]-9,Samajik Addhayan [ASH]-9,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,546,546,546,0,EXEMPT,0,0
+1465,1465,Samajik Addhyan-4,Samajik Addhyan-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,238,238,0,EXEMPT,0,0
+1466,1466,Samajik Addhyan-6,Samajik Addhyan-6,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,319,319,0,EXEMPT,0,0
+1467,1467,Samajik Addhyan-7,Samajik Addhyan-7,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,382,382,0,EXEMPT,0,0
+1468,1468,Samajik Addhyan-XI,Samajik Addhyan-XI,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,321,321,321,0,EXEMPT,0,0
+1469,1469,Samanyagyan Quiz,Samanyagyan Quiz,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,275,275,0,EXEMPT,0,0
+1470,1470,Sampati,Sampati,1153,Sahitya,Sahitya,book,1093,Pcs.,0,75,75,0,EXEMPT,0,0
+1471,1471,Samyak Sambuddha,Samyak Sambuddha,1153,Sahitya,Sahitya,book,1093,Pcs.,0,400,400,0,EXEMPT,0,0
+1472,1472,Sangeet-1,Sangeet-1,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,62,62,0,EXEMPT,0,0
+1473,1473,Sangeet-2,Sangeet-2,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,62,62,0,EXEMPT,0,0
+1474,1474,Sangeet-3,Sangeet-3,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,70,70,0,EXEMPT,0,0
+1475,1475,Sangeet-4,Sangeet-4,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,70,70,0,EXEMPT,0,0
+1476,1476,Sangeet-5,Sangeet-5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,84,84,0,EXEMPT,0,0
+1477,1477,Sangeet-6,Sangeet-6,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,123,123,0,EXEMPT,0,0
+1478,1478,Sangeet-7,Sangeet-7,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,140,140,0,EXEMPT,0,0
+1479,1479,Sangeet-8,Sangeet-8,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,0,154,154,0,EXEMPT,0,0
+1480,1480,Sansar Hallaune Sanghrshashil Mahilaharu,Sansar Hallaune Sanghrshashil Mahilaharu,1153,Sahitya,Sahitya,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1481,1481,Saral Samanyagyan,Saral Samanyagyan,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,160,160,0,EXEMPT,0,0
+1482,1482,Saraswati,Saraswati,1153,Sahitya,Sahitya,book,1093,Pcs.,0,180,180,0,EXEMPT,0,0
+1483,1483,Sasastra Prahari Jawan,Sasastra Prahari Jawan,1167,Loksewa,Loksewa,book,1093,Pcs.,0,375,375,0,EXEMPT,0,0
+1484,1484,School Stariya Samanyagyan,School Stariya Samanyagyan,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,220,220,0,EXEMPT,0,0
+1486,1486,SEE Math Practice,SEE Math Practice,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,650,650,650,0,EXEMPT,0,0
+1487,1487,SEE Ramro Samajik,SEE Ramro Samajik,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,375,375,0,EXEMPT,0,0
+1488,1488,Shabdartha Soundarya,Shabdartha Soundarya,1153,Sahitya,Sahitya,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1489,1489,Shaikshenik Paddhati Ra Mulyankan-XII,Shaikshenik Paddhati Ra Mulyankan-XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,288,288,0,EXEMPT,0,0
+1490,1490,Shakha Adhikrita G K Diary,Shakha Adhikrita G K Diary,1167,Loksewa,Loksewa,book,1093,Pcs.,0,300,300,0,EXEMPT,0,0
+1491,1491,Shikshak Digdarshan  Madhyamic Taha,Shikshak Digdarshan  Madhyamic Taha,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1550,1550,0,EXEMPT,0,0
+1492,1492,Shikshak Digdarshan Aadharbhut Taha,Shikshak Digdarshan Aadharbhut Taha,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1425,1425,0,EXEMPT,0,0
+1493,1493,Shikshya Ra Bikash-XII,Shikshya Ra Bikash-XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,275,275,0,EXEMPT,0,0
+1494,1494,Sikshyako Dsarshan Sastriya Aadhar,Sikshyako Dsarshan Sastriya Aadhar,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,380,380,0,EXEMPT,0,0
+1495,1495,Sunkaliko Restaurent,Sunkaliko Restaurent,1153,Sahitya,Sahitya,book,1093,Pcs.,0,140,140,0,EXEMPT,0,0
+1496,1496,Swasthya Tatha Sharirik Sikshya-XI,Swasthya Tatha Sharirik Sikshya-XI,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,320,320,0,EXEMPT,0,0
+1497,1497,Swasthya Tatha Sharirik Sikshya-XII,Swasthya Tatha Sharirik Sikshya-XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,325,325,0,EXEMPT,0,0
+1498,1498,Swasthya Tatha Sharirika Sikshya XI,Swasthya Tatha Sharirika Sikshya XI,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,335,335,0,EXEMPT,0,0
+1499,1499,Text Book of Biology-XI,Text Book of Biology-XI,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,922,922,922,0,EXEMPT,0,0
+1500,1500,Timiharuko Nas,Timiharuko Nas,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1501,1501,UKG  Set Ashish,UKG  Set Ashish,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,1020,1020,0,EXEMPT,0,0
+1502,1502,Upayogi Samanya Gyan,Upayogi Samanya Gyan,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,290,290,0,EXEMPT,0,0
+1503,1503,Who Shock the World,Who Shock the World,1153,Sahitya,Sahitya,book,1093,Pcs.,0,125,125,0,EXEMPT,0,0
+1504,1504,World Famous Unique Children Part-1,World Famous Unique Children Part-1,1153,Sahitya,Sahitya,book,1093,Pcs.,0,120,120,0,EXEMPT,0,0
+1520,1520,Ni. Ma. Vi. Samajik,Ni. Ma. Vi. Samajik,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,995,995,0,EXEMPT,0,0
+1521,1521,Ni. Ma. Vi. Bigyan,Ni. Ma. Vi. Bigyan,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,1150,1150,0,EXEMPT,0,0
+1522,1522,Pra. Vi Bishyagat,Pra. Vi Bishyagat,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,975,975,0,EXEMPT,0,0
+1523,1523,Sukra Niti,Sukra Niti,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,545,545,0,EXEMPT,0,0
+1524,1524,Char Ved,Char Ved,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,350,350,0,EXEMPT,0,0
+1525,1525,Chanakya Niti,Chanakya Niti,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,385,385,0,EXEMPT,0,0
+1526,1526,Ni. Ma. Vi. Nepali,Ni. Ma. Vi. Nepali,1162,Sikshya Sewa,Sikshya Sewa,book,1093,Pcs.,0,875,875,0,EXEMPT,0,0
+1606,1606,Science Health & Physical Education -1,Science Health & Physical Education -1,1605,School Books,Nawakala Publication,book,1093,Pcs.,0,207,207,0,EXEMPT,0,0
+1607,1607,Science Health & Physical Education -2,Science Health & Physical Education -2,1605,School Books,Nawakala Publication,book,1093,Pcs.,0,266,266,0,EXEMPT,0,0
+1608,1608,Science Health & Physical Education -3,Science Health & Physical Education -3,1605,School Books,Nawakala Publication,book,1093,Pcs.,0,303,303,0,EXEMPT,0,0
+1636,1636,Health And Physical - 5,Health And Physical - 5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,319,319,319,0,EXEMPT,0,0
+1637,1637,Health And Physical - 8,Health And Physical - 8,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,365,365,365,0,EXEMPT,0,0
+1678,1678,Byakaran Ra Rachana [Ash]-9,Byakaran Ra Rachana [Ash]-9,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,308,308,0,EXEMPT,0,0
+1692,1692,Byakaran Ra Rachana (ASH) -10,Byakaran Ra Rachana (ASH) -10,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,320,320,320,0,EXEMPT,0,0
+1703,1703,Ramro Samajil 9,Ramro Samajil 9,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,375,375,375,0,EXEMPT,0,0
+1739,1739,Milestone Mathematics-5,Milestone Mathematics-5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,331,331,331,0,EXEMPT,0,0
+1740,1740,Samajik Addhyan- 5,Samajik Addhyan- 5,1220,School Book (Airawati),Airawati Prakashan,book,1093,Pcs.,307,307,307,0,EXEMPT,0,0
+1757,1757,All in One,All in One,1605,School Books,Nawakala Publication,book,1093,Pcs.,0,150,150,0,EXEMPT,0,0
+1766,1766,Science And Environment,Science And Environment,1604,Nawakala Publication,Nawakala Publication,book,1093,Pcs.,336,336,336,0,EXEMPT,0,0
+1770,1770,Gurumantra Tatha Byakaran Abhyas-10,Gurumantra Tatha Byakaran Abhyas-10,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,550,550,550,0,EXEMPT,0,0
+1772,1772,English Practise Book- 10,English Practise Book- 10,1771,School Books ( Aaditya ),School Books ( Aaditya ),book,1093,Pcs.,0,525,525,0,EXEMPT,0,0
+1774,1774,Gurumantra Tatha Byakaran Abhyas-9,Gurumantra Tatha Byakaran Abhyas-9,1771,School Books ( Aaditya ),School Books ( Aaditya ),book,1093,Pcs.,515,515,515,0,EXEMPT,0,0
+1781,1781,English Practice Book-9,English Practice Book-9,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,450,450,450,0,EXEMPT,0,0
+1782,1782,English Practice Book-8,English Practice Book-8,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,450,450,450,0,EXEMPT,0,0
+1783,1783,CSIT ENTRANCE,CSIT ENTRANCE,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,795,795,795,0,EXEMPT,0,0
+1784,1784,CMAT Entrance Preparation,CMAT Entrance Preparation,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,695,695,695,0,EXEMPT,0,0
+1785,1785,Ramro Samajik-10,Ramro Samajik-10,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,560,560,560,0,EXEMPT,0,0
+1786,1786,Samajik Addhyan - XII,Samajik Addhyan - XII,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,383,383,383,0,EXEMPT,0,0
+1787,1787,Nepali Byakaran -  XII,Nepali Byakaran -  XII,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,290,290,290,0,EXEMPT,0,0
+1790,1790,Pioneer Numerical Physics XII,Pioneer Numerical Physics XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,585,585,585,0,EXEMPT,0,0
+1794,1794,Primary Essay,Primary Essay,1793,White House Publication,White House Publication,book,1093,Pcs.,155,155,155,0,EXEMPT,0,0
+1795,1795,Text Book of Physics XII,Text Book of Physics XII,1604,Nawakala Publication,Nawakala Publication,book,1097,Dozen,815,815,815,0,EXEMPT,0,0
+1796,1796,Business Study  XII,Business Study  XII,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,390,390,390,0,EXEMPT,0,0
+1799,1799,Pioneer Practical Chemistry,Pioneer Practical Chemistry,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1800,1800,Text Book of Biology - XII,Text Book of Biology - XII,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,806,806,806,0,EXEMPT,0,0
+1802,1802,Nibandha Lekhan ( Ke Kasari Lekhne),Nibandha Lekhan ( Ke Kasari Lekhne),1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,135,135,135,0,EXEMPT,0,0
+1804,1804,Ukg Math,Ukg Math,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,180,180,180,0,EXEMPT,0,0
+1805,1805,Ukg Nepali,Ukg Nepali,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,174,174,174,0,EXEMPT,0,0
+1806,1806,Ukg Science,Ukg Science,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,138,138,138,0,EXEMPT,0,0
+1807,1807,Nepali Byakaran - XI,Nepali Byakaran - XI,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,277,277,277,0,EXEMPT,0,0
+1810,1810,Ramro Samajik - 8,Ramro Samajik - 8,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,390,390,390,0,EXEMPT,0,0
+1811,1811,Jansankhya Addhyan - XI,Jansankhya Addhyan - XI,1190,Ashish +2,Ashish Book House,book,1093,Pcs.,392,392,392,0,EXEMPT,0,0
+1813,1813,Gurumantra - 8,Gurumantra - 8,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,450,450,450,0,EXEMPT,0,0
+1814,1814,Pioneer Numerical chemistry-XII,Pioneer Numerical chemistry-XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,250,250,250,0,EXEMPT,0,0
+1817,1817,Basic Math - XII,Basic Math - XII,401,General,General,book,1093,Pcs.,565,565,565,0,EXEMPT,0,0
+1818,1818,BBS IIIrd Yr. Taxation in Nepal (Nep),BBS IIIrd Yr. Taxation in Nepal (Nep),1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,555,555,555,0,EXEMPT,0,0
+1819,1819,Math Practice - 8,Math Practice - 8,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,495,495,495,0,EXEMPT,0,0
+1821,1821,CTEVT Physics for Health,CTEVT Physics for Health,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,795,795,795,0,EXEMPT,0,0
+1824,1824,CTEVT Nepali,CTEVT Nepali,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,495,495,495,0,EXEMPT,0,0
+1825,1825,BBS IIIrd Yr. Investment (eng),BBS IIIrd Yr. Investment (eng),1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,895,895,895,0,EXEMPT,0,0
+1826,1826,BBS IIIrd Yr. Investment (nep),BBS IIIrd Yr. Investment (nep),1185,DL Bachelor,Dreamland Publication,book,1093,Pcs.,795,795,795,0,EXEMPT,0,0
+1827,1827,Bal Bikash Ra Sikai- XII,Bal Bikash Ra Sikai- XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,375,375,375,0,EXEMPT,0,0
+1828,1828,Bed Zoology,Bed Zoology,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,355,355,355,0,EXEMPT,0,0
+1829,1829,Gurumantra  XI,Gurumantra  XI,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,460,460,460,0,EXEMPT,0,0
+1830,1830,Gurumantra  XII,Gurumantra  XII,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,495,495,495,0,EXEMPT,0,0
+1832,1832,Nepali Brihat Shabdakosh ( Pragya),Nepali Brihat Shabdakosh ( Pragya),1831,Pragya Pratisthan,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,3305,3305,3305,0,EXEMPT,0,0
+1836,1836,Milestone English Grammer -2,Milestone English Grammer -2,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,0,238,238,0,EXEMPT,0,0
+1837,1837,Milestone English Grammer -1,Milestone English Grammer -1,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,215,215,215,0,EXEMPT,0,0
+1838,1838,Milestone English Grammer -3,Milestone English Grammer -3,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,261,261,261,0,EXEMPT,0,0
+1839,1839,Milestone English Grammer -4,Milestone English Grammer -4,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,284,284,284,0,EXEMPT,0,0
+1840,1840,Milestone English Grammer -5,Milestone English Grammer -5,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,307,307,307,0,EXEMPT,0,0
+1841,1841,General Knowledge -1,General Knowledge -1,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,168,168,168,0,EXEMPT,0,0
+1842,1842,General Knowledge -2,General Knowledge -2,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,180,180,180,0,EXEMPT,0,0
+1843,1843,General Knowledge -3,General Knowledge -3,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,191,191,191,0,EXEMPT,0,0
+1844,1844,General Knowledge 4,General Knowledge 4,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,203,203,203,0,EXEMPT,0,0
+1845,1845,General Lnowledge 5,General Lnowledge 5,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,168,168,168,0,EXEMPT,0,0
+1846,1846,Text Book of Physics S K -XI,Text Book of Physics S K -XI,1604,Nawakala Publication,Nawakala Publication,book,1093,Pcs.,710,710,710,0,EXEMPT,0,0
+1868,1868,Gau Khane Katha,Gau Khane Katha,1153,Sahitya,Sahitya,book,1093,Pcs.,65,65,65,0,EXEMPT,0,0
+1880,1880,English Practice Book SEE,English Practice Book SEE,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,595,595,595,0,EXEMPT,0,0
+1886,1886,SEE 10 Set,SEE 10 Set,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,845,845,845,0,EXEMPT,0,0
+1887,1887,English Practice Book - 9,English Practice Book - 9,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,575,575,575,0,EXEMPT,0,0
+1890,1890,BLE 10 Set,BLE 10 Set,1889,Goodwill Publication,Goodwill Publication,book,1093,Pcs.,595,595,595,0,EXEMPT,0,0
+1891,1891,Class-9 10 Set,Class-9 10 Set,1889,Goodwill Publication,Goodwill Publication,book,1093,Pcs.,695,695,695,0,EXEMPT,0,0
+1892,1892,Creative Eng. Practice Book-9,Creative Eng. Practice Book-9,1889,Goodwill Publication,Goodwill Publication,book,1093,Pcs.,555,555,555,0,EXEMPT,0,0
+1893,1893,Nayab Subba Ist Paper,Nayab Subba Ist Paper,1889,Goodwill Publication,Goodwill Publication,book,1093,Pcs.,1650,1650,1650,0,EXEMPT,0,0
+1894,1894,Creative Eng. Practice Book-10,Creative Eng. Practice Book-10,1889,Goodwill Publication,Goodwill Publication,book,1093,Pcs.,599,599,599,0,EXEMPT,0,0
+1895,1895,Nibandha Puspa,Nibandha Puspa,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,235,235,235,0,EXEMPT,0,0
+1896,1896,Lekhan Silpa,Lekhan Silpa,1153,Sahitya,Sahitya,book,1093,Pcs.,400,0,0,0,EXEMPT,0,0
+1897,1897,My English LKG,My English LKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1898,1898,Work Book LKG,Work Book LKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1899,1899,Social UKG,Social UKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1900,1900,Science LKG,Science LKG,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1901,1901,Social LKG,Social LKG,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1902,1902,Creative Arts LKG,Creative Arts LKG,1258,School Book (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1903,1903,Nepali LKG,Nepali LKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1904,1904,Workbook UKG,Workbook UKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1905,1905,Workbook Nursery,Workbook Nursery,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1906,1906,Mathematics Nursery,Mathematics Nursery,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1907,1907,Creative Arts UKG,Creative Arts UKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1908,1908,Math LKG,Math LKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1909,1909,English UKG,English UKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1910,1910,Nepali Nursery,Nepali Nursery,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1911,1911,Creative Art Nursery,Creative Art Nursery,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1912,1912,English Nursery,English Nursery,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1913,1913,Basic G K,Basic G K,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1916,1916,Samajik Dreamland-XII,Samajik Dreamland-XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,420,420,420,0,EXEMPT,0,0
+1926,1926,Compulsory Math Booster-10,Compulsory Math Booster-10,1889,Goodwill Publication,Goodwill Publication,book,1093,Pcs.,595,595,595,0,EXEMPT,0,0
+1927,1927,Perfect English Practice Book-10,Perfect English Practice Book-10,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,600,600,600,0,EXEMPT,0,0
+1928,1928,Swapna Dristi ( Hard Cover ),Swapna Dristi ( Hard Cover ),1485,Airawati Prakashan,Airawati Prakashan,book,1097,Dozen,525,525,525,0,EXEMPT,0,0
+1929,1929,Samajik Dreamland -  XII,Samajik Dreamland -  XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,420,420,420,0,EXEMPT,0,0
+1936,1936,Numerical Physics - XI,Numerical Physics - XI,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,595,595,595,0,EXEMPT,0,0
+1939,1939,Basic Math - XI,Basic Math - XI,401,General,General,book,1097,Dozen,0,0,0,0,EXEMPT,0,0
+1940,1940,Biology - XII,Biology - XII,401,General,General,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1942,1942,CDC  English - XI,CDC  English - XI,1941,CDC,CDC,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1943,1943,CDC English - XII,CDC English - XII,1941,CDC,CDC,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1944,1944,CDC Nepali - XI,CDC Nepali - XI,1941,CDC,CDC,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1945,1945,CDC Nepali - XII,CDC Nepali - XII,1941,CDC,CDC,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+1946,1946,Eak Chihan,Eak Chihan,1941,CDC,CDC,book,1097,Dozen,0,0,0,0,EXEMPT,0,0
+1948,1948,Samajik Dreamland - XI,Samajik Dreamland - XI,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,410,410,410,0,EXEMPT,0,0
+1950,1950,Nibandha Muna,Nibandha Muna,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,175,175,175,0,EXEMPT,0,0
+1996,1996,Meri Hajuraama,Meri Hajuraama,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,75,75,75,0,EXEMPT,0,0
+1997,1997,Chamtkar Champat,Chamtkar Champat,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,75,75,75,0,EXEMPT,0,0
+1998,1998,Mato Ra Mutu,Mato Ra Mutu,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,150,150,150,0,EXEMPT,0,0
+1999,1999,Abraham Linkan,Abraham Linkan,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,170,170,170,0,EXEMPT,0,0
+2000,2000,Albert Aainstain,Albert Aainstain,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,149,149,149,0,EXEMPT,0,0
+2001,2001,Nelson Mandela,Nelson Mandela,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,130,130,130,0,EXEMPT,0,0
+2002,2002,A Tear And Smile,A Tear And Smile,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,159,159,159,0,EXEMPT,0,0
+2003,2003,Sunko Pinjada,Sunko Pinjada,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,175,175,175,0,EXEMPT,0,0
+2004,2004,Stive Jobs,Stive Jobs,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,199,199,199,0,EXEMPT,0,0
+2005,2005,Patyauda Patyaudai,Patyauda Patyaudai,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,220,220,220,0,EXEMPT,0,0
+2006,2006,Bishwaprasiddha Byaktiharu,Bishwaprasiddha Byaktiharu,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,150,150,150,0,EXEMPT,0,0
+2007,2007,Gharko Doctor,Gharko Doctor,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,270,270,270,0,EXEMPT,0,0
+2008,2008,Dhritarastra,Dhritarastra,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,200,200,200,0,EXEMPT,0,0
+2009,2009,Wheelchairko Jindagi,Wheelchairko Jindagi,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,175,175,175,0,EXEMPT,0,0
+2010,2010,Ramaila Chutkila,Ramaila Chutkila,1153,Sahitya,Sahitya,book,1093,Pcs.,50,50,50,0,EXEMPT,0,0
+2011,2011,Baisau Satabdi,Baisau Satabdi,1153,Sahitya,Sahitya,book,1093,Pcs.,150,150,150,0,EXEMPT,0,0
+2012,2012,Animal Farm,Animal Farm,1153,Sahitya,Sahitya,book,1093,Pcs.,152,152,152,0,EXEMPT,0,0
+2013,2013,Khushi Balbalika Ra Abibhawak,Khushi Balbalika Ra Abibhawak,1153,Sahitya,Sahitya,book,1093,Pcs.,550,550,550,0,EXEMPT,0,0
+2014,2014,Jungle Hamro Ghar,Jungle Hamro Ghar,1153,Sahitya,Sahitya,book,1093,Pcs.,140,140,140,0,EXEMPT,0,0
+2015,2015,Shrasta Parichaya,Shrasta Parichaya,1153,Sahitya,Sahitya,book,1093,Pcs.,70,70,70,0,EXEMPT,0,0
+2016,2016,HRM BBA,HRM BBA,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,525,525,525,0,EXEMPT,0,0
+2017,2017,Science Mannual SEE,Science Mannual SEE,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,525,525,525,0,EXEMPT,0,0
+2018,2018,Science Mannual SEE (nepali),Science Mannual SEE (nepali),1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,550,550,550,0,EXEMPT,0,0
+2019,2019,Numerical Chemistry XI,Numerical Chemistry XI,1195,DL +2 (Science),Dreamland Publication,book,1093,Pcs.,355,355,355,0,EXEMPT,0,0
+2020,2020,"Ramro Nepali , SEE","Ramro Nepali , SEE",1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,575,575,575,0,EXEMPT,0,0
+2021,2021,Jaduko Topi,Jaduko Topi,1153,Sahitya,Sahitya,book,1093,Pcs.,85,85,85,0,EXEMPT,0,0
+2022,2022,Jebra Crossing,Jebra Crossing,1153,Sahitya,Sahitya,book,1093,Pcs.,40,40,40,0,EXEMPT,0,0
+2023,2023,Aawasarko Sagarmatha,Aawasarko Sagarmatha,1153,Sahitya,Sahitya,book,1093,Pcs.,75,75,75,0,EXEMPT,0,0
+2024,2024,Rato Ra Chandra Surya,Rato Ra Chandra Surya,1153,Sahitya,Sahitya,book,1093,Pcs.,85,85,85,0,EXEMPT,0,0
+2025,2025,Aba Harinna,Aba Harinna,1153,Sahitya,Sahitya,book,1093,Pcs.,80,80,80,0,EXEMPT,0,0
+2026,2026,Saphalatako Bigyan,Saphalatako Bigyan,1153,Sahitya,Sahitya,book,1093,Pcs.,75,75,75,0,EXEMPT,0,0
+2027,2027,Matoko Dukhai,Matoko Dukhai,1153,Sahitya,Sahitya,book,1093,Pcs.,250,250,250,0,EXEMPT,0,0
+2028,2028,Dhurta Syal Ra Ghamandi Bagh,Dhurta Syal Ra Ghamandi Bagh,1153,Sahitya,Sahitya,book,1093,Pcs.,35,35,35,0,EXEMPT,0,0
+2029,2029,Hajur Baa,Hajur Baa,1153,Sahitya,Sahitya,book,1093,Pcs.,50,50,50,0,EXEMPT,0,0
+2030,2030,the Strange of Voyege,the Strange of Voyege,1153,Sahitya,Sahitya,book,1093,Pcs.,70,70,70,0,EXEMPT,0,0
+2031,2031,Udaghosan Pathashala,Udaghosan Pathashala,1153,Sahitya,Sahitya,book,1093,Pcs.,300,300,300,0,EXEMPT,0,0
+2032,2032,Welldone Friend,Welldone Friend,1153,Sahitya,Sahitya,book,1093,Pcs.,80,80,80,0,EXEMPT,0,0
+2033,2033,Everest Atlas,Everest Atlas,1153,Sahitya,Sahitya,book,1093,Pcs.,410,410,410,0,EXEMPT,0,0
+2034,2034,Hamro Barnamala,Hamro Barnamala,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,125,125,125,0,EXEMPT,0,0
+2035,2035,Lkg Set,Lkg Set,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,934,934,934,0,EXEMPT,0,0
+2036,2036,Ukg Set,Ukg Set,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,1026,1026,1026,0,EXEMPT,0,0
+2037,2037,Nurssery Set,Nurssery Set,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,842,842,842,0,EXEMPT,0,0
+2038,2038,Nurssery Set  milestone,Nurssery Set  milestone,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,842,842,842,0,EXEMPT,0,0
+2039,2039,Lkg Set Milestone,Lkg Set Milestone,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,934,934,934,0,EXEMPT,0,0
+2040,2040,Ukg Set Milestone,Ukg Set Milestone,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,1026,1026,1026,0,EXEMPT,0,0
+2041,2041,General Knowledge - 5,General Knowledge - 5,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,215,215,215,0,EXEMPT,0,0
+2042,2042,CTEVT Entrance,CTEVT Entrance,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,895,895,0,EXEMPT,0,0
+2043,2043,CTEVT Solution,CTEVT Solution,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,0,265,265,0,EXEMPT,0,0
+2044,2044,All in One (ASH),All in One (ASH),1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,275,275,0,EXEMPT,0,0
+2045,2045,10 SET BLE,10 SET BLE,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,555,555,555,0,EXEMPT,0,0
+2046,2046,CTEVT Samajik,CTEVT Samajik,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,36,365,365,0,EXEMPT,0,0
+2047,2047,CDC Samajik  XI,CDC Samajik  XI,1941,CDC,CDC,book,1093,Pcs.,119,119,119,0,EXEMPT,0,0
+2048,2048,CDC Samajik  XII,CDC Samajik  XII,1941,CDC,CDC,book,1093,Pcs.,205,205,205,0,EXEMPT,0,0
+2049,2049,My Social-UKG,My Social-UKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,138,138,138,0,EXEMPT,0,0
+2050,2050,My Marth- Nrs,My Marth- Nrs,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,228,228,228,0,EXEMPT,0,0
+2051,2051,My English- Nrs,My English- Nrs,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,240,240,240,0,EXEMPT,0,0
+2052,2052,My Nepali - Nrs,My Nepali - Nrs,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,246,246,246,0,EXEMPT,0,0
+2053,2053,My Nepali - LKG,My Nepali - LKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,222,222,222,0,EXEMPT,0,0
+2054,2054,My Science - UKG,My Science - UKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,138,138,138,0,EXEMPT,0,0
+2055,2055,My Nepali - UKG,My Nepali - UKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,174,174,174,0,EXEMPT,0,0
+2056,2056,My Math - UKG,My Math - UKG,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,180,180,180,0,EXEMPT,0,0
+2057,2057,Ashish Grammer 10,Ashish Grammer 10,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,460,460,460,0,EXEMPT,0,0
+2058,2058,Calculation in Chemistry,Calculation in Chemistry,1450,Airawati +2,Airawati Prakashan,book,1093,Pcs.,207,207,207,0,EXEMPT,0,0
+2059,2059,Kabya Samalochana,Kabya Samalochana,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2060,2060,Agnidaha,Agnidaha,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2062,2062,Smart Physics - XI,Smart Physics - XI,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,812.5,812.5,812.5,0,EXEMPT,0,0
+2064,2064,Finance -XI,Finance -XI,1941,CDC,CDC,book,1093,Pcs.,345,345,345,0,EXEMPT,0,0
+2067,2067,Smart Physics - XII,Smart Physics - XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,812.5,812.5,812.5,0,EXEMPT,0,0
+2068,2068,Physics Insight - I,Physics Insight - I,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,775,775,775,0,EXEMPT,0,0
+2069,2069,Physics Insight - II,Physics Insight - II,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,585,585,585,0,EXEMPT,0,0
+2071,2071,Government Account Format,Government Account Format,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,165,165,165,0,EXEMPT,0,0
+2073,2073,Computer Science Dream XII,Computer Science Dream XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,490,490,490,0,EXEMPT,0,0
+2074,2074,Nepali Byakaran XII,Nepali Byakaran XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,395,395,395,0,EXEMPT,0,0
+2075,2075,CTEVT Zoology,CTEVT Zoology,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,755,755,755,0,EXEMPT,0,0
+2076,2076,CTEVT Botany,CTEVT Botany,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,725,725,725,0,EXEMPT,0,0
+2077,2077,Computer Practical - XI,Computer Practical - XI,1777,Aaditya Prakhashan Kathmandu,Aaditya Prakhashan Kathmandu,book,1093,Pcs.,295,295,295,0,EXEMPT,0,0
+2078,2078,Target to Exam Chemistry - XII,Target to Exam Chemistry - XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,455,455,455,0,EXEMPT,0,0
+2079,2079,Health And Physical Ashish-4,Health And Physical Ashish-4,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,249,249,249,0,EXEMPT,0,0
+2080,2080,Health And Physical Ashish-5,Health And Physical Ashish-5,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,215,215,215,0,EXEMPT,0,0
+2081,2081,Health And Physical Ashish-8,Health And Physical Ashish-8,1175,School Book  (Ashish),Ashish Book House,book,1093,Pcs.,331,331,331,0,EXEMPT,0,0
+2082,2082,Milestone English Grammer-6,Milestone English Grammer-6,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,365,365,365,0,EXEMPT,0,0
+2083,2083,Milestone English Grammer-7,Milestone English Grammer-7,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,400,400,400,0,EXEMPT,0,0
+2085,2085,CSIT Physics,CSIT Physics,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,575,575,575,0,EXEMPT,0,0
+2086,2086,Pioneer Science-9,Pioneer Science-9,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,597,597,597,0,EXEMPT,0,0
+2087,2087,Pioneer Science-10,Pioneer Science-10,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,667,667,667,0,EXEMPT,0,0
+2088,2088,Account-9,Account-9,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,360,360,360,0,EXEMPT,0,0
+2089,2089,Account-10,Account-10,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,530,530,530,0,EXEMPT,0,0
+2090,2090,Milestone English Grammer-8,Milestone English Grammer-8,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,475,475,475,0,EXEMPT,0,0
+2091,2091,Milestone English Grammer-9,Milestone English Grammer-9,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,565,565,565,0,EXEMPT,0,0
+2098,2098,Pioneer Science - 1,Pioneer Science - 1,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,365,365,365,0,EXEMPT,0,0
+2099,2099,Pioneer Science - 2,Pioneer Science - 2,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,423,423,423,0,EXEMPT,0,0
+2100,2100,Pioneer Science -3,Pioneer Science -3,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,435,435,435,0,EXEMPT,0,0
+2101,2101,Pioneer Science - 4,Pioneer Science - 4,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,354,354,354,0,EXEMPT,0,0
+2102,2102,Pioneer Science - 5,Pioneer Science - 5,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,365,365,365,0,EXEMPT,0,0
+2103,2103,Pioneer Science - 6,Pioneer Science - 6,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,505,505,505,0,EXEMPT,0,0
+2104,2104,Pioneer Science - 7,Pioneer Science - 7,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,528,528,528,0,EXEMPT,0,0
+2105,2105,Pioneer Science -8,Pioneer Science -8,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,516,516,516,0,EXEMPT,0,0
+2109,2109,Computer = 9,Computer = 9,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,366,366,366,0,EXEMPT,0,0
+2114,2114,Computer - 4,Computer - 4,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,250,250,250,0,EXEMPT,0,0
+2115,2115,Computer - 5,Computer - 5,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,273,273,273,0,EXEMPT,0,0
+2116,2116,Computer - 6,Computer - 6,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,308,308,308,0,EXEMPT,0,0
+2117,2117,Computer - 10,Computer - 10,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,325,325,325,0,EXEMPT,0,0
+2130,2130,Computer -7,Computer -7,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,331,331,331,0,EXEMPT,0,0
+2132,2132,Computer - 8,Computer - 8,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,389,389,389,0,EXEMPT,0,0
+2138,2138,Smart Chemistry XII,Smart Chemistry XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,780,780,780,0,EXEMPT,0,0
+2139,2139,Smart Chemistry XI,Smart Chemistry XI,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,640,640,640,0,EXEMPT,0,0
+2141,2141,Shikshya Ra Bikash - XI,Shikshya Ra Bikash - XI,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,224,224,224,0,EXEMPT,0,0
+2142,2142,Janasankhya Addhyan - XI,Janasankhya Addhyan - XI,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,305,305,305,0,EXEMPT,0,0
+2146,2146,Computer Practical XII,Computer Practical XII,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,275,275,275,0,EXEMPT,0,0
+2148,2148,Math Practice - 9,Math Practice - 9,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,500,500,500,0,EXEMPT,0,0
+2149,2149,Numerical Chemistry,Numerical Chemistry,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,290,290,290,0,EXEMPT,0,0
+2150,2150,Smart Physics -XI,Smart Physics -XI,1165,Dreamland Publication,Dreamland Publication,book,1093,Pcs.,812.5,812.5,812.5,0,EXEMPT,0,0
+2151,2151,SEE 10 Set Ashish,SEE 10 Set Ashish,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,880,880,880,0,EXEMPT,0,0
+2152,2152,Social Nurssery,Social Nurssery,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,180,180,180,0,EXEMPT,0,0
+2153,2153,Milestone English Grammer - 10,Milestone English Grammer - 10,1834,Milestone Publication,Milestone Publication,book,1093,Pcs.,585,585,585,0,EXEMPT,0,0
+2154,2154,See English Practice Book,See English Practice Book,1485,Airawati Prakashan,Airawati Prakashan,book,1093,Pcs.,600,600,600,0,EXEMPT,0,0
+2155,2155,Ni Ma Vi English,Ni Ma Vi English,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,775,775,775,0,EXEMPT,0,0
+2156,2156,Bhetnary,Bhetnary,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,1395,1395,1395,0,EXEMPT,0,0
+2157,2157,Ni Ma VI  Package,Ni Ma VI  Package,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,625,625,625,0,EXEMPT,0,0
+2158,2158,Anusandhan Sahayak,Anusandhan Sahayak,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,1575,1575,1575,0,EXEMPT,0,0
+2159,2159,Sikshya Ra Bikash - XI,Sikshya Ra Bikash - XI,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,224,224,224,0,EXEMPT,0,0
+2160,2160,Sikshya Ra Bikash - XII,Sikshya Ra Bikash - XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,270,270,270,0,EXEMPT,0,0
+2161,2161,Samsamayik,Samsamayik,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2162,2162,Telecome,Telecome,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2163,2163,Goverance System,Goverance System,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2164,2164,Sharirik Shikshyako Adhar,Sharirik Shikshyako Adhar,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2165,2165,Shikshak Old Is Gold,Shikshak Old Is Gold,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2166,2166,Solution Language And Languistic,Solution Language And Languistic,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2167,2167,Solution Litrature,Solution Litrature,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2168,2168,Solution Opt English XII,Solution Opt English XII,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2169,2169,Solution Expanding Horizon,Solution Expanding Horizon,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2170,2170,Solution Communication,Solution Communication,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2171,2171,Solution Academic Weiting,Solution Academic Weiting,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2172,2172,Solution Classroom Instruction,Solution Classroom Instruction,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2173,2173,Solution Critical Thinking,Solution Critical Thinking,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2174,2174,Solution Com Eng Bed 1st,Solution Com Eng Bed 1st,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+2175,2175,Solution Reading Writing,Solution Reading Writing,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0

@@ -1,0 +1,42 @@
+[
+  {
+    "code": 451,
+    "name": "Units",
+    "symbol": "Units"
+  },
+  {
+    "code": 455,
+    "name": "N.A.",
+    "symbol": "---"
+  },
+  {
+    "code": 1093,
+    "name": "Pcs.",
+    "symbol": "Pcs."
+  },
+  {
+    "code": 1094,
+    "name": "Kgs.",
+    "symbol": "Kgs."
+  },
+  {
+    "code": 1095,
+    "name": "Gms.",
+    "symbol": "Gms."
+  },
+  {
+    "code": 1096,
+    "name": "Metre",
+    "symbol": "Metre"
+  },
+  {
+    "code": 1097,
+    "name": "Dozen",
+    "symbol": "Dozen"
+  },
+  {
+    "code": 1098,
+    "name": "Tonne",
+    "symbol": "Tonne"
+  }
+]

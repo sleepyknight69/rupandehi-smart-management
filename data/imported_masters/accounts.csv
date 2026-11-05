@@ -1,0 +1,448 @@
+busy_code,code,name,print_name,group_code,group_name,nature,address,station,phone,mobile,contact_person,pan_number,email,whatsapp_number,country,opening_balance,opening_balance_type
+1,ACC-1,Cash,Cash,111,Cash-in-hand,ASSET,,,,,,,,,Nepal,0,DR
+2,ACC-2,Profit & Loss,Profit & Loss,108,Profit & Loss,EQUITY,,,,,,,,,Nepal,0,DR
+3,ACC-3,Stock,Stock,115,Stock-in-hand,ASSET,,,,,,,,,Nepal,0,DR
+4,ACC-4,Sales,Sales,123,Sale,REVENUE,,,,,,,,,Nepal,0,DR
+5,ACC-5,Purchase,Purchase,122,Purchase,EXPENSE,,,,,,,,,Nepal,0,DR
+1057,ACC-1057,Advertisement & Publicity,Advertisement & Publicity,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1058,ACC-1058,Bank Charges,Bank Charges,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1059,ACC-1059,Bad Debts Written Off,Bad Debts Written Off,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1060,ACC-1060,Books & Periodicals,Books & Periodicals,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1061,SUPP-1061,Busy Infotech Pvt. Ltd.,Busy Infotech Pvt. Ltd.,117,Sundry Creditors,LIABILITY,,,,,,,,,Nepal,0,DR
+1062,ACC-1062,Capital Equipments,Capital Equipments,104,Fixed Assets,ASSET,,,,,,,,,Nepal,0,DR
+1063,ACC-1063,Charity & Donations,Charity & Donations,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1064,ACC-1064,Commission on Sales,Commission on Sales,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1065,ACC-1065,Computers,Computers,104,Fixed Assets,ASSET,,,,,,,,,Nepal,0,DR
+1066,ACC-1066,Conveyance Expenses,Conveyance Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1067,ACC-1067,Customer Entertainment Expenses,Customer Entertainment Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1068,ACC-1068,Depreciation A/c,Depreciation A/c,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1069,ACC-1069,Earnest Money,Earnest Money,113,Securities & Deposits (Asset),ASSET,,,,,,,,,Nepal,0,DR
+1070,ACC-1070,Freight & Forwarding Charges,Freight & Forwarding Charges,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1071,ACC-1071,Furniture & Fixture,Furniture & Fixture,104,Fixed Assets,ASSET,,,,,,,,,Nepal,0,DR
+1072,ACC-1072,Legal Expenses,Legal Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1073,ACC-1073,Miscellaneous Expenses,Miscellaneous Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1074,ACC-1074,Office Equipments,Office Equipments,104,Fixed Assets,ASSET,,,,,,,,,Nepal,0,DR
+1075,ACC-1075,Office Maintenance Expenses,Office Maintenance Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1076,ACC-1076,Office Rent,Office Rent,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1077,ACC-1077,Plant & Machinery,Plant & Machinery,104,Fixed Assets,ASSET,,,,,,,,,Nepal,0,DR
+1078,ACC-1078,Postal Expenses,Postal Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1079,ACC-1079,Printing & Stationery,Printing & Stationery,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1080,ACC-1080,Rounded Off,Rounded Off,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1081,ACC-1081,Salary,Salary,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1082,ACC-1082,Salary & Bonus Payable,Salary & Bonus Payable,119,Provisions/Expenses Payable,LIABILITY,,,,,,,,,Nepal,0,DR
+1083,ACC-1083,Sales Promotion Expenses,Sales Promotion Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1084,ACC-1084,Staff Welfare Expenses,Staff Welfare Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1085,ACC-1085,Telephone Expenses,Telephone Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1086,ACC-1086,Travelling Expenses,Travelling Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1087,ACC-1087,Water & Electricity Expenses,Water & Electricity Expenses,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1088,ACC-1088,Service Charges Receipts,Service Charges Receipts,127,Income (Indirect),REVENUE,,,,,,,,,Nepal,0,DR
+1089,ACC-1089,Service Charges Paid,Service Charges Paid,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1090,ACC-1090,VAT,VAT,118,Duties & Taxes,LIABILITY,,,,,,,,,Nepal,0,DR
+1091,ACC-1091,VAT Refundable From Govt.,VAT Refundable From Govt.,102,Current Assets,ASSET,,,,,,,,,Nepal,0,DR
+1092,ACC-1092,VAT Refund A/c,VAT Refund A/c,126,Income (Direct/Opr.),REVENUE,,,,,,,,,Nepal,0,DR
+1505,SUPP-1505,Airawati Prakashan,Airawati Prakashan,117,Sundry Creditors,LIABILITY,Kathmandu,,,,,,,,Nepal,0,DR
+1506,SUPP-1506,"Ashish Pustak Bhandar, Kathmandu","Ashish Pustak Bhandar, Kathmandu",117,Sundry Creditors,LIABILITY,Kathmandu,,,,,,,,Nepal,0,DR
+1507,SUPP-1507,Dreamlnd Publication,Dreamlnd Publication,117,Sundry Creditors,LIABILITY,Kathmandu,,,,,,,,Nepal,0,DR
+1508,CUST-1508,"Bahumukhi Pustak Pasal, Butwal","Bahumukhi Pustak Pasal, Butwal",116,Sundry Debtors,ASSET,"Goalpark,Butwal",,,,,,,,Nepal,0,DR
+1509,CUST-1509,"Bahumukhi Pustak Pasal , Bhairahawa","Bahumukhi Pustak Pasal , Bhairahawa",116,Sundry Debtors,ASSET,Bhairahawa,,,,,,,,Nepal,0,DR
+1512,CUST-1512,"Mero Pustak Pasal, Murgiya","Mero Pustak Pasal, Murgiya",116,Sundry Debtors,ASSET,"Murgiya, Sainamaina",,,,,,,,Nepal,0,DR
+1513,CUST-1513,"Sen Suppliers, Bhairahawa","Sen Suppliers, Bhairahawa",116,Sundry Debtors,ASSET,Bhairahawa,,,,,,,,Nepal,0,DR
+1514,CUST-1514,"Aabishkar Pustak Pasal , Devinagar","Aabishkar Pustak Pasal , Devinagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1515,CUST-1515,"Dhakal Stationery, Murgia","Dhakal Stationery, Murgia",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1518,CUST-1518,"United Pustak Pasal, Jaycees chowk","United Pustak Pasal, Jaycees chowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1519,SUPP-1519,Ashish Book House Kathmandu,Ashish Book House Kathmandu,117,Sundry Creditors,LIABILITY,Kathmandu,,,,,,,,Nepal,0,DR
+1527,CUST-1527,"Shova Samrat Pustsk Pasal, Drivertole","Shova Samrat Pustsk Pasal, Drivertole",116,Sundry Debtors,ASSET,Tillottama,,,,,,,,Nepal,0,DR
+1528,CUST-1528,"Nawa Prabhat Pustak Pasal ,salghandi","Nawa Prabhat Pustak Pasal ,salghandi",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1529,CUST-1529,"Saphal Stationery, Khaireni","Saphal Stationery, Khaireni",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1530,CUST-1530,"Khanal Pustak Pasal, shitalnagar","Khanal Pustak Pasal, shitalnagar",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1531,CUST-1531,Kharel Pustak Pasal Tamghas,Kharel Pustak Pasal Tamghas,116,Sundry Debtors,ASSET,Gulmi,,,,,603476754,,,Nepal,0,DR
+1532,CUST-1532,"Tulsi Pustak Pasal, Gargare","Tulsi Pustak Pasal, Gargare",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1533,CUST-1533,"Sarbagya Book House,Bhairahawa","Sarbagya Book House,Bhairahawa",116,Sundry Debtors,ASSET,Siddharthanagar,,,,,305643270,,,Nepal,0,DR
+1534,CUST-1534,"Bhairav stationery , Murgia","Bhairav stationery , Murgia",116,Sundry Debtors,ASSET,Sainamaina,,,9857039963,,614555545,,,Nepal,0,DR
+1535,CUST-1535,"Mithila Pustak Pasal, Khaireni","Mithila Pustak Pasal, Khaireni",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1536,CUST-1536,"A to Z Muskan Suppliers, Nayagaun","A to Z Muskan Suppliers, Nayagaun",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+1537,CUST-1537,"Viddhhyarthi Pustak Pasal, Dhekawar","Viddhhyarthi Pustak Pasal, Dhekawar",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1538,CUST-1538,"Dhaulagiri Pustak Pasal, Butwal","Dhaulagiri Pustak Pasal, Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1539,CUST-1539,"ABC House, Madhawaliya","ABC House, Madhawaliya",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1540,CUST-1540,"Deep Pustak Pasal, Nawalparasi","Deep Pustak Pasal, Nawalparasi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1541,CUST-1541,"Viddhya Stationery, Manigram","Viddhya Stationery, Manigram",116,Sundry Debtors,ASSET,Tilttama,,,,,,,,Nepal,0,DR
+1542,CUST-1542,"R S Stationery, Manigram","R S Stationery, Manigram",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1543,CUST-1543,"Bindabasini Pustak Pasal, Kotihawa","Bindabasini Pustak Pasal, Kotihawa",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1544,CUST-1544,"Viddhyarthi Pustak Pasal, Murgiya","Viddhyarthi Pustak Pasal, Murgiya",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1545,CUST-1545,N. B. Shulav Stationery,N. B. Shulav Stationery,116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1546,CUST-1546,"Orange Books, Belbas","Orange Books, Belbas",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1547,CUST-1547,"Sikshya Stationery, Murgiya","Sikshya Stationery, Murgiya",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1548,CUST-1548,"Jagannath Pustak Pasal, Sukkhanagar","Jagannath Pustak Pasal, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1549,CUST-1549,"H S Everest Pustak Pasal, Sukkhanagar","H S Everest Pustak Pasal, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1550,CUST-1550,Sambriddhi Pustak Pasal. Sukkhanagar,Sambriddhi Pustak Pasal. Sukkhanagar,116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1551,CUST-1551,"Tilottama Pustak Pasal, Jaycees Chowk","Tilottama Pustak Pasal, Jaycees Chowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1552,CUST-1552,"Bhattarai Pustak Pasal, Odari","Bhattarai Pustak Pasal, Odari",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1553,CUST-1553,"Shubhalaxmi Pustak Pasal, Manigram","Shubhalaxmi Pustak Pasal, Manigram",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1554,CUST-1554,"Aakriti Pawan Stationery, Drivertole","Aakriti Pawan Stationery, Drivertole",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1555,CUST-1555,"Barma Pustak Pasal, Nawalparasi","Barma Pustak Pasal, Nawalparasi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1556,CUST-1556,"Prince Pustak Pasal, Drivertole","Prince Pustak Pasal, Drivertole",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1557,CUST-1557,"Tiwari Pustak Pasal, Sukkhanagar","Tiwari Pustak Pasal, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1558,CUST-1558,"New Lumbini Pustak Pasal, Dhekawar","New Lumbini Pustak Pasal, Dhekawar",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1559,CUST-1559,"Horizon Stationery, Drivertole","Horizon Stationery, Drivertole",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1560,CUST-1560,"Sikha Stationery, Sukkhanagar","Sikha Stationery, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1561,CUST-1561,"Aryal Stationery, Bankatta","Aryal Stationery, Bankatta",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1562,CUST-1562,"Dakshita Stationary,shitalnagar","Dakshita Stationary,shitalnagar",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1563,CUST-1563,"Shubha Poudel Stationery, Khaireni","Shubha Poudel Stationery, Khaireni",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1564,CUST-1564,"Nawadurga Stationery, Murgia","Nawadurga Stationery, Murgia",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1565,CUST-1565,"New Acharya Pustak Pasak, Hirapur","New Acharya Pustak Pasak, Hirapur",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1566,CUST-1566,"Pathak Stationery, Drivertole","Pathak Stationery, Drivertole",116,Sundry Debtors,ASSET,Tillottama,,,,,,,,Nepal,0,DR
+1567,CUST-1567,"Janasewa Pustak Pasal, Rampur Palpa","Janasewa Pustak Pasal, Rampur Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1568,CUST-1568,"Kalika Pustak Pasal, Kotihawa","Kalika Pustak Pasal, Kotihawa",116,Sundry Debtors,ASSET,Tillottama,,,,,,,,Nepal,0,DR
+1569,CUST-1569,"Praphul Stationary, Khaireni","Praphul Stationary, Khaireni",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1570,CUST-1570,"Devdaha Pustak Pasal, Shitalnagar","Devdaha Pustak Pasal, Shitalnagar",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1571,CUST-1571,"Mayur Stationary, Sukkhanagar","Mayur Stationary, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1572,CUST-1572,"Sathi Pustak Pasal , Goalpark","Sathi Pustak Pasal , Goalpark",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1573,CUST-1573,Aasha Pustak Pasal Odari,Aasha Pustak Pasal Odari,116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1574,CUST-1574,Pitamber Pustak Pasal Sunawal,Pitamber Pustak Pasal Sunawal,116,Sundry Debtors,ASSET,Nawaparasi,,,,,,,,Nepal,0,DR
+1575,CUST-1575,"Shubhalaxmi Pustak Pasal, Bhumahi","Shubhalaxmi Pustak Pasal, Bhumahi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1576,CUST-1576,"Siddhartha stationery &general  , Parasi","Siddhartha stationery &general  , Parasi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,613225065,,,Nepal,0,DR
+1577,CUST-1577,"Kanchan Pustak Pasal, Gajedi","Kanchan Pustak Pasal, Gajedi",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1578,CUST-1578,"Sarthak Stationery , Naharpur","Sarthak Stationery , Naharpur",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1579,CUST-1579,"Shivika Pustak Pasal,  Khaireni","Shivika Pustak Pasal,  Khaireni",116,Sundry Debtors,ASSET,Devdaha,,,9847198108,,,,,Nepal,0,DR
+1580,CUST-1580,"Lotus Books, Sukkhanagar","Lotus Books, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1581,CUST-1581,"Lapha Stationery Center, Tansen","Lapha Stationery Center, Tansen",116,Sundry Debtors,ASSET,Palpa,,,9847565661,,300787690,,,Nepal,0,DR
+1582,CUST-1582,"Kishor Pustak Pasal, Sunawol","Kishor Pustak Pasal, Sunawol",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1583,CUST-1583,"Lumbini Educational Center,Hospital Line","Lumbini Educational Center,Hospital Line",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1584,CUST-1584,"Pradip Pustak Pasal, Amuwa","Pradip Pustak Pasal, Amuwa",116,Sundry Debtors,ASSET,Suddhodhan,,,,,,,,Nepal,0,DR
+1585,CUST-1585,"Sankalpa Stationery, Gargare","Sankalpa Stationery, Gargare",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1586,CUST-1586,"Manakamana Pustak Pasal, Tamnagar","Manakamana Pustak Pasal, Tamnagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1587,CUST-1587,"New Lumbini Pustak Pasal , Sukkhanagar","New Lumbini Pustak Pasal , Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1588,CUST-1588,"Aayushi Interprises, Butwal","Aayushi Interprises, Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1589,CUST-1589,"Delta Educational Mart, Butwal","Delta Educational Mart, Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1590,CUST-1590,"Prasanna Pustak Pasal, Pulchowk","Prasanna Pustak Pasal, Pulchowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1591,CUST-1591,"Asmita Pustak Pasal, Basa","Asmita Pustak Pasal, Basa",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1592,CUST-1592,"Milan Stationary, Gajedi","Milan Stationary, Gajedi",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1593,CUST-1593,"Mini Pustak Pasal, Motipur","Mini Pustak Pasal, Motipur",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1594,CUST-1594,"Shristi Stationary, Chhapiya","Shristi Stationary, Chhapiya",116,Sundry Debtors,ASSET,Siyari,,,,,,,,Nepal,0,DR
+1595,CUST-1595,"City Books And News Corner, Jayceeschowk","City Books And News Corner, Jayceeschowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1596,CUST-1596,"Abhijit Stationary, Yogikuti","Abhijit Stationary, Yogikuti",116,Sundry Debtors,ASSET,Tillottama,,,,,,,,Nepal,0,DR
+1597,CUST-1597,"Suprim Books, Ranibagiya","Suprim Books, Ranibagiya",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1598,CUST-1598,"A to Z Pustak Pasal, Bhutaha","A to Z Pustak Pasal, Bhutaha",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1599,CUST-1599,"Shubha Manisha Store,  Sandhikharka","Shubha Manisha Store,  Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,,,,Nepal,0,DR
+1600,CUST-1600,"Academy Pustak Tatha Kirana, Sorauli","Academy Pustak Tatha Kirana, Sorauli",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1601,CUST-1601,"Kantipur Pustak Pasal, Palpa","Kantipur Pustak Pasal, Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1602,CUST-1602,"Garima Pustak Pasal, Ramnagar","Garima Pustak Pasal, Ramnagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1603,CUST-1603,"Shreenagar Pustak Pasal, Bhumahi","Shreenagar Pustak Pasal, Bhumahi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1609,CUST-1609,"Sajha Pustak Pasal, Bhairahawa","Sajha Pustak Pasal, Bhairahawa",116,Sundry Debtors,ASSET,Bhairahawa,,,,,,,,Nepal,0,DR
+1610,CUST-1610,"Aagaman Stationery, Drivertole","Aagaman Stationery, Drivertole",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1611,CUST-1611,"Janasewa Pustak Pasal, Haraiya","Janasewa Pustak Pasal, Haraiya",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1612,CUST-1612,"Janta Pustak Pasal, Tamghas","Janta Pustak Pasal, Tamghas",116,Sundry Debtors,ASSET,Gulmi,,,,,,,,Nepal,0,DR
+1613,CUST-1613,"Narayan Pustak Pasal, Drivertole","Narayan Pustak Pasal, Drivertole",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1614,CUST-1614,"Adhikari Pustak Pasal, Dinnganagar","Adhikari Pustak Pasal, Dinnganagar",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1615,CUST-1615,"Surakshya Stationery, Golpark","Surakshya Stationery, Golpark",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1616,CUST-1616,"Rameshor Pustak Pasal, Sunawol","Rameshor Pustak Pasal, Sunawol",116,Sundry Debtors,ASSET,Parasi,,,,,,,,Nepal,0,DR
+1617,CUST-1617,"Shrestha Pustak Pasal, Dingganagar","Shrestha Pustak Pasal, Dingganagar",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1618,CUST-1618,"Nabin Nisha Pustak Pasal, Basa","Nabin Nisha Pustak Pasal, Basa",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1619,CUST-1619,"Pandey Pustak Pasal, Parasi","Pandey Pustak Pasal, Parasi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1620,CUST-1620,"Sita Stationery, Shankarnagar","Sita Stationery, Shankarnagar",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1621,CUST-1621,"Mahalaxmi Stationery, Shankarnagar","Mahalaxmi Stationery, Shankarnagar",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1622,CUST-1622,"Sungava Pustak Pasal, Haraiya","Sungava Pustak Pasal, Haraiya",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1623,CUST-1623,"Mitra Pustak Pasal, Mangalapur","Mitra Pustak Pasal, Mangalapur",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1624,CUST-1624,"Sandesh Pustak Pasal, Sunawol","Sandesh Pustak Pasal, Sunawol",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1625,CUST-1625,"Viddhyasagar Pustak Pasal, Asnaiya","Viddhyasagar Pustak Pasal, Asnaiya",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1626,CUST-1626,"Bhrikuti Pustak Pasal, Shankarnagar","Bhrikuti Pustak Pasal, Shankarnagar",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1627,CUST-1627,"Himali Pustak Pasal, Tansen","Himali Pustak Pasal, Tansen",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1628,CUST-1628,"Aarish Pustak Pasal, Devsiddhachowk","Aarish Pustak Pasal, Devsiddhachowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1629,CUST-1629,"Kshitij Pustak Pasal, Pharsatikar","Kshitij Pustak Pasal, Pharsatikar",116,Sundry Debtors,ASSET,Suddhodhan,,,,,,,,Nepal,0,DR
+1630,CUST-1630,B. C. Pustak Pasal Sunawal,B. C. Pustak Pasal Sunawal,116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1631,CUST-1631,"Ratna Pustak Pasal, Saljhandi","Ratna Pustak Pasal, Saljhandi",116,Sundry Debtors,ASSET,Sinamaina,,,,,,,,Nepal,0,DR
+1632,CUST-1632,"Ronisha Suppliers,tansen","Ronisha Suppliers,tansen",116,Sundry Debtors,ASSET,Palpa,,,9867133458,,618581287,,,Nepal,0,DR
+1633,CUST-1633,"Nawajyoti Pustak Pasal, Sandhikharka","Nawajyoti Pustak Pasal, Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,302231582,,,Nepal,0,DR
+1634,CUST-1634,"Arghakhanchi Stationery, Ramapur","Arghakhanchi Stationery, Ramapur",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1638,CUST-1638,"Purnima Pustak Pasal,  Yogikuti","Purnima Pustak Pasal,  Yogikuti",116,Sundry Debtors,ASSET,Tillottama,,,,,,,,Nepal,0,DR
+1639,CUST-1639,"Aayush Stationery, Ramapur","Aayush Stationery, Ramapur",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1640,CUST-1640,"Bigisha Pustak Pasal, Sandhikharka","Bigisha Pustak Pasal, Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,,,,Nepal,0,DR
+1641,CUST-1641,"Bhushal Books & Gift House, Sandhikharka","Bhushal Books & Gift House, Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,300359804,,,Nepal,0,DR
+1642,CUST-1642,"Burtibang Stationery, Burtibang","Burtibang Stationery, Burtibang",116,Sundry Debtors,ASSET,Baglung,,,9857026375,,607159969,,,Nepal,0,DR
+1643,CUST-1643,"Roshni Pustak Pasal, Kalikanagar","Roshni Pustak Pasal, Kalikanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1644,CUST-1644,"Kharel Pustak Pasal, Semlar","Kharel Pustak Pasal, Semlar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1645,CUST-1645,"Acharya stationery, yogikuti","Acharya stationery, yogikuti",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1646,CUST-1646,"Nitish Stationery, Tansen","Nitish Stationery, Tansen",116,Sundry Debtors,ASSET,Palpa,,,,,301174503,,,Nepal,0,DR
+1647,CUST-1647,"Anshu Stationery, Char Number","Anshu Stationery, Char Number",116,Sundry Debtors,ASSET,"Nawalparasi, Kapilvastu",,,,,,,,Nepal,0,DR
+1648,CUST-1648,"Salon Pustak Pasal, Sunwol","Salon Pustak Pasal, Sunwol",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1649,CUST-1649,"Priya Stationery, 6 No.","Priya Stationery, 6 No.",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1650,CUST-1650,"Om Books, Murgiya","Om Books, Murgiya",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1651,CUST-1651,"Viddhyarthi Pustak Pasal, Sunwol","Viddhyarthi Pustak Pasal, Sunwol",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1652,CUST-1652,"Abishka Stationery, Jhimjhime","Abishka Stationery, Jhimjhime",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1653,CUST-1653,"Giri Pustak Pasal, Ramapur","Giri Pustak Pasal, Ramapur",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1654,CUST-1654,"Hamro Pustak Pasal, Motipur","Hamro Pustak Pasal, Motipur",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1655,CUST-1655,"Resunga Pustak Pasal, Bhairahawa","Resunga Pustak Pasal, Bhairahawa",116,Sundry Debtors,ASSET,Bhairahawa,,,,,,,,Nepal,0,DR
+1656,CUST-1656,"Pratkshya Stationery, 4 No.","Pratkshya Stationery, 4 No.",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1657,CUST-1657,"Shivam Stationery, Bhumahi","Shivam Stationery, Bhumahi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1658,CUST-1658,"Pokhrel Stationery, Rampur Palpa","Pokhrel Stationery, Rampur Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,603077591,,,Nepal,0,DR
+1659,CUST-1659,"Fresh Mart, Palpa Tansen","Fresh Mart, Palpa Tansen",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1660,CUST-1660,"Nepal Pustak Pasak, Tansen Palpa","Nepal Pustak Pasak, Tansen Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,600563875,,,Nepal,0,DR
+1661,CUST-1661,"Janasewa Pustak Pasal, Tansen Palpa","Janasewa Pustak Pasal, Tansen Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,303786641,,,Nepal,0,DR
+1662,CUST-1662,Fishtail Stationery Tinkune,Fishtail Stationery Tinkune,116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1663,CUST-1663,"Saraswati Pustak Pasal, Makar","Saraswati Pustak Pasal, Makar",116,Sundry Debtors,ASSET,Nawalparasi,,,9849974129,,,,,Nepal,0,DR
+1664,CUST-1664,"Laxmi Shree Stores, Khaireni","Laxmi Shree Stores, Khaireni",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1665,CUST-1665,"Pathak Pustak Pasal , Palpa Tansen","Pathak Pustak Pasal , Palpa Tansen",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1666,CUST-1666,"Ansu Stationery, Belatari","Ansu Stationery, Belatari",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1667,CUST-1667,Panthi Pustak Pasal Saljhandi,Panthi Pustak Pasal Saljhandi,116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1668,CUST-1668,"Isha Pustak Pasal , Milanchowk","Isha Pustak Pasal , Milanchowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1669,CUST-1669,"Pashchimanchal Pustak Pasal, Bhairahawa","Pashchimanchal Pustak Pasal, Bhairahawa",116,Sundry Debtors,ASSET,Siddharthanagar,,,,,,,,Nepal,0,DR
+1670,CUST-1670,"Haraiya Pustak Pasal, Haraiya","Haraiya Pustak Pasal, Haraiya",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1671,CUST-1671,"Muktinath Pustak Pasal, Nayagaun","Muktinath Pustak Pasal, Nayagaun",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1672,CUST-1672,"Tillottama Pustak Pasal,Palpa Damkada","Tillottama Pustak Pasal,Palpa Damkada",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1673,CUST-1673,"Butwal Book Mart, Jayceeschowk","Butwal Book Mart, Jayceeschowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1674,CUST-1674,"Bhairahawa Pustak Pasal, Bhairahawa","Bhairahawa Pustak Pasal, Bhairahawa",116,Sundry Debtors,ASSET,Siddharthanagar,,,,,,,,Nepal,0,DR
+1675,CUST-1675,"Prinsa Stationery, Tansen Palpa","Prinsa Stationery, Tansen Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1676,CUST-1676,"B 4 Stationery, Shitalnagar","B 4 Stationery, Shitalnagar",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1677,CUST-1677,"Shrestha Pustak Pasal , Rampur Palpa","Shrestha Pustak Pasal , Rampur Palpa",116,Sundry Debtors,ASSET,Palpa,,,9857060122,,610534171,,,Nepal,0,DR
+1679,CUST-1679,"Kripa Pustak Pasal, Pharsatikar","Kripa Pustak Pasal, Pharsatikar",116,Sundry Debtors,ASSET,Suddhodhan,,,,,,,,Nepal,0,DR
+1680,CUST-1680,"Neupane Pustak Pasal, Manpakari","Neupane Pustak Pasal, Manpakari",116,Sundry Debtors,ASSET,Suddhodhan,,,,,,,,Nepal,0,DR
+1681,CUST-1681,"Ghimiere Pustak Pasal, Pharsatikar","Ghimiere Pustak Pasal, Pharsatikar",116,Sundry Debtors,ASSET,Suddhodhan,,,,,,,,Nepal,0,DR
+1682,CUST-1682,"Kamakhya Pustak Pasal, Drivertole","Kamakhya Pustak Pasal, Drivertole",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1683,CUST-1683,"Neupane Pustak Pasal, Bhutaha","Neupane Pustak Pasal, Bhutaha",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1684,CUST-1684,"Public Stationery, Chhapiya","Public Stationery, Chhapiya",116,Sundry Debtors,ASSET,Siyari,,,,,,,,Nepal,0,DR
+1685,CUST-1685,"Manoj Pustak Pasal , Gargare","Manoj Pustak Pasal , Gargare",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1686,CUST-1686,"Prasamsha Pustak Pasal, Shankarnagar","Prasamsha Pustak Pasal, Shankarnagar",116,Sundry Debtors,ASSET,Tillottama,,,,,,,,Nepal,0,DR
+1687,CUST-1687,"Nawajyoti Pustak Pasal,  Motipur","Nawajyoti Pustak Pasal,  Motipur",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1688,CUST-1688,"Bhattarai Pustak Pasal, Sukkhanagar","Bhattarai Pustak Pasal, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1689,CUST-1689,"Saral Stationery, Bhairahawa","Saral Stationery, Bhairahawa",116,Sundry Debtors,ASSET,Siddharthanagar,,,,,,,,Nepal,0,DR
+1690,CUST-1690,"Pustak Bhandar And Suppliers, Belbas","Pustak Bhandar And Suppliers, Belbas",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1691,CUST-1691,"Manimukunda Pustak Pasal , Yogikuti","Manimukunda Pustak Pasal , Yogikuti",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1693,CUST-1693,"Indreni Pustak Pasal, Bhutaha","Indreni Pustak Pasal, Bhutaha",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1694,CUST-1694,"Kailash Pustak Pasal, Milanchowk","Kailash Pustak Pasal, Milanchowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1695,CUST-1695,"Bashyal Stationery, Sunwol","Bashyal Stationery, Sunwol",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1696,CUST-1696,"R B Stationery, Sandhikharka","R B Stationery, Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,304418817,,,Nepal,0,DR
+1697,CUST-1697,"Gaire Pustak Pasal, Belbhariya","Gaire Pustak Pasal, Belbhariya",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1698,CUST-1698,"Sashi Interprises, Pratappur","Sashi Interprises, Pratappur",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1699,CUST-1699,"Badimalika Pustak Pasal, Sukkhanagar","Badimalika Pustak Pasal, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1700,CUST-1700,"Mahima Stationery, Damkada","Mahima Stationery, Damkada",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1701,CUST-1701,"Balaji Stationery , Drivertole","Balaji Stationery , Drivertole",116,Sundry Debtors,ASSET,Tillottama,,,,,,,,Nepal,0,DR
+1702,CUST-1702,"Manakamana Pustak Pasal, Pharsatikar","Manakamana Pustak Pasal, Pharsatikar",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1704,CUST-1704,"Kuswaha Stationery, Beltari","Kuswaha Stationery, Beltari",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1705,CUST-1705,"Sherpa Pustak Pasal, Susta","Sherpa Pustak Pasal, Susta",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1706,CUST-1706,"Puja Stationery, Char No.","Puja Stationery, Char No.",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1707,CUST-1707,"Gauravshali Pustak Pasal, Chandabari","Gauravshali Pustak Pasal, Chandabari",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1708,CUST-1708,"Sunrise Pustak Pasal, Manigram","Sunrise Pustak Pasal, Manigram",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1709,CUST-1709,"Mejhor Stationery, Tanhu","Mejhor Stationery, Tanhu",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1710,CUST-1710,"S to Y Stationery, Palpa","S to Y Stationery, Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1711,CUST-1711,"KBC Pustak Pasal, Bardaghat","KBC Pustak Pasal, Bardaghat",116,Sundry Debtors,ASSET,Parasi,,,,,,,,Nepal,0,DR
+1712,CUST-1712,"Siddhartha Pustak Pasal, Tamghas","Siddhartha Pustak Pasal, Tamghas",116,Sundry Debtors,ASSET,Gulmi,,,,,613550592,,,Nepal,0,DR
+1713,CUST-1713,"Shiva Pustak Pasal, Dfhakdhai","Shiva Pustak Pasal, Dfhakdhai",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+1714,CUST-1714,"Bright Future Pustak Pasal, Buddhanagar","Bright Future Pustak Pasal, Buddhanagar",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1715,CUST-1715,"Ramgram Pustak Pasal, Nawaparasi","Ramgram Pustak Pasal, Nawaparasi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1716,CUST-1716,"Nepal Books, Butwal","Nepal Books, Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1717,CUST-1717,"KNS Traders, Sarai","KNS Traders, Sarai",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1718,CUST-1718,"Panthi Pustak Pasal, Gorusinghe","Panthi Pustak Pasal, Gorusinghe",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1719,CUST-1719,Sambriddhi Sadhana Pustak Pasal Dingarna,Sambriddhi Sadhana Pustak Pasal Dingarna,116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1721,CUST-1721,"Rainbow Academy, Bhaluhi","Rainbow Academy, Bhaluhi",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1722,CUST-1722,"Prabesh Pustak Pasal, Golpark","Prabesh Pustak Pasal, Golpark",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1723,CUST-1723,"Shree Rupandehi Pustak Pasal, Bhairahawa","Shree Rupandehi Pustak Pasal, Bhairahawa",116,Sundry Debtors,ASSET,Bhairahawa,,,,,,,,Nepal,0,DR
+1724,CUST-1724,M K Books Butwal,M K Books Butwal,116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1725,CUST-1725,"Janachahana Pustak Pasal, Gargare","Janachahana Pustak Pasal, Gargare",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1726,CUST-1726,"Riya General Store, Butwal","Riya General Store, Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1727,CUST-1727,"Shree Pustak Pasal, Bhalwari","Shree Pustak Pasal, Bhalwari",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1728,CUST-1728,"The New Pustak pasal, Bardaghat","The New Pustak pasal, Bardaghat",116,Sundry Debtors,ASSET,Parasi,,,,,,,,Nepal,0,DR
+1729,CUST-1729,"Chitra Pustak Pasal, Charange","Chitra Pustak Pasal, Charange",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1730,CUST-1730,"Janardan Books, Marchwar","Janardan Books, Marchwar",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+1731,CUST-1731,"Chaurasia Pustak Pasal, Marchawar","Chaurasia Pustak Pasal, Marchawar",116,Sundry Debtors,ASSET,Marchawar,,,,,,,,Nepal,0,DR
+1732,CUST-1732,"Aasma Pustak Pasal , Sardi","Aasma Pustak Pasal , Sardi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1733,CUST-1733,"Sudarshan Stationery, Sunwol","Sudarshan Stationery, Sunwol",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1734,CUST-1734,"Greenstar Boarding School, Thada","Greenstar Boarding School, Thada",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,,,,Nepal,0,DR
+1735,CUST-1735,"Kadam Stationery, Hugi","Kadam Stationery, Hugi",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1736,CUST-1736,"Aale Pustak Pasal, Parasi","Aale Pustak Pasal, Parasi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1737,CUST-1737,"Biswadev Boarding School, Syangja","Biswadev Boarding School, Syangja",116,Sundry Debtors,ASSET,Syangja,,,,,,,,Nepal,0,DR
+1738,CUST-1738,"A to Z Pustak Pasal, Marchawar","A to Z Pustak Pasal, Marchawar",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+1741,CUST-1741,"Baba Bardagoriya Pustak Pasal, Badera","Baba Bardagoriya Pustak Pasal, Badera",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1742,CUST-1742,"Raypur Pustak Pasal, Marchawar","Raypur Pustak Pasal, Marchawar",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+1743,CUST-1743,"Sumina & Sujal Pustak Pasal, Semari","Sumina & Sujal Pustak Pasal, Semari",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1744,CUST-1744,"Twinkle Pustak Pasal, Arunkhola","Twinkle Pustak Pasal, Arunkhola",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1745,CUST-1745,NEW PUSTAK PASAL BARDAGHAT,NEW PUSTAK PASAL BARDAGHAT,116,Sundry Debtors,ASSET,Nawalparasi',,,,,,,,Nepal,0,DR
+1746,CUST-1746,Durga Sir Susta,Durga Sir Susta,116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1747,CUST-1747,"Dipak Sir, Ranibari","Dipak Sir, Ranibari",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1748,CUST-1748,"Abhiglobal Boarding Schoo, Fulika","Abhiglobal Boarding Schoo, Fulika",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1749,CUST-1749,"Gyanjyoti Pustak Pasal, Pokhrathok","Gyanjyoti Pustak Pasal, Pokhrathok",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1750,CUST-1750,"Aayana Books And General, Dhakdhai","Aayana Books And General, Dhakdhai",116,Sundry Debtors,ASSET,Dedaha,,,,,,,,Nepal,0,DR
+1751,CUST-1751,"Diwan Pustak Pasal , Sardi","Diwan Pustak Pasal , Sardi",116,Sundry Debtors,ASSET,Parasi,,,,,,,,Nepal,0,DR
+1752,CUST-1752,"Sabitri Pustak Pasal, Maheshpur","Sabitri Pustak Pasal, Maheshpur",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1753,CUST-1753,"Shrijan Stationery, Belbas","Shrijan Stationery, Belbas",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1754,CUST-1754,"Shubhakamana Stationery, devinagar","Shubhakamana Stationery, devinagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1755,CUST-1755,"Namaste Pustak Pasaal, Gopiganj","Namaste Pustak Pasaal, Gopiganj",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1756,CUST-1756,"Shristy Interprises, Maheshpur","Shristy Interprises, Maheshpur",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1758,CUST-1758,"Kripa Pustak Pasal, Ghorahi Dang","Kripa Pustak Pasal, Ghorahi Dang",116,Sundry Debtors,ASSET,Dang,,,,,,,,Nepal,0,DR
+1759,CUST-1759,"Satyawati Putak Pasal, Butwal","Satyawati Putak Pasal, Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1760,CUST-1760,"Laxmi Pustak Pasal, Sarawal-3 Basa","Laxmi Pustak Pasal, Sarawal-3 Basa",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1761,CUST-1761,"Deepsikha Pustak Pasal, Ramnagar","Deepsikha Pustak Pasal, Ramnagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1762,CUST-1762,"Aryal Stationery, Shankarnagar","Aryal Stationery, Shankarnagar",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1763,CUST-1763,"Shiwanshi Pustak Pasal , Marchawar","Shiwanshi Pustak Pasal , Marchawar",116,Sundry Debtors,ASSET,Marchawar,,,,,,,,Nepal,0,DR
+1764,CUST-1764,"Pratistha Stationery, Jayceeschowk","Pratistha Stationery, Jayceeschowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1765,CUST-1765,"Nabin Shulav Stationery, Ramnagar","Nabin Shulav Stationery, Ramnagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1767,ACC-1767,Golbal Ime Bank,Golbal Ime Bank,112,Bank Accounts,ASSET,,,,,,,,,Nepal,0,DR
+1768,ACC-1768,Trade Dicount,Trade Dicount,125,Expenses (Indirect/Admn.),EXPENSE,,,,,,,,,Nepal,0,DR
+1769,CUST-1769,"Arghakhanchi Deurali Pustak Pasal,devngr","Arghakhanchi Deurali Pustak Pasal,devngr",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1773,CUST-1773,"Rabin Stationery, Kotihawa","Rabin Stationery, Kotihawa",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1775,CUST-1775,"Hanshapur Public School ,arghakhanchi","Hanshapur Public School ,arghakhanchi",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,,,,Nepal,0,DR
+1776,CUST-1776,Lilaballav Sir,Lilaballav Sir,116,Sundry Debtors,ASSET,Manigram,,,,,,,,Nepal,0,DR
+1779,CUST-1779,Parajuli Stationery,Parajuli Stationery,116,Sundry Debtors,ASSET,Bardaghat,,,,,,,,Nepal,0,DR
+1780,CUST-1780,"Adhikari Stationery, Dangwsal Pyuthan","Adhikari Stationery, Dangwsal Pyuthan",116,Sundry Debtors,ASSET,Pyuthan,,,,,,,,Nepal,0,DR
+1788,CUST-1788,"Super Educational Interprises, Butwal","Super Educational Interprises, Butwal",116,Sundry Debtors,ASSET,"Butwal, Jaycees Chowk",,,,,,,,Nepal,0,DR
+1789,CUST-1789,"Shree Ram Pustak Pasal, Manigram","Shree Ram Pustak Pasal, Manigram",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1791,CUST-1791,"Deurali Pustak Pasal , Jayceeschowk","Deurali Pustak Pasal , Jayceeschowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1792,CUST-1792,"Manisha Pustak Pasal , Jayceeschowk","Manisha Pustak Pasal , Jayceeschowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1797,CUST-1797,"Scholors Home Boarding School, Butwal","Scholors Home Boarding School, Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1798,SUPP-1798,"Galaxy Pustak Pasal , Jayceschowk","Galaxy Pustak Pasal , Jayceschowk",117,Sundry Creditors,LIABILITY,Butwal,,,,,,,,Nepal,0,DR
+1801,CUST-1801,"Sindrela Pustak Pasal, Jayceeschowk","Sindrela Pustak Pasal, Jayceeschowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1803,SUPP-1803,Aaditya Books And Distributers,Aaditya Books And Distributers,117,Sundry Creditors,LIABILITY,Kathmandu,,,,,602788656,,,Nepal,0,DR
+1808,CUST-1808,Namaste Academy Bhalwari,Namaste Academy Bhalwari,116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1809,CUST-1809,"Modern Books, Butwal","Modern Books, Butwal",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1812,CUST-1812,"Oxford Secondary School, Butwal","Oxford Secondary School, Butwal",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1815,CUST-1815,Khanal Pustak Pasal Ramapur,Khanal Pustak Pasal Ramapur,116,Sundry Debtors,ASSET,"Sainamaina, Rupandehi",,,,,,,,Nepal,0,DR
+1816,CUST-1816,Kanti Ma. Vi. Butwal,Kanti Ma. Vi. Butwal,116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1820,CUST-1820,"Rambhadevi College of Medical Science, T","Rambhadevi College of Medical Science, T",116,Sundry Debtors,ASSET,"Tamnagar, Butwal",,,,,,,,Nepal,0,DR
+1822,CUST-1822,"Kabya Stationery, Manigram","Kabya Stationery, Manigram",116,Sundry Debtors,ASSET,"Tilottama, Rupandehi",,,,,,,,Nepal,0,DR
+1823,CUST-1823,"Oxbridge International Acdemy, Kalikanag","Oxbridge International Acdemy, Kalikanag",116,Sundry Debtors,ASSET,"Kalikanagar, Butwal",,,,,,,,Nepal,0,DR
+1833,SUPP-1833,Milestone Publication,Milestone Publication,117,Sundry Creditors,LIABILITY,Kathmandu,,,,,,,,Nepal,0,DR
+1847,CUST-1847,"Kaligandaki pustak pasal, badera","Kaligandaki pustak pasal, badera",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1848,CUST-1848,"Bhairav Enterprises, Sunawal","Bhairav Enterprises, Sunawal",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1849,CUST-1849,"Deep Stationery, Bangai","Deep Stationery, Bangai",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1850,CUST-1850,"Palpa Bhairav Pustak Pasal , Butwal","Palpa Bhairav Pustak Pasal , Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1851,CUST-1851,"Viddharthy Pustak Bhandar, Sandhikharka","Viddharthy Pustak Bhandar, Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,601530388,,,Nepal,0,DR
+1852,CUST-1852,"Divyajyoti Pustak Pasal , Bardaghat","Divyajyoti Pustak Pasal , Bardaghat",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1853,CUST-1853,"DEM Suppliers , Butwal","DEM Suppliers , Butwal",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1854,CUST-1854,"Bandana Stationery , Basa","Bandana Stationery , Basa",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1855,CUST-1855,"Aryal Stationery, Sunawal","Aryal Stationery, Sunawal",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1856,CUST-1856,"Balaji Pustak Pasal , Odari","Balaji Pustak Pasal , Odari",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1857,CUST-1857,"A to Z Pustak Pasal , Kalikanagar","A to Z Pustak Pasal , Kalikanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1858,CUST-1858,"Busshibhumi Pustak Pasl , Thutipipal","Busshibhumi Pustak Pasl , Thutipipal",116,Sundry Debtors,ASSET,Bhairahawa,,,,,,,,Nepal,0,DR
+1859,CUST-1859,"Muna Stationery , Palpa","Muna Stationery , Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1860,CUST-1860,"Nawa B. P. Pustak Pasal , Baruwa","Nawa B. P. Pustak Pasal , Baruwa",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1861,CUST-1861,"Shulav Stationery , Kalikanagar","Shulav Stationery , Kalikanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1862,CUST-1862,"Gauri Pustak Pasal , Bhairahawa","Gauri Pustak Pasal , Bhairahawa",116,Sundry Debtors,ASSET,Bhairahawa,,,9847303877,,,,,Nepal,0,DR
+1863,CUST-1863,"Araniko Pustak Pasal , Sunawal - 8","Araniko Pustak Pasal , Sunawal - 8",116,Sundry Debtors,ASSET,Sunawal,,,,,,,,Nepal,0,DR
+1864,SUPP-1864,"Sunrise School , Gulmi","Sunrise School , Gulmi",117,Sundry Creditors,LIABILITY,Gulmi,,,,,,,,Nepal,0,DR
+1865,CUST-1865,"Poonam Stationery , Jarlewa Saljhandi","Poonam Stationery , Jarlewa Saljhandi",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1866,CUST-1866,"Pandey Pustak Pasal , Sunawal","Pandey Pustak Pasal , Sunawal",116,Sundry Debtors,ASSET,Sunawal,,,,,,,,Nepal,0,DR
+1867,CUST-1867,"New Environment English School, Manigram","New Environment English School, Manigram",116,Sundry Debtors,ASSET,Manigram,,,,,,,,Nepal,0,DR
+1869,CUST-1869,"Nabin Stationery , Basgadhi","Nabin Stationery , Basgadhi",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+1870,CUST-1870,Buddhabhumi Aadharbhut School,Buddhabhumi Aadharbhut School,116,Sundry Debtors,ASSET,Kanchan - 1,,,,,,,,Nepal,0,DR
+1871,CUST-1871,"Perfect Educational Academy , Ramapur","Perfect Educational Academy , Ramapur",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1872,CUST-1872,"Ruku Pustak Pasal, Semri","Ruku Pustak Pasal, Semri",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1873,CUST-1873,"Buddhabhumi Pustak Pasal , Kotihawa","Buddhabhumi Pustak Pasal , Kotihawa",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+1874,CUST-1874,"New Shristi Pustak Pasal, Chhapiya","New Shristi Pustak Pasal, Chhapiya",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+1875,CUST-1875,"Tripathi Pustak Pasal , Chhapiya","Tripathi Pustak Pasal , Chhapiya",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+1876,CUST-1876,"Sanjiwani Pustak Pasal , Bardaghat","Sanjiwani Pustak Pasal , Bardaghat",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1877,CUST-1877,"Autisum Pathashala , Rurukshetra Gulmi","Autisum Pathashala , Rurukshetra Gulmi",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1878,CUST-1878,Euro Kids Butwal,Euro Kids Butwal,116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1879,CUST-1879,"Dharling Ma Vi , Baglung","Dharling Ma Vi , Baglung",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1881,CUST-1881,"Hardik Pustak Pasal , Arunkhola","Hardik Pustak Pasal , Arunkhola",116,Sundry Debtors,ASSET,Nawalaparasi,,,,,,,,Nepal,0,DR
+1882,CUST-1882,"Kamakhya Pustak Pasal , Parasi","Kamakhya Pustak Pasal , Parasi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1883,CUST-1883,"Yugjyoti Chhapakhana , Sandhikharka","Yugjyoti Chhapakhana , Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,,,,Nepal,0,DR
+1884,CUST-1884,"Kamrealam Pustak Pasal , Parasi","Kamrealam Pustak Pasal , Parasi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1885,CUST-1885,"Binod Pustak Pasal, Bhumahi","Binod Pustak Pasal, Bhumahi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1888,SUPP-1888,Goodwill Publication Pvt. Ltd.,Goodwill Publication Pvt. Ltd.,117,Sundry Creditors,LIABILITY,Kathmandu,,,,,304378201,,,Nepal,0,DR
+1914,CUST-1914,"Saurav Pustak Pasal, Pipara","Saurav Pustak Pasal, Pipara",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1915,CUST-1915,"Jagannath Ma Vi , Bhumahi","Jagannath Ma Vi , Bhumahi",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1917,CUST-1917,British Grammer School (Namaste Academy),British Grammer School (Namaste Academy),116,Sundry Debtors,ASSET,"Tilottama, Rupandehi",,,,,,,,Nepal,0,DR
+1918,CUST-1918,"Pokhrel Pustak Pasal , Baglung","Pokhrel Pustak Pasal , Baglung",116,Sundry Debtors,ASSET,Baglung,,,,,,,,Nepal,0,DR
+1919,CUST-1919,"Hamro Pustak Pasal , Sandhikharka","Hamro Pustak Pasal , Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,,,,Nepal,0,DR
+1920,CUST-1920,"Sangita Pustak Pasal, Kalikanagar","Sangita Pustak Pasal, Kalikanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1921,CUST-1921,"Kunwar Stationery, Kalikanagar","Kunwar Stationery, Kalikanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1922,CUST-1922,"Adhikari Stores , Ramdi","Adhikari Stores , Ramdi",116,Sundry Debtors,ASSET,Ramdi,,,,,,,,Nepal,0,DR
+1923,CUST-1923,"Shrijana Stationery, Sukkhanagar","Shrijana Stationery, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1924,CUST-1924,"Sangita Pustal Pasal, Kalikanagar","Sangita Pustal Pasal, Kalikanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1925,CUST-1925,"Janajagriti Pustak Pasal, Bardaghat","Janajagriti Pustak Pasal, Bardaghat",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1930,CUST-1930,"Sambriddhi Stationery , Manigram","Sambriddhi Stationery , Manigram",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1931,CUST-1931,"Khanal Stationery , Goalpark","Khanal Stationery , Goalpark",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1932,CUST-1932,"Nawa Aastha Pustak Pasal, Manigram","Nawa Aastha Pustak Pasal, Manigram",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1933,CUST-1933,"Asmita Pustak Pasal, Tamghas","Asmita Pustak Pasal, Tamghas",116,Sundry Debtors,ASSET,Gulmi,,,,,,,,Nepal,0,DR
+1934,CUST-1934,"Siddhartha Pustak Pasal, Hatbazar","Siddhartha Pustak Pasal, Hatbazar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1935,CUST-1935,"New Horizon English Boarding Shool, Devi","New Horizon English Boarding Shool, Devi",116,Sundry Debtors,ASSET,Devinagar,,,,,,,,Nepal,0,DR
+1937,CUST-1937,"Siddhartha Boarding School , Dingarnagar","Siddhartha Boarding School , Dingarnagar",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1938,CUST-1938,"New Vision Academy, Tamnagar","New Vision Academy, Tamnagar",116,Sundry Debtors,ASSET,Tamnagar,,,,,,,,Nepal,0,DR
+1947,CUST-1947,Horizon Gautam Buddha Ma. Vi. Drivertole,Horizon Gautam Buddha Ma. Vi. Drivertole,116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1949,CUST-1949,"Laxmi Pustak Pasal, Shuvapur Kapilvastu","Laxmi Pustak Pasal, Shuvapur Kapilvastu",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1951,CUST-1951,Devdaha Mother Tongues Academy,Devdaha Mother Tongues Academy,116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1952,CUST-1952,"Garima Stationery , Kotihawa","Garima Stationery , Kotihawa",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1953,CUST-1953,"Samikshya Stationery , Semlar","Samikshya Stationery , Semlar",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1954,CUST-1954,"Gyankunja Boarding School, Naharpur","Gyankunja Boarding School, Naharpur",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1955,CUST-1955,"Jenith Eng. Boarding School, Chandrauta","Jenith Eng. Boarding School, Chandrauta",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1956,CUST-1956,"Pratikshya Stationery, Butwal","Pratikshya Stationery, Butwal",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1957,CUST-1957,"Sapkota Pustak Pasal, Chandrauta","Sapkota Pustak Pasal, Chandrauta",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1958,CUST-1958,"Pashupti Pustak Pasal, Jayceeschoek","Pashupti Pustak Pasal, Jayceeschoek",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1959,CUST-1959,"Govinda Pustak Tatha Stationery, Dhekar","Govinda Pustak Tatha Stationery, Dhekar",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1960,CUST-1960,"New Hamro Pustak Pasal, Rampur, Palpa","New Hamro Pustak Pasal, Rampur, Palpa",116,Sundry Debtors,ASSET,"Palpa, Rampur",,,,,,,,Nepal,0,DR
+1961,CUST-1961,"K S Pustak Pasal, Mirmi","K S Pustak Pasal, Mirmi",116,Sundry Debtors,ASSET,Mirmi,,,,,,,,Nepal,0,DR
+1962,CUST-1962,"Delta Mart , Gargare","Delta Mart , Gargare",116,Sundry Debtors,ASSET,Kanchan,,,,,,,,Nepal,0,DR
+1963,CUST-1963,"Khanal Pustak Pasal , Arghakhanchi","Khanal Pustak Pasal , Arghakhanchi",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,618389317,,,Nepal,0,DR
+1964,CUST-1964,"PNP Stationery, Janakinagar","PNP Stationery, Janakinagar",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+1965,CUST-1965,"Smriti And Isaan Stationery , Devinagar","Smriti And Isaan Stationery , Devinagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1966,CUST-1966,"Shila Stationery, Rampur Palpa","Shila Stationery, Rampur Palpa",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1967,CUST-1967,"Akshar Stationery, Tansen","Akshar Stationery, Tansen",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+1968,CUST-1968,"Viddhya Books , Jayceeschowk","Viddhya Books , Jayceeschowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1969,CUST-1969,"Bohora Pustak Pasal, Kotihawa","Bohora Pustak Pasal, Kotihawa",116,Sundry Debtors,ASSET,Kotihawa,,,,,,,,Nepal,0,DR
+1970,CUST-1970,"Hamro Sajha Stationery, Rampur Palpa","Hamro Sajha Stationery, Rampur Palpa",116,Sundry Debtors,ASSET,"Rampur, Palpa",,,,,,,,Nepal,0,DR
+1971,CUST-1971,"Pratikshya Stationery , 4 No.","Pratikshya Stationery , 4 No.",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1972,CUST-1972,"New Bishal Pustak Pasal, Sukkhanagar","New Bishal Pustak Pasal, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1973,CUST-1973,"Smriti And Isan Pustak Pasal, Devinagar","Smriti And Isan Pustak Pasal, Devinagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1974,CUST-1974,"Prasna Stationery, Shankarnagar","Prasna Stationery, Shankarnagar",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+1975,CUST-1975,"Gyanwali Pustak Pasal, Bardaghat","Gyanwali Pustak Pasal, Bardaghat",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+1976,CUST-1976,"N R N General Store, 4no.","N R N General Store, 4no.",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1977,CUST-1977,"Paper Heaven Pustak Pasal, Shitalnagar","Paper Heaven Pustak Pasal, Shitalnagar",116,Sundry Debtors,ASSET,Devdaha,,,,,,,,Nepal,0,DR
+1978,CUST-1978,SIKSHYA NIKETAN LUMBINI,SIKSHYA NIKETAN LUMBINI,116,Sundry Debtors,ASSET,"Lumbini, \",,,,,,,,Nepal,0,DR
+1979,CUST-1979,"Ramkrishna Sir , Pharsatikar","Ramkrishna Sir , Pharsatikar",116,Sundry Debtors,ASSET,Pharsatikar,,,,,,,,Nepal,0,DR
+1980,CUST-1980,"Babystar Montessori , Belbas","Babystar Montessori , Belbas",116,Sundry Debtors,ASSET,Belbas,,,,,,,,Nepal,0,DR
+1981,CUST-1981,"Aryan Stationery , Bhalwari","Aryan Stationery , Bhalwari",116,Sundry Debtors,ASSET,Bhalwari,,,,,,,,Nepal,0,DR
+1982,CUST-1982,"S And S Stationery , Rampur","S And S Stationery , Rampur",116,Sundry Debtors,ASSET,"Rampur, Palpa",,,,,,,,Nepal,0,DR
+1983,CUST-1983,"Paiyu Parbat Pustak Pasal , Susta","Paiyu Parbat Pustak Pasal , Susta",116,Sundry Debtors,ASSET,Susta,,,,,,,,Nepal,0,DR
+1984,CUST-1984,"Samjhana Stationery , Bairiya","Samjhana Stationery , Bairiya",116,Sundry Debtors,ASSET,Bairiya,,,,,,,,Nepal,0,DR
+1985,CUST-1985,"SNA Bhagwati, Gulmi","SNA Bhagwati, Gulmi",116,Sundry Debtors,ASSET,Gulmi,,,,,,,,Nepal,0,DR
+1986,CUST-1986,"Himal Book Enterprises, Pipara","Himal Book Enterprises, Pipara",116,Sundry Debtors,ASSET,Pipara,,,,,,,,Nepal,0,DR
+1987,CUST-1987,"Malika Boarding School, Arghakhanchi","Malika Boarding School, Arghakhanchi",116,Sundry Debtors,ASSET,"Thulopokhara , Arghakhanchi",,,,,,,,Nepal,0,DR
+1988,CUST-1988,New Banganga Stationery,New Banganga Stationery,116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1989,CUST-1989,"Annapurna Pustak Pasal, Kalikanagar","Annapurna Pustak Pasal, Kalikanagar",116,Sundry Debtors,ASSET,Butwal Kalikanagar,,,,,,,,Nepal,0,DR
+1990,CUST-1990,"White House Pustak Pasal, Milanchowk","White House Pustak Pasal, Milanchowk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+1991,CUST-1991,Aama Pathashala,Aama Pathashala,116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+1992,CUST-1992,Shree Shanti Namuna Ma Vi School,Shree Shanti Namuna Ma Vi School,116,Sundry Debtors,ASSET,Manigram,,,,,,,,Nepal,0,DR
+1993,CUST-1993,"Jhumsa Traders, Jhumsa Palpa","Jhumsa Traders, Jhumsa Palpa",116,Sundry Debtors,ASSET,"Palpa, Jhumsa",,,,,,,,Nepal,0,DR
+1994,CUST-1994,"Mahakavi Devkota School, Sunwal","Mahakavi Devkota School, Sunwal",116,Sundry Debtors,ASSET,Sunwal,,,,,,,,Nepal,0,DR
+1995,CUST-1995,Nepathya College,Nepathya College,116,Sundry Debtors,ASSET,Manigram,,,,,,,,Nepal,0,DR
+2061,CUST-2061,"Swagat Pustak Pasal,  Bhairahawa","Swagat Pustak Pasal,  Bhairahawa",116,Sundry Debtors,ASSET,,,,,,,,,Nepal,0,DR
+2063,CUST-2063,"Gopal Books And Stationery, Deepnagar","Gopal Books And Stationery, Deepnagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+2065,CUST-2065,Prakash  Pantha (horizon),Prakash  Pantha (horizon),116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+2066,CUST-2066,"Sunshine Pustak Pasal, Susta-2, Pudia","Sunshine Pustak Pasal, Susta-2, Pudia",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+2070,CUST-2070,"Deep Boarding Highschool, Sukkhanagar","Deep Boarding Highschool, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+2084,CUST-2084,Creative International College,Creative International College,116,Sundry Debtors,ASSET,"Butwal , Sukkhanagar",,,,,,,,Nepal,0,DR
+2092,CUST-2092,"Resunga Ru Ru Interprises, Butwal","Resunga Ru Ru Interprises, Butwal",116,Sundry Debtors,ASSET,Bitwal,,,,,,,,Nepal,0,DR
+2093,CUST-2093,"Prakash Statipnery, Gajeda","Prakash Statipnery, Gajeda",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+2094,CUST-2094,"Ru Ru Suppliers , Manigram","Ru Ru Suppliers , Manigram",116,Sundry Debtors,ASSET,Manigram,,,,,,,,Nepal,0,DR
+2095,CUST-2095,"Dikshya Stationery, lakhanchowk","Dikshya Stationery, lakhanchowk",116,Sundry Debtors,ASSET,Kotihawa,,,,,,,,Nepal,0,DR
+2096,CUST-2096,Lord Buddha Garment Pvt.ltd.,Lord Buddha Garment Pvt.ltd.,116,Sundry Debtors,ASSET,"Sukkhanagar, Butwal",,,,,,,,Nepal,0,DR
+2097,CUST-2097,"Modern Pustak Pasal, Buddhanagar","Modern Pustak Pasal, Buddhanagar",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+2106,CUST-2106,"Umesh Chhapakhana, Sandhikharka","Umesh Chhapakhana, Sandhikharka",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,,,,Nepal,0,DR
+2107,CUST-2107,"B And D Print And Stationery, Siyari","B And D Print And Stationery, Siyari",116,Sundry Debtors,ASSET,Chhapiya,,,9857015663,,,,,Nepal,0,DR
+2108,CUST-2108,"Paradies Childrens Academy,sitganga","Paradies Childrens Academy,sitganga",116,Sundry Debtors,ASSET,Arghakhanchi,,,,,,,,Nepal,0,DR
+2110,CUST-2110,"Aashish Pustak Pasal, Naharpur","Aashish Pustak Pasal, Naharpur",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+2111,CUST-2111,"Anisha Pustak Pasal, Jinuwa","Anisha Pustak Pasal, Jinuwa",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+2112,CUST-2112,"Ranjit Stationery,ramtar","Ranjit Stationery,ramtar",116,Sundry Debtors,ASSET,Rampur,,,,,,,,Nepal,0,DR
+2113,CUST-2113,"Shrestha News Corner, Tansen","Shrestha News Corner, Tansen",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+2118,CUST-2118,"Ranimahal Stationery, Tansen","Ranimahal Stationery, Tansen",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+2119,CUST-2119,"Alpha Stationery, Semlar","Alpha Stationery, Semlar",116,Sundry Debtors,ASSET,Rupandehi,,,,,,,,Nepal,0,DR
+2120,CUST-2120,"Vision Stationery, 4 No.","Vision Stationery, 4 No.",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+2121,CUST-2121,"Aayan Stationery, Suddhodan","Aayan Stationery, Suddhodan",116,Sundry Debtors,ASSET,Pharsatikar,,,,,,,,Nepal,0,DR
+2122,CUST-2122,"Saru Stationery, Sarai Madi","Saru Stationery, Sarai Madi",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+2123,CUST-2123,"Prakash Stationery, Imilia","Prakash Stationery, Imilia",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+2124,CUST-2124,"Deepshree pustak pasal, manigram","Deepshree pustak pasal, manigram",116,Sundry Debtors,ASSET,Manigram,,,,,,,,Nepal,0,DR
+2125,CUST-2125,"Agastya Pustak Pasal, Tamnagar","Agastya Pustak Pasal, Tamnagar",116,Sundry Debtors,ASSET,Tamanagar,,,,,,,,Nepal,0,DR
+2126,CUST-2126,"Kamala Stationery And Sports, Semlar","Kamala Stationery And Sports, Semlar",116,Sundry Debtors,ASSET,Semlar,,,,,,,,Nepal,0,DR
+2127,CUST-2127,"Kiran Stationery, Sarai","Kiran Stationery, Sarai",116,Sundry Debtors,ASSET,Palpa,,,,,,,,Nepal,0,DR
+2128,CUST-2128,"Malmala Devi Pustak Pasal, Ramapur","Malmala Devi Pustak Pasal, Ramapur",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+2129,CUST-2129,"Diptika Stationery, Chappargau","Diptika Stationery, Chappargau",116,Sundry Debtors,ASSET,Kapilvastu,,,,,,,,Nepal,0,DR
+2131,CUST-2131,"Rambhadevi Pustak Pasal, Dhawaha","Rambhadevi Pustak Pasal, Dhawaha",116,Sundry Debtors,ASSET,Dhawaha,,,,,,,,Nepal,0,DR
+2133,CUST-2133,"Deep Kastup Stationery, Ramapur","Deep Kastup Stationery, Ramapur",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+2134,CUST-2134,"New Horizon Pustak Pasal, Devinagar","New Horizon Pustak Pasal, Devinagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+2135,CUST-2135,Miteri Simali Monteshwori,Miteri Simali Monteshwori,116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+2136,CUST-2136,"Jay Ma Stationery, Kalikanagar","Jay Ma Stationery, Kalikanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+2137,CUST-2137,"Rainbow Montessory, Ramapur","Rainbow Montessory, Ramapur",116,Sundry Debtors,ASSET,Sainamaina,,,,,,,,Nepal,0,DR
+2140,CUST-2140,"Kunja Stationery, Manigram","Kunja Stationery, Manigram",116,Sundry Debtors,ASSET,Tilottama,,,,,,,,Nepal,0,DR
+2143,CUST-2143,"Bishal Pustak Sadan, Jayceeschouk","Bishal Pustak Sadan, Jayceeschouk",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+2144,CUST-2144,"Bhattarai Stationery, Bardaghat","Bhattarai Stationery, Bardaghat",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
+2145,CUST-2145,"Bishesh Pustak Pasal, Pharsatikar","Bishesh Pustak Pasal, Pharsatikar",116,Sundry Debtors,ASSET,Pharsatikar,,,,,,,,Nepal,0,DR
+2147,CUST-2147,"Everest Boarding School, Sukkhanagar","Everest Boarding School, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR

@@ -8,6 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+    "import:busy": "tsx src/scripts/importBusyMasters.ts",
     "test": "tsx --test src/__tests__/accounting_and_stock.test.ts src/__tests__/auth_and_api.test.ts"
   },
   "dependencies": {

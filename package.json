@@ -13,6 +13,7 @@
     "build:client": "npm --prefix client run build",
     "build:server": "npm --prefix server run build",
     "build": "npm --prefix server install && npm --prefix client install && npm run build:client && npm run build:server",
+    "import:busy": "npm --prefix server run import:busy",
     "start": "node server/dist/index.js",
     "test": "npm --prefix server run test"
   }
