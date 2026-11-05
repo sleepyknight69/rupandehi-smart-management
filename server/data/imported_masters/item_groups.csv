@@ -1,0 +1,27 @@
+code,name,parent_code,parent_name,description
+401,General,0,,Publisher / Root Category
+1153,Sahitya,0,,Publisher / Root Category
+1157,DL +2 (Management),1165,Dreamland Publication,Sub-category of Dreamland Publication
+1162,Sikshya Sewa,0,,Publisher / Root Category
+1165,Dreamland Publication,0,,Publisher / Root Category
+1167,Loksewa,0,,Publisher / Root Category
+1175,School Book  (Ashish),1200,Ashish Book House,Sub-category of Ashish Book House
+1185,DL Bachelor,1165,Dreamland Publication,Sub-category of Dreamland Publication
+1190,Ashish +2,1200,Ashish Book House,Sub-category of Ashish Book House
+1195,DL +2 (Science),1165,Dreamland Publication,Sub-category of Dreamland Publication
+1200,Ashish Book House,0,,Publisher / Root Category
+1220,School Book (Airawati),1485,Airawati Prakashan,Sub-category of Airawati Prakashan
+1246,Others,401,General,Sub-category of General
+1258,School Book (Ashish),1200,Ashish Book House,Sub-category of Ashish Book House
+1351,DL Master,1165,Dreamland Publication,Sub-category of Dreamland Publication
+1450,Airawati +2,1485,Airawati Prakashan,Sub-category of Airawati Prakashan
+1485,Airawati Prakashan,0,,Publisher / Root Category
+1604,Nawakala Publication,0,,Publisher / Root Category
+1605,School Books,1604,Nawakala Publication,Sub-category of Nawakala Publication
+1771,School Books ( Aaditya ),0,,Publisher / Root Category
+1777,Aaditya Prakhashan Kathmandu,0,,Publisher / Root Category
+1793,White House Publication,0,,Publisher / Root Category
+1831,Pragya Pratisthan,1777,Aaditya Prakhashan Kathmandu,Sub-category of Aaditya Prakhashan Kathmandu
+1834,Milestone Publication,0,,Publisher / Root Category
+1889,Goodwill Publication,0,,Publisher / Root Category
+1941,CDC,0,,Publisher / Root Category

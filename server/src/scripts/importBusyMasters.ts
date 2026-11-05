@@ -74,10 +74,20 @@ export async function importBusyMasters(): Promise<void> {
   runMigrations();
   await seedInitialData();
 
-  const dataDir = path.resolve(__dirname, '../../../data/imported_masters');
-  if (!fs.existsSync(dataDir)) {
-    throw new Error(`Imported masters data directory not found at: ${dataDir}`);
+  const candidateDirs = [
+    path.resolve(__dirname, '../../../data/imported_masters'),
+    path.resolve(__dirname, '../../data/imported_masters'),
+    path.resolve(__dirname, '../data/imported_masters'),
+    path.resolve(process.cwd(), 'data/imported_masters'),
+    path.resolve(process.cwd(), 'server/data/imported_masters'),
+    path.resolve(process.cwd(), '../data/imported_masters')
+  ];
+
+  let dataDir = candidateDirs.find(d => fs.existsSync(d) && fs.existsSync(path.join(d, 'items.json')));
+  if (!dataDir) {
+    throw new Error(`Imported masters data directory not found in candidate paths: ${candidateDirs.join(', ')}`);
   }
+  console.log(`Using master data source: ${dataDir}`);
 
   const unitsData: UnitJson[] = JSON.parse(fs.readFileSync(path.join(dataDir, 'units.json'), 'utf8'));
   const accountGroupsData: AccountGroupJson[] = JSON.parse(fs.readFileSync(path.join(dataDir, 'account_groups.json'), 'utf8'));

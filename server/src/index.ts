@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { runMigrations } from './db/schema';
 import { seedInitialData } from './db/seed';
+import { dbHelper } from './db/connection';
 
 import authRoutes from './routes/auth';
 import settingsRoutes from './routes/settings';
@@ -66,6 +67,38 @@ app.get('/api/health', (req: Request, res: Response) => {
     company: 'New Rupandehi Books and Stationers',
     timestamp: new Date().toISOString()
   });
+});
+
+// Database health and master counts diagnostic endpoint
+app.get('/api/health/db', (req: Request, res: Response) => {
+  try {
+    const userCount = dbHelper.get('SELECT COUNT(*) as c FROM users')?.c ?? 0;
+    const itemCount = dbHelper.get('SELECT COUNT(*) as c FROM items')?.c ?? 0;
+    const accountCount = dbHelper.get('SELECT COUNT(*) as c FROM accounts')?.c ?? 0;
+    const itemGroupCount = dbHelper.get('SELECT COUNT(*) as c FROM item_groups')?.c ?? 0;
+    const accountGroupCount = dbHelper.get('SELECT COUNT(*) as c FROM account_groups')?.c ?? 0;
+    const unitCount = dbHelper.get('SELECT COUNT(*) as c FROM units')?.c ?? 0;
+    const fiscalYears = dbHelper.all('SELECT id, name FROM fiscal_years');
+
+    res.json({
+      status: 'ok',
+      counts: {
+        items: itemCount,
+        accounts: accountCount,
+        itemGroups: itemGroupCount,
+        accountGroups: accountGroupCount,
+        units: unitCount,
+        users: userCount
+      },
+      fiscalYears,
+      timestamp: new Date().toISOString()
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      status: 'error',
+      error: err.message
+    });
+  }
 });
 
 // Serve frontend in production

@@ -11,59 +11,64 @@ const router = Router();
 
 // POST /api/auth/login
 router.post('/login', loginLimiter, async (req: Request, res: Response) => {
-  const { username, password } = req.body;
+  try {
+    const { username, password } = req.body;
 
-  if (!username || !password) {
-    res.status(400).json({ success: false, error: 'Username and password are required.' });
-    return;
+    if (!username || !password) {
+      res.status(400).json({ success: false, error: 'Username and password are required.' });
+      return;
+    }
+
+    const user = dbHelper.get('SELECT * FROM users WHERE username = ?', [username.trim()]);
+    if (!user) {
+      res.status(401).json({ success: false, error: 'Invalid username or password.' });
+      return;
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password_hash);
+    if (!isMatch) {
+      res.status(401).json({ success: false, error: 'Invalid username or password.' });
+      return;
+    }
+
+    // Create session
+    const sessionId = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    dbHelper.run(
+      'INSERT INTO sessions (id, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)',
+      [sessionId, user.id, expiresAt]
+    );
+
+    // Generate JWT
+    const token = jwt.sign(
+      { userId: user.id, sessionId, username: user.username },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    // Audit log
+    dbHelper.logAudit(user.id, 'LOGIN', 'USER', user.id, 'User logged in', req.ip || '');
+
+    const settings = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+
+    res.json({
+      success: true,
+      token,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        emailVerified: true,
+        mustChangePassword: false
+      },
+      settings,
+      requiresPasswordChange: false
+    });
+  } catch (err: any) {
+    console.error('[Login Error]', err);
+    res.status(500).json({ success: false, error: err.message || 'Login failed.' });
   }
-
-  const user = dbHelper.get('SELECT * FROM users WHERE username = ?', [username.trim()]);
-  if (!user) {
-    res.status(401).json({ success: false, error: 'Invalid username or password.' });
-    return;
-  }
-
-  const isMatch = await bcrypt.compare(password, user.password_hash);
-  if (!isMatch) {
-    res.status(401).json({ success: false, error: 'Invalid username or password.' });
-    return;
-  }
-
-  // Create session
-  const sessionId = crypto.randomUUID();
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-
-  dbHelper.run(
-    'INSERT INTO sessions (id, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)',
-    [sessionId, user.id, expiresAt]
-  );
-
-  // Generate JWT
-  const token = jwt.sign(
-    { userId: user.id, sessionId, username: user.username },
-    JWT_SECRET,
-    { expiresIn: '30d' }
-  );
-
-  // Audit log
-  dbHelper.logAudit(user.id, 'LOGIN', 'USER', user.id, 'User logged in', req.ip || '');
-
-  const settings = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
-
-  res.json({
-    success: true,
-    token,
-    user: {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      emailVerified: true,
-      mustChangePassword: false
-    },
-    settings,
-    requiresPasswordChange: false
-  });
 });
 
 // POST /api/auth/change-password

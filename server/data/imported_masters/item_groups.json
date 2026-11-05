@@ -1,0 +1,184 @@
+[
+  {
+    "code": 401,
+    "name": "General",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1153,
+    "name": "Sahitya",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1157,
+    "name": "DL +2 (Management)",
+    "parent_code": 1165,
+    "parent_name": "Dreamland Publication",
+    "description": "Sub-category of Dreamland Publication"
+  },
+  {
+    "code": 1162,
+    "name": "Sikshya Sewa",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1165,
+    "name": "Dreamland Publication",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1167,
+    "name": "Loksewa",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1175,
+    "name": "School Book  (Ashish)",
+    "parent_code": 1200,
+    "parent_name": "Ashish Book House",
+    "description": "Sub-category of Ashish Book House"
+  },
+  {
+    "code": 1185,
+    "name": "DL Bachelor",
+    "parent_code": 1165,
+    "parent_name": "Dreamland Publication",
+    "description": "Sub-category of Dreamland Publication"
+  },
+  {
+    "code": 1190,
+    "name": "Ashish +2",
+    "parent_code": 1200,
+    "parent_name": "Ashish Book House",
+    "description": "Sub-category of Ashish Book House"
+  },
+  {
+    "code": 1195,
+    "name": "DL +2 (Science)",
+    "parent_code": 1165,
+    "parent_name": "Dreamland Publication",
+    "description": "Sub-category of Dreamland Publication"
+  },
+  {
+    "code": 1200,
+    "name": "Ashish Book House",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1220,
+    "name": "School Book (Airawati)",
+    "parent_code": 1485,
+    "parent_name": "Airawati Prakashan",
+    "description": "Sub-category of Airawati Prakashan"
+  },
+  {
+    "code": 1246,
+    "name": "Others",
+    "parent_code": 401,
+    "parent_name": "General",
+    "description": "Sub-category of General"
+  },
+  {
+    "code": 1258,
+    "name": "School Book (Ashish)",
+    "parent_code": 1200,
+    "parent_name": "Ashish Book House",
+    "description": "Sub-category of Ashish Book House"
+  },
+  {
+    "code": 1351,
+    "name": "DL Master",
+    "parent_code": 1165,
+    "parent_name": "Dreamland Publication",
+    "description": "Sub-category of Dreamland Publication"
+  },
+  {
+    "code": 1450,
+    "name": "Airawati +2",
+    "parent_code": 1485,
+    "parent_name": "Airawati Prakashan",
+    "description": "Sub-category of Airawati Prakashan"
+  },
+  {
+    "code": 1485,
+    "name": "Airawati Prakashan",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1604,
+    "name": "Nawakala Publication",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1605,
+    "name": "School Books",
+    "parent_code": 1604,
+    "parent_name": "Nawakala Publication",
+    "description": "Sub-category of Nawakala Publication"
+  },
+  {
+    "code": 1771,
+    "name": "School Books ( Aaditya )",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1777,
+    "name": "Aaditya Prakhashan Kathmandu",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1793,
+    "name": "White House Publication",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1831,
+    "name": "Pragya Pratisthan",
+    "parent_code": 1777,
+    "parent_name": "Aaditya Prakhashan Kathmandu",
+    "description": "Sub-category of Aaditya Prakhashan Kathmandu"
+  },
+  {
+    "code": 1834,
+    "name": "Milestone Publication",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1889,
+    "name": "Goodwill Publication",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  },
+  {
+    "code": 1941,
+    "name": "CDC",
+    "parent_code": 0,
+    "parent_name": "",
+    "description": "Publisher / Root Category"
+  }
+]

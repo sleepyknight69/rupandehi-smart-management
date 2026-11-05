@@ -1,0 +1,205 @@
+[
+  {
+    "code": 101,
+    "name": "Capital Account",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "EQUITY"
+  },
+  {
+    "code": 102,
+    "name": "Current Assets",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "ASSET"
+  },
+  {
+    "code": 103,
+    "name": "Current Liabilities",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "LIABILITY"
+  },
+  {
+    "code": 104,
+    "name": "Fixed Assets",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "ASSET"
+  },
+  {
+    "code": 105,
+    "name": "Investments",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "ASSET"
+  },
+  {
+    "code": 106,
+    "name": "Loans (Liability)",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "LIABILITY"
+  },
+  {
+    "code": 107,
+    "name": "Pre-Operative Expenses",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "ASSET"
+  },
+  {
+    "code": 108,
+    "name": "Profit & Loss",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "EQUITY"
+  },
+  {
+    "code": 109,
+    "name": "Revenue Accounts",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "REVENUE"
+  },
+  {
+    "code": 110,
+    "name": "Suspense Account",
+    "parent_code": 0,
+    "parent_name": "",
+    "nature": "ASSET"
+  },
+  {
+    "code": 111,
+    "name": "Cash-in-hand",
+    "parent_code": 102,
+    "parent_name": "Current Assets",
+    "nature": "ASSET"
+  },
+  {
+    "code": 112,
+    "name": "Bank Accounts",
+    "parent_code": 102,
+    "parent_name": "Current Assets",
+    "nature": "ASSET"
+  },
+  {
+    "code": 113,
+    "name": "Securities & Deposits (Asset)",
+    "parent_code": 102,
+    "parent_name": "Current Assets",
+    "nature": "ASSET"
+  },
+  {
+    "code": 114,
+    "name": "Loans & Advances (Asset)",
+    "parent_code": 102,
+    "parent_name": "Current Assets",
+    "nature": "ASSET"
+  },
+  {
+    "code": 115,
+    "name": "Stock-in-hand",
+    "parent_code": 102,
+    "parent_name": "Current Assets",
+    "nature": "ASSET"
+  },
+  {
+    "code": 116,
+    "name": "Sundry Debtors",
+    "parent_code": 102,
+    "parent_name": "Current Assets",
+    "nature": "ASSET"
+  },
+  {
+    "code": 117,
+    "name": "Sundry Creditors",
+    "parent_code": 103,
+    "parent_name": "Current Liabilities",
+    "nature": "LIABILITY"
+  },
+  {
+    "code": 118,
+    "name": "Duties & Taxes",
+    "parent_code": 103,
+    "parent_name": "Current Liabilities",
+    "nature": "LIABILITY"
+  },
+  {
+    "code": 119,
+    "name": "Provisions/Expenses Payable",
+    "parent_code": 103,
+    "parent_name": "Current Liabilities",
+    "nature": "LIABILITY"
+  },
+  {
+    "code": 120,
+    "name": "Secured Loans",
+    "parent_code": 106,
+    "parent_name": "Loans (Liability)",
+    "nature": "LIABILITY"
+  },
+  {
+    "code": 121,
+    "name": "Unsecured Loans",
+    "parent_code": 106,
+    "parent_name": "Loans (Liability)",
+    "nature": "LIABILITY"
+  },
+  {
+    "code": 122,
+    "name": "Purchase",
+    "parent_code": 109,
+    "parent_name": "Revenue Accounts",
+    "nature": "EXPENSE"
+  },
+  {
+    "code": 123,
+    "name": "Sale",
+    "parent_code": 109,
+    "parent_name": "Revenue Accounts",
+    "nature": "REVENUE"
+  },
+  {
+    "code": 124,
+    "name": "Expenses (Direct/Mfg.)",
+    "parent_code": 109,
+    "parent_name": "Revenue Accounts",
+    "nature": "EXPENSE"
+  },
+  {
+    "code": 125,
+    "name": "Expenses (Indirect/Admn.)",
+    "parent_code": 109,
+    "parent_name": "Revenue Accounts",
+    "nature": "EXPENSE"
+  },
+  {
+    "code": 126,
+    "name": "Income (Direct/Opr.)",
+    "parent_code": 109,
+    "parent_name": "Revenue Accounts",
+    "nature": "REVENUE"
+  },
+  {
+    "code": 127,
+    "name": "Income (Indirect)",
+    "parent_code": 109,
+    "parent_name": "Revenue Accounts",
+    "nature": "REVENUE"
+  },
+  {
+    "code": 128,
+    "name": "Bank O/D Account",
+    "parent_code": 106,
+    "parent_name": "Loans (Liability)",
+    "nature": "LIABILITY"
+  },
+  {
+    "code": 129,
+    "name": "Reserves & Surplus",
+    "parent_code": 101,
+    "parent_name": "Capital Account",
+    "nature": "EQUITY"
+  }
+]

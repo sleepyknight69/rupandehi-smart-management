@@ -176,7 +176,7 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   if (itemType) {
-    sql += ' AND i.item_type = ?';
+    sql += ' AND LOWER(i.item_type) = LOWER(?)';
     params.push(itemType);
   }
 
