@@ -17,6 +17,7 @@
     "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.24.6",
     "nepali-date-converter": "^3.4.2",
     "nodemailer": "^6.9.16",
     "zod": "^3.24.1"

@@ -6,20 +6,20 @@ import { isValidBsDate, bsToAd, adToBs } from '../services/nepaliDate';
 
 const router = Router();
 
-function resolveFiscalYearId(fiscalYearId?: any): number {
+async function resolveFiscalYearId(fiscalYearId?: any): Promise<number> {
   if (fiscalYearId && !isNaN(parseInt(String(fiscalYearId), 10))) {
     return parseInt(String(fiscalYearId), 10);
   }
-  const activeFy = dbHelper.get('SELECT id FROM fiscal_years WHERE is_closed = 0 ORDER BY id DESC LIMIT 1');
+  const activeFy = await dbHelper.get('SELECT id FROM fiscal_years WHERE is_closed = 0 ORDER BY id DESC LIMIT 1');
   if (activeFy) return activeFy.id;
-  const anyFy = dbHelper.get('SELECT id FROM fiscal_years ORDER BY id DESC LIMIT 1');
+  const anyFy = await dbHelper.get('SELECT id FROM fiscal_years ORDER BY id DESC LIMIT 1');
   return anyFy ? anyFy.id : 1;
 }
 
 // ==========================================
 // 1. GET /api/financial-notes (List & Search)
 // ==========================================
-router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10);
   const noteType = req.query.noteType as string; // 'CREDIT_NOTE' | 'DEBIT_NOTE' | undefined
   const search = (req.query.search as string || '').trim().toLowerCase();
@@ -100,20 +100,20 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
 
   sql += ' ORDER BY fn.date_ad DESC, fn.id DESC';
 
-  const notes = dbHelper.all(sql, params);
+  const notes = await dbHelper.all(sql, params);
   res.json({ success: true, notes });
 });
 
 // ==========================================
 // 2. GET /api/financial-notes/next-number
 // ==========================================
-router.get('/next-number', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/next-number', requireActiveAdmin, async (req: Request, res: Response) => {
   const noteType = (req.query.noteType as string || req.query.type as string || 'CREDIT_NOTE') as 'CREDIT_NOTE' | 'DEBIT_NOTE';
-  const fiscalYearId = resolveFiscalYearId(req.query.fiscalYearId);
+  const fiscalYearId = await resolveFiscalYearId(req.query.fiscalYearId);
   const series = (req.query.series as string || 'Main').trim();
 
   const prefix = noteType === 'CREDIT_NOTE' ? 'CN' : 'DN';
-  const nextNumber = AccountingService.generateDocumentNumber(prefix, fiscalYearId, 'financial_notes', 'voucher_number');
+  const nextNumber = await AccountingService.generateDocumentNumber(prefix, fiscalYearId, 'financial_notes', 'voucher_number');
 
   res.json({
     success: true,
@@ -128,9 +128,8 @@ router.get('/next-number', requireActiveAdmin, (req: Request, res: Response) => 
 // ==========================================
 // 3. GET /api/financial-notes/outstanding-documents
 // ==========================================
-router.get('/outstanding-documents', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/outstanding-documents', requireActiveAdmin, async (req: Request, res: Response) => {
   const partyAccountId = parseInt(req.query.partyAccountId as string, 10);
-  const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10);
   const noteType = req.query.noteType as string; // CREDIT_NOTE (Sales) or DEBIT_NOTE (Purchases)
 
   if (!partyAccountId || isNaN(partyAccountId)) {
@@ -142,7 +141,7 @@ router.get('/outstanding-documents', requireActiveAdmin, (req: Request, res: Res
 
   if (noteType === 'CREDIT_NOTE') {
     // Return customer sales invoices with outstanding balance
-    documents = dbHelper.all(
+    documents = await dbHelper.all(
       `SELECT 
          id, invoice_number as doc_number, 'SALES_INVOICE' as doc_type,
          date_bs, date_ad, total_amount, paid_amount, outstanding_balance
@@ -155,7 +154,7 @@ router.get('/outstanding-documents', requireActiveAdmin, (req: Request, res: Res
     );
   } else if (noteType === 'DEBIT_NOTE') {
     // Return supplier purchase invoices with outstanding balance
-    documents = dbHelper.all(
+    documents = await dbHelper.all(
       `SELECT 
          id, purchase_number as doc_number, 'PURCHASE_INVOICE' as doc_type,
          supplier_bill_no, date_bs, date_ad, total_amount, paid_amount, outstanding_balance
@@ -174,10 +173,10 @@ router.get('/outstanding-documents', requireActiveAdmin, (req: Request, res: Res
 // ==========================================
 // 4. GET /api/financial-notes/:id (Detail & Audit)
 // ==========================================
-router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
 
-  const note = dbHelper.get(
+  const note = await dbHelper.get(
     `SELECT 
        fn.*,
        p.name as party_name,
@@ -208,7 +207,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     return;
   }
 
-  const lines = dbHelper.all(
+  const lines = await dbHelper.all(
     `SELECT 
        fnl.*,
        a.name as account_name,
@@ -223,7 +222,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     [id]
   );
 
-  const history = dbHelper.all(
+  const history = await dbHelper.all(
     `SELECT h.*, u.username as changed_by_name
      FROM financial_note_history h
      LEFT JOIN users u ON h.changed_by = u.id
@@ -243,7 +242,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 5. POST /api/financial-notes (Create & Post)
 // ==========================================
-router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const {
     fiscalYearId,
     noteType, // 'CREDIT_NOTE' | 'DEBIT_NOTE'
@@ -260,7 +259,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   } = req.body;
 
   // 1. Validations
-  const resolvedFyId = resolveFiscalYearId(fiscalYearId);
+  const resolvedFyId = await resolveFiscalYearId(fiscalYearId);
 
   if (!resolvedFyId || !noteType || !lines || !Array.isArray(lines) || lines.length < 2) {
     res.status(400).json({
@@ -276,7 +275,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   // Check Fiscal Year Open Status
-  const fy = dbHelper.get('SELECT id, is_closed FROM fiscal_years WHERE id = ?', [resolvedFyId]);
+  const fy = await dbHelper.get('SELECT id, is_closed FROM fiscal_years WHERE id = ?', [resolvedFyId]);
   if (!fy) {
     res.status(404).json({ success: false, error: 'Fiscal year not found.' });
     return;
@@ -305,7 +304,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 
   // Idempotency check
   if (idempotencyKey) {
-    const existingKey = dbHelper.get('SELECT id, voucher_number FROM financial_notes WHERE idempotency_key = ?', [idempotencyKey]);
+    const existingKey = await dbHelper.get('SELECT id, voucher_number FROM financial_notes WHERE idempotency_key = ?', [idempotencyKey]);
     if (existingKey) {
       res.json({
         success: true,
@@ -380,10 +379,10 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   // Generate / Validate Voucher Number
   const prefix = noteType === 'CREDIT_NOTE' ? 'CN' : 'DN';
   const finalVoucherNumber = (voucherNumber && voucherNumber.trim()) 
-    || AccountingService.generateDocumentNumber(prefix, resolvedFyId, 'financial_notes', 'voucher_number');
+    || await AccountingService.generateDocumentNumber(prefix, resolvedFyId, 'financial_notes', 'voucher_number');
 
   // Prevent duplicate voucher number
-  const existingVoucher = dbHelper.get(
+  const existingVoucher = await dbHelper.get(
     'SELECT id FROM financial_notes WHERE fiscal_year_id = ? AND note_type = ? AND voucher_number = ?',
     [resolvedFyId, noteType, finalVoucherNumber]
   );
@@ -398,10 +397,8 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   // Detect primary party if not provided explicitly
   let finalPartyId = partyAccountId ? parseInt(partyAccountId, 10) : null;
   if (!finalPartyId) {
-    // In Credit Note, look for account in Sundry Debtors (group_id = 1 or ASSET/Debtor)
-    // In Debit Note, look for account in Sundry Creditors (group_id = 2 or LIABILITY/Creditor)
     for (const pl of processedLines) {
-      const acc = dbHelper.get(
+      const acc = await dbHelper.get(
         `SELECT a.id, ag.name as group_name FROM accounts a 
          JOIN account_groups ag ON a.group_id = ag.id WHERE a.id = ?`,
         [pl.accountId]
@@ -419,13 +416,13 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   // ATOMIC DATABASE TRANSACTION
-  const now = new Date().toISOString();
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
   let createdNoteId = 0;
 
   try {
-    dbHelper.transaction(() => {
+    await dbHelper.transaction(async () => {
       // 1. Insert into financial_notes
-      const resRun = dbHelper.run(
+      const resRun = await dbHelper.run(
         `INSERT INTO financial_notes 
          (fiscal_year_id, note_type, series, voucher_number, date_ad, date_bs, party_account_id, 
           total_amount, related_document_type, related_document_id, narration, status, idempotency_key, 
@@ -454,7 +451,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 
       // 2. Insert lines
       for (const pl of processedLines) {
-        dbHelper.run(
+        await dbHelper.run(
           `INSERT INTO financial_note_lines 
            (note_id, line_number, dc_type, account_id, debit_amount, credit_amount, short_narration)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -471,7 +468,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
       }
 
       // 3. Post double-entry journal entry
-      AccountingService.postJournalEntry({
+      await AccountingService.postJournalEntry({
         fiscalYearId: resolvedFyId,
         entryNumber: finalVoucherNumber,
         dateAd: finalDateAd,
@@ -492,13 +489,12 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
         const docId = parseInt(relatedDocumentId, 10);
 
         if (relatedDocumentType === 'SALES_INVOICE') {
-          // Find credit applied to customer account
           const appliedCredit = processedLines
             .filter(l => l.accountId === finalPartyId && l.dcType === 'CR')
             .reduce((sum, l) => sum + l.creditAmount, 0);
 
           const adjustmentAmount = appliedCredit > 0 ? appliedCredit : totalDebit;
-          const inv = dbHelper.get(
+          const inv = await dbHelper.get(
             'SELECT id, total_amount, paid_amount, outstanding_balance FROM sales_invoices WHERE id = ?',
             [docId]
           );
@@ -506,19 +502,18 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
           if (inv) {
             const newPaid = roundMoney(inv.paid_amount + adjustmentAmount);
             const newOutstanding = Math.max(0, roundMoney(inv.total_amount - newPaid));
-            dbHelper.run(
+            await dbHelper.run(
               'UPDATE sales_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?',
               [newPaid, newOutstanding, inv.id]
             );
           }
         } else if (relatedDocumentType === 'PURCHASE_INVOICE') {
-          // Find debit applied to supplier account
           const appliedDebit = processedLines
             .filter(l => l.accountId === finalPartyId && l.dcType === 'DR')
             .reduce((sum, l) => sum + l.debitAmount, 0);
 
           const adjustmentAmount = appliedDebit > 0 ? appliedDebit : totalDebit;
-          const bill = dbHelper.get(
+          const bill = await dbHelper.get(
             'SELECT id, total_amount, paid_amount, outstanding_balance FROM purchase_invoices WHERE id = ?',
             [docId]
           );
@@ -526,7 +521,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
           if (bill) {
             const newPaid = roundMoney(bill.paid_amount + adjustmentAmount);
             const newOutstanding = Math.max(0, roundMoney(bill.total_amount - newPaid));
-            dbHelper.run(
+            await dbHelper.run(
               'UPDATE purchase_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?',
               [newPaid, newOutstanding, bill.id]
             );
@@ -535,7 +530,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
       }
 
       // 5. Record initial history
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO financial_note_history (note_id, action, changed_by, changes_summary, created_at)
          VALUES (?, 'CREATED', ?, ?, ?)`,
         [
@@ -547,7 +542,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
       );
 
       // Audit Log
-      dbHelper.logAudit(
+      await dbHelper.logAudit(
         req.user!.id,
         'CREATE',
         noteType,
@@ -571,10 +566,10 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 6. PUT /api/financial-notes/:id (Edit Note)
 // ==========================================
-router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
 
-  const existingNote = dbHelper.get('SELECT * FROM financial_notes WHERE id = ?', [id]);
+  const existingNote = await dbHelper.get('SELECT * FROM financial_notes WHERE id = ?', [id]);
   if (!existingNote) {
     res.status(404).json({ success: false, error: 'Note not found.' });
     return;
@@ -662,34 +657,34 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   if (!finalDateBs && finalDateAd) finalDateBs = adToBs(finalDateAd);
   else if (!finalDateAd && finalDateBs) finalDateAd = bsToAd(finalDateBs);
 
-  const now = new Date().toISOString();
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
   try {
-    dbHelper.transaction(() => {
+    await dbHelper.transaction(async () => {
       // 1. Reverse previous document allocation if exists
       if (existingNote.related_document_id && existingNote.related_document_type) {
         if (existingNote.related_document_type === 'SALES_INVOICE') {
-          const inv = dbHelper.get('SELECT id, total_amount, paid_amount FROM sales_invoices WHERE id = ?', [existingNote.related_document_id]);
+          const inv = await dbHelper.get('SELECT id, total_amount, paid_amount FROM sales_invoices WHERE id = ?', [existingNote.related_document_id]);
           if (inv) {
             const revertedPaid = Math.max(0, roundMoney(inv.paid_amount - existingNote.total_amount));
             const revertedOut = Math.max(0, roundMoney(inv.total_amount - revertedPaid));
-            dbHelper.run('UPDATE sales_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [revertedPaid, revertedOut, inv.id]);
+            await dbHelper.run('UPDATE sales_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [revertedPaid, revertedOut, inv.id]);
           }
         } else if (existingNote.related_document_type === 'PURCHASE_INVOICE') {
-          const bill = dbHelper.get('SELECT id, total_amount, paid_amount FROM purchase_invoices WHERE id = ?', [existingNote.related_document_id]);
+          const bill = await dbHelper.get('SELECT id, total_amount, paid_amount FROM purchase_invoices WHERE id = ?', [existingNote.related_document_id]);
           if (bill) {
             const revertedPaid = Math.max(0, roundMoney(bill.paid_amount - existingNote.total_amount));
             const revertedOut = Math.max(0, roundMoney(bill.total_amount - revertedPaid));
-            dbHelper.run('UPDATE purchase_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [revertedPaid, revertedOut, bill.id]);
+            await dbHelper.run('UPDATE purchase_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [revertedPaid, revertedOut, bill.id]);
           }
         }
       }
 
       // 2. Cancel previous journal entry
-      AccountingService.cancelJournalEntry(existingNote.note_type, id, 'Note modified by administrator');
+      await AccountingService.cancelJournalEntry(existingNote.note_type, id, 'Note modified by administrator');
 
       // 3. Update financial_notes header
-      dbHelper.run(
+      await dbHelper.run(
         `UPDATE financial_notes 
          SET series = ?, voucher_number = ?, date_ad = ?, date_bs = ?, party_account_id = ?,
              total_amount = ?, related_document_type = ?, related_document_id = ?, narration = ?, updated_at = ?
@@ -710,9 +705,9 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
       );
 
       // 4. Delete existing lines and re-insert
-      dbHelper.run('DELETE FROM financial_note_lines WHERE note_id = ?', [id]);
+      await dbHelper.run('DELETE FROM financial_note_lines WHERE note_id = ?', [id]);
       for (const pl of processedLines) {
-        dbHelper.run(
+        await dbHelper.run(
           `INSERT INTO financial_note_lines 
            (note_id, line_number, dc_type, account_id, debit_amount, credit_amount, short_narration)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -729,7 +724,7 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
       }
 
       // 5. Post new balanced journal entry
-      AccountingService.postJournalEntry({
+      await AccountingService.postJournalEntry({
         fiscalYearId: existingNote.fiscal_year_id,
         entryNumber: voucherNumber,
         dateAd: finalDateAd,
@@ -749,24 +744,24 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
       if (relatedDocumentId && relatedDocumentType !== 'NONE') {
         const docId = parseInt(relatedDocumentId, 10);
         if (relatedDocumentType === 'SALES_INVOICE') {
-          const inv = dbHelper.get('SELECT id, total_amount, paid_amount FROM sales_invoices WHERE id = ?', [docId]);
+          const inv = await dbHelper.get('SELECT id, total_amount, paid_amount FROM sales_invoices WHERE id = ?', [docId]);
           if (inv) {
             const newPaid = roundMoney(inv.paid_amount + totalDebit);
             const newOut = Math.max(0, roundMoney(inv.total_amount - newPaid));
-            dbHelper.run('UPDATE sales_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [newPaid, newOut, inv.id]);
+            await dbHelper.run('UPDATE sales_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [newPaid, newOut, inv.id]);
           }
         } else if (relatedDocumentType === 'PURCHASE_INVOICE') {
-          const bill = dbHelper.get('SELECT id, total_amount, paid_amount FROM purchase_invoices WHERE id = ?', [docId]);
+          const bill = await dbHelper.get('SELECT id, total_amount, paid_amount FROM purchase_invoices WHERE id = ?', [docId]);
           if (bill) {
             const newPaid = roundMoney(bill.paid_amount + totalDebit);
             const newOut = Math.max(0, roundMoney(bill.total_amount - newPaid));
-            dbHelper.run('UPDATE purchase_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [newPaid, newOut, bill.id]);
+            await dbHelper.run('UPDATE purchase_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [newPaid, newOut, bill.id]);
           }
         }
       }
 
       // 7. Record edit in history
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO financial_note_history (note_id, action, changed_by, changes_summary, created_at)
          VALUES (?, 'MODIFIED', ?, ?, ?)`,
         [
@@ -777,7 +772,7 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
         ]
       );
 
-      dbHelper.logAudit(
+      await dbHelper.logAudit(
         req.user!.id,
         'UPDATE',
         existingNote.note_type,
@@ -796,11 +791,11 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 7. POST /api/financial-notes/:id/cancel
 // ==========================================
-router.post('/:id/cancel', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/:id/cancel', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const { reason = 'Cancelled by administrator' } = req.body;
 
-  const note = dbHelper.get('SELECT * FROM financial_notes WHERE id = ?', [id]);
+  const note = await dbHelper.get('SELECT * FROM financial_notes WHERE id = ?', [id]);
   if (!note) {
     res.status(404).json({ success: false, error: 'Note not found.' });
     return;
@@ -811,46 +806,46 @@ router.post('/:id/cancel', requireActiveAdmin, (req: Request, res: Response) => 
     return;
   }
 
-  const now = new Date().toISOString();
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
   try {
-    dbHelper.transaction(() => {
+    await dbHelper.transaction(async () => {
       // 1. Reverse document allocation if linked
       if (note.related_document_id && note.related_document_type) {
         if (note.related_document_type === 'SALES_INVOICE') {
-          const inv = dbHelper.get('SELECT id, total_amount, paid_amount FROM sales_invoices WHERE id = ?', [note.related_document_id]);
+          const inv = await dbHelper.get('SELECT id, total_amount, paid_amount FROM sales_invoices WHERE id = ?', [note.related_document_id]);
           if (inv) {
             const revertedPaid = Math.max(0, roundMoney(inv.paid_amount - note.total_amount));
             const revertedOut = Math.max(0, roundMoney(inv.total_amount - revertedPaid));
-            dbHelper.run('UPDATE sales_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [revertedPaid, revertedOut, inv.id]);
+            await dbHelper.run('UPDATE sales_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [revertedPaid, revertedOut, inv.id]);
           }
         } else if (note.related_document_type === 'PURCHASE_INVOICE') {
-          const bill = dbHelper.get('SELECT id, total_amount, paid_amount FROM purchase_invoices WHERE id = ?', [note.related_document_id]);
+          const bill = await dbHelper.get('SELECT id, total_amount, paid_amount FROM purchase_invoices WHERE id = ?', [note.related_document_id]);
           if (bill) {
             const revertedPaid = Math.max(0, roundMoney(bill.paid_amount - note.total_amount));
             const revertedOut = Math.max(0, roundMoney(bill.total_amount - revertedPaid));
-            dbHelper.run('UPDATE purchase_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [revertedPaid, revertedOut, bill.id]);
+            await dbHelper.run('UPDATE purchase_invoices SET paid_amount = ?, outstanding_balance = ? WHERE id = ?', [revertedPaid, revertedOut, bill.id]);
           }
         }
       }
 
       // 2. Cancel journal entry
-      AccountingService.cancelJournalEntry(note.note_type, id, reason);
+      await AccountingService.cancelJournalEntry(note.note_type, id, reason);
 
       // 3. Update status
-      dbHelper.run(
+      await dbHelper.run(
         `UPDATE financial_notes SET status = 'CANCELLED', cancellation_reason = ?, updated_at = ? WHERE id = ?`,
         [reason, now, id]
       );
 
       // 4. Record history
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO financial_note_history (note_id, action, changed_by, changes_summary, created_at)
          VALUES (?, 'CANCELLED', ?, ?, ?)`,
         [id, req.user!.id, `Cancelled note: ${reason}`, now]
       );
 
-      dbHelper.logAudit(
+      await dbHelper.logAudit(
         req.user!.id,
         'CANCEL',
         note.note_type,

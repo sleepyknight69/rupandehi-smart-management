@@ -6,7 +6,7 @@ export class CarryForwardService {
   /**
    * Generate preview of carry-forward balances and stock from one year to the next
    */
-  static preview(fromFyId: number, toFyId: number): {
+  static async preview(fromFyId: number, toFyId: number): Promise<{
     fromYear: any;
     toYear: any;
     accounts: Array<{
@@ -27,20 +27,20 @@ export class CarryForwardService {
       closingValue: number;
     }>;
     existingCarryForward: any;
-  } {
-    const fromYear = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [fromFyId]);
-    const toYear = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [toFyId]);
+  }> {
+    const fromYear = await dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [fromFyId]);
+    const toYear = await dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [toFyId]);
     if (!fromYear || !toYear) {
       throw new Error('Invalid fiscal year IDs provided.');
     }
 
-    const existingCarryForward = dbHelper.get(
+    const existingCarryForward = await dbHelper.get(
       'SELECT * FROM fiscal_year_carry_forwards WHERE from_fiscal_year_id = ? AND to_fiscal_year_id = ?',
       [fromFyId, toFyId]
     );
 
     // 1. Calculate closing balance for all active accounts
-    const allAccounts = dbHelper.all(
+    const allAccounts = await dbHelper.all(
       `SELECT a.id, a.code, a.name, ag.name as group_name 
        FROM accounts a 
        JOIN account_groups ag ON a.group_id = ag.id 
@@ -50,7 +50,7 @@ export class CarryForwardService {
 
     const accountPreviews = [];
     for (const acc of allAccounts) {
-      const bal = AccountingService.getAccountBalance(acc.id, fromFyId);
+      const bal = await AccountingService.getAccountBalance(acc.id, fromFyId);
       if (bal.balance > 0) {
         accountPreviews.push({
           accountId: acc.id,
@@ -64,7 +64,7 @@ export class CarryForwardService {
     }
 
     // 2. Calculate closing stock for all active items
-    const allItems = dbHelper.all(
+    const allItems = await dbHelper.all(
       `SELECT i.id, i.code, i.name, u.symbol as unit_name 
        FROM items i 
        JOIN units u ON i.unit_id = u.id 
@@ -74,7 +74,7 @@ export class CarryForwardService {
 
     const itemPreviews = [];
     for (const item of allItems) {
-      const stock = InventoryService.getItemStock(item.id, fromFyId);
+      const stock = await InventoryService.getItemStock(item.id, fromFyId);
       if (stock.currentQty !== 0 || stock.currentValue !== 0) {
         itemPreviews.push({
           itemId: item.id,
@@ -100,19 +100,19 @@ export class CarryForwardService {
   /**
    * Execute or Reconcile Carry-Forward atomically
    */
-  static execute(fromFyId: number, toFyId: number, userId: number, forceReconcile = false): {
+  static async execute(fromFyId: number, toFyId: number, userId: number, forceReconcile = false): Promise<{
     accountsCarried: number;
     itemsCarried: number;
-  } {
-    const fromYear = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [fromFyId]);
-    const toYear = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [toFyId]);
+  }> {
+    const fromYear = await dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [fromFyId]);
+    const toYear = await dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [toFyId]);
     if (!fromYear || !toYear) throw new Error('Invalid fiscal year IDs.');
 
     if (toYear.is_closed) {
       throw new Error(`Target fiscal year '${toYear.name}' is closed. Closed years reject modifications.`);
     }
 
-    const existing = dbHelper.get(
+    const existing = await dbHelper.get(
       'SELECT id, is_stale FROM fiscal_year_carry_forwards WHERE from_fiscal_year_id = ? AND to_fiscal_year_id = ?',
       [fromFyId, toFyId]
     );
@@ -123,24 +123,24 @@ export class CarryForwardService {
       );
     }
 
-    const preview = this.preview(fromFyId, toFyId);
+    const preview = await this.preview(fromFyId, toFyId);
 
-    return dbHelper.transaction(() => {
+    return await dbHelper.transaction(async () => {
       // 1. Update account year balances for toFyId
       for (const acc of preview.accounts) {
-        const row = dbHelper.get(
+        const row = await dbHelper.get(
           'SELECT id FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?',
           [acc.accountId, toFyId]
         );
         if (row) {
-          dbHelper.run(
+          await dbHelper.run(
             `UPDATE account_year_balances 
              SET opening_balance = ?, opening_balance_type = ? 
              WHERE id = ?`,
             [acc.closingBalance, acc.closingBalanceType, row.id]
           );
         } else {
-          dbHelper.run(
+          await dbHelper.run(
             `INSERT INTO account_year_balances (account_id, fiscal_year_id, opening_balance, opening_balance_type)
              VALUES (?, ?, ?, ?)`,
             [acc.accountId, toFyId, acc.closingBalance, acc.closingBalanceType]
@@ -150,19 +150,19 @@ export class CarryForwardService {
 
       // 2. Update item opening stocks for toFyId
       for (const item of preview.items) {
-        const row = dbHelper.get(
+        const row = await dbHelper.get(
           'SELECT id FROM item_year_stocks WHERE item_id = ? AND fiscal_year_id = ?',
           [item.itemId, toFyId]
         );
         if (row) {
-          dbHelper.run(
+          await dbHelper.run(
             `UPDATE item_year_stocks 
              SET opening_qty = ?, opening_value = ?, opening_cost_per_unit = ? 
              WHERE id = ?`,
             [item.closingQty, item.closingValue, item.avgCost, row.id]
           );
         } else {
-          dbHelper.run(
+          await dbHelper.run(
             `INSERT INTO item_year_stocks (item_id, fiscal_year_id, opening_qty, opening_value, opening_cost_per_unit)
              VALUES (?, ?, ?, ?, ?)`,
             [item.itemId, toFyId, item.closingQty, item.closingValue, item.avgCost]
@@ -179,14 +179,14 @@ export class CarryForwardService {
       });
 
       if (existing) {
-        dbHelper.run(
+        await dbHelper.run(
           `UPDATE fiscal_year_carry_forwards 
            SET carried_at = ?, carried_by = ?, status = 'RECONCILED', is_stale = 0, summary_json = ? 
            WHERE id = ?`,
           [now, userId, summaryJson, existing.id]
         );
       } else {
-        dbHelper.run(
+        await dbHelper.run(
           `INSERT INTO fiscal_year_carry_forwards 
            (from_fiscal_year_id, to_fiscal_year_id, carried_at, carried_by, status, is_stale, summary_json)
            VALUES (?, ?, ?, ?, 'COMPLETED', 0, ?)`,
@@ -195,7 +195,7 @@ export class CarryForwardService {
       }
 
       // 4. Audit Log
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details, created_at)
          VALUES (?, 'CARRY_FORWARD', 'FISCAL_YEAR', ?, ?, ?)`,
         [

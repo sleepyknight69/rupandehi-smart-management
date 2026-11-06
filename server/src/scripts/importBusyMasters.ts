@@ -71,7 +71,7 @@ export async function importBusyMasters(): Promise<void> {
   console.log('--- Starting BUSY Masters Import ---');
 
   // Ensure database migrations and base seed exist
-  runMigrations();
+  await runMigrations();
   await seedInitialData();
 
   const candidateDirs = [
@@ -98,48 +98,48 @@ export async function importBusyMasters(): Promise<void> {
   const now = new Date().toISOString();
 
   // All Fiscal Years
-  const fiscalYears = dbHelper.all('SELECT id, name FROM fiscal_years');
+  const fiscalYears = await dbHelper.all('SELECT id, name FROM fiscal_years');
   console.log(`Configuring across ${fiscalYears.length} fiscal years...`);
 
-  dbHelper.transaction(() => {
+  await dbHelper.transaction(async () => {
     // 0. Remove any old test transactions & non-busy dummy records
     console.log('Clearing old test transaction vouchers and invoices...');
-    db.exec('DELETE FROM stock_movements;');
-    db.exec('DELETE FROM sales_return_items;');
-    db.exec('DELETE FROM sales_returns;');
-    db.exec('DELETE FROM purchase_return_items;');
-    db.exec('DELETE FROM purchase_returns;');
-    db.exec('DELETE FROM sales_invoice_items;');
-    db.exec('DELETE FROM purchase_invoice_items;');
-    db.exec('DELETE FROM sales_invoices;');
-    db.exec('DELETE FROM purchase_invoices;');
-    db.exec('DELETE FROM voucher_allocations;');
-    db.exec('DELETE FROM vouchers;');
-    db.exec('DELETE FROM journal_entry_lines;');
-    db.exec('DELETE FROM journal_entries;');
-    db.exec('DELETE FROM financial_note_history;');
-    db.exec('DELETE FROM financial_note_lines;');
-    db.exec('DELETE FROM financial_notes;');
-    db.exec('DELETE FROM sales_confirmations;');
-    db.exec('DELETE FROM calendar_events;');
+    await db.exec('DELETE FROM stock_movements;');
+    await db.exec('DELETE FROM sales_return_items;');
+    await db.exec('DELETE FROM sales_returns;');
+    await db.exec('DELETE FROM purchase_return_items;');
+    await db.exec('DELETE FROM purchase_returns;');
+    await db.exec('DELETE FROM sales_invoice_items;');
+    await db.exec('DELETE FROM purchase_invoice_items;');
+    await db.exec('DELETE FROM sales_invoices;');
+    await db.exec('DELETE FROM purchase_invoices;');
+    await db.exec('DELETE FROM voucher_allocations;');
+    await db.exec('DELETE FROM vouchers;');
+    await db.exec('DELETE FROM journal_entry_lines;');
+    await db.exec('DELETE FROM journal_entries;');
+    await db.exec('DELETE FROM financial_note_history;');
+    await db.exec('DELETE FROM financial_note_lines;');
+    await db.exec('DELETE FROM financial_notes;');
+    await db.exec('DELETE FROM sales_confirmations;');
+    await db.exec('DELETE FROM calendar_events;');
 
     // Remove old test items that are not in items.json
     const busyItemCodes = new Set(itemsData.map(i => i.code));
-    const allDbItems = dbHelper.all('SELECT id, code FROM items');
+    const allDbItems = await dbHelper.all('SELECT id, code FROM items');
     for (const dbi of allDbItems) {
       if (!busyItemCodes.has(dbi.code)) {
-        db.exec(`DELETE FROM item_year_stocks WHERE item_id = ${dbi.id};`);
-        db.exec(`DELETE FROM items WHERE id = ${dbi.id};`);
+        await db.exec(`DELETE FROM item_year_stocks WHERE item_id = ${dbi.id};`);
+        await db.exec(`DELETE FROM items WHERE id = ${dbi.id};`);
       }
     }
 
     // Remove old dummy accounts that are not in accounts.json and not system
     const busyAccountCodes = new Set(accountsData.map(a => a.code));
-    const allDbAccounts = dbHelper.all('SELECT id, code, is_system FROM accounts');
+    const allDbAccounts = await dbHelper.all('SELECT id, code, is_system FROM accounts');
     for (const dba of allDbAccounts) {
       if (!dba.is_system && !busyAccountCodes.has(dba.code)) {
-        db.exec(`DELETE FROM account_year_balances WHERE account_id = ${dba.id};`);
-        db.exec(`DELETE FROM accounts WHERE id = ${dba.id};`);
+        await db.exec(`DELETE FROM account_year_balances WHERE account_id = ${dba.id};`);
+        await db.exec(`DELETE FROM accounts WHERE id = ${dba.id};`);
       }
     }
 
@@ -149,10 +149,10 @@ export async function importBusyMasters(): Promise<void> {
     const unitCodeMap = new Map<number, number>();
 
     for (const u of unitsData) {
-      let existing = dbHelper.get('SELECT id FROM units WHERE LOWER(name) = LOWER(?) OR LOWER(symbol) = LOWER(?)', [u.name, u.symbol]);
+      let existing = await dbHelper.get('SELECT id FROM units WHERE LOWER(name) = LOWER(?) OR LOWER(symbol) = LOWER(?)', [u.name, u.symbol]);
       let unitId: number;
       if (!existing) {
-        const res = dbHelper.run(
+        const res = await dbHelper.run(
           'INSERT INTO units (name, symbol, is_active, created_at) VALUES (?, ?, 1, ?)',
           [u.name, u.symbol, now]
         );
@@ -172,17 +172,17 @@ export async function importBusyMasters(): Promise<void> {
 
     // First insert root groups (parent_code === 0)
     for (const g of accountGroupsData.filter(x => x.parent_code === 0)) {
-      let existing = dbHelper.get('SELECT id FROM account_groups WHERE LOWER(name) = LOWER(?)', [g.name]);
+      let existing = await dbHelper.get('SELECT id FROM account_groups WHERE LOWER(name) = LOWER(?)', [g.name]);
       let grpId: number;
       if (!existing) {
-        const res = dbHelper.run(
+        const res = await dbHelper.run(
           'INSERT INTO account_groups (name, parent_id, nature, is_system, is_active, created_at) VALUES (?, NULL, ?, 0, 1, ?)',
           [g.name, g.nature, now]
         );
         grpId = Number(res.lastInsertRowid);
       } else {
         grpId = existing.id;
-        dbHelper.run('UPDATE account_groups SET nature = ? WHERE id = ?', [g.nature, grpId]);
+        await dbHelper.run('UPDATE account_groups SET nature = ? WHERE id = ?', [g.nature, grpId]);
       }
       accGroupBusyMap.set(g.code, grpId);
     }
@@ -190,22 +190,22 @@ export async function importBusyMasters(): Promise<void> {
     // Next insert child groups
     for (const g of accountGroupsData.filter(x => x.parent_code !== 0)) {
       const parentDbId = accGroupBusyMap.get(g.parent_code) || null;
-      let existing = dbHelper.get('SELECT id FROM account_groups WHERE LOWER(name) = LOWER(?)', [g.name]);
+      let existing = await dbHelper.get('SELECT id FROM account_groups WHERE LOWER(name) = LOWER(?)', [g.name]);
       let grpId: number;
       if (!existing) {
-        const res = dbHelper.run(
+        const res = await dbHelper.run(
           'INSERT INTO account_groups (name, parent_id, nature, is_system, is_active, created_at) VALUES (?, ?, ?, 0, 1, ?)',
           [g.name, parentDbId, g.nature, now]
         );
         grpId = Number(res.lastInsertRowid);
       } else {
         grpId = existing.id;
-        dbHelper.run('UPDATE account_groups SET parent_id = ?, nature = ? WHERE id = ?', [parentDbId, g.nature, grpId]);
+        await dbHelper.run('UPDATE account_groups SET parent_id = ?, nature = ? WHERE id = ?', [parentDbId, g.nature, grpId]);
       }
       accGroupBusyMap.set(g.code, grpId);
     }
 
-    const sundryDebtorsGrp = dbHelper.get("SELECT id FROM account_groups WHERE name = 'Sundry Debtors'")?.id || 1;
+    const sundryDebtorsGrp = (await dbHelper.get("SELECT id FROM account_groups WHERE name = 'Sundry Debtors'"))?.id || 1;
 
     // 3. Accounts
     console.log(`Importing ${accountsData.length} accounts...`);
@@ -220,12 +220,12 @@ export async function importBusyMasters(): Promise<void> {
         fullAddr = fullAddr ? `${fullAddr}, ${a.station}` : a.station;
       }
 
-      const existing = dbHelper.get('SELECT id, is_system FROM accounts WHERE code = ? OR LOWER(name) = LOWER(?)', [a.code, a.name]);
+      const existing = await dbHelper.get('SELECT id, is_system FROM accounts WHERE code = ? OR LOWER(name) = LOWER(?)', [a.code, a.name]);
 
       let accId: number;
       if (existing) {
         accId = existing.id;
-        dbHelper.run(
+        await dbHelper.run(
           `UPDATE accounts SET 
             code = ?, name = ?, alias = ?, print_name = ?, group_id = ?, address = ?, country = 'Nepal',
             contact_person = ?, phone = ?, whatsapp_number = ?, email = ?, pan_number = ?,
@@ -249,7 +249,7 @@ export async function importBusyMasters(): Promise<void> {
         );
         accountsUpdated++;
       } else {
-        const res = dbHelper.run(
+        const res = await dbHelper.run(
           `INSERT INTO accounts 
             (code, name, alias, print_name, group_id, address, country, contact_person, phone, whatsapp_number, email, pan_number, is_system, is_active, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, 'Nepal', ?, ?, ?, ?, ?, 0, 1, ?, ?)`,
@@ -275,14 +275,14 @@ export async function importBusyMasters(): Promise<void> {
 
       // Fresh opening balance: 0.00 across all fiscal years
       for (const fy of fiscalYears) {
-        const existingBal = dbHelper.get('SELECT id FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?', [accId, fy.id]);
+        const existingBal = await dbHelper.get('SELECT id FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?', [accId, fy.id]);
         if (!existingBal) {
-          dbHelper.run(
+          await dbHelper.run(
             "INSERT INTO account_year_balances (account_id, fiscal_year_id, opening_balance, opening_balance_type) VALUES (?, ?, 0.0, 'DR')",
             [accId, fy.id]
           );
         } else {
-          dbHelper.run(
+          await dbHelper.run(
             "UPDATE account_year_balances SET opening_balance = 0.0, opening_balance_type = 'DR' WHERE id = ?",
             [existingBal.id]
           );
@@ -296,23 +296,23 @@ export async function importBusyMasters(): Promise<void> {
     const itmGroupBusyMap = new Map<number, number>();
 
     for (const ig of itemGroupsData) {
-      let existing = dbHelper.get('SELECT id FROM item_groups WHERE LOWER(name) = LOWER(?)', [ig.name]);
+      let existing = await dbHelper.get('SELECT id FROM item_groups WHERE LOWER(name) = LOWER(?)', [ig.name]);
       let igId: number;
       if (!existing) {
-        const res = dbHelper.run(
+        const res = await dbHelper.run(
           'INSERT INTO item_groups (name, description, is_active, created_at) VALUES (?, ?, 1, ?)',
           [ig.name, ig.description || null, now]
         );
         igId = Number(res.lastInsertRowid);
       } else {
         igId = existing.id;
-        dbHelper.run('UPDATE item_groups SET description = ? WHERE id = ?', [ig.description || null, igId]);
+        await dbHelper.run('UPDATE item_groups SET description = ? WHERE id = ?', [ig.description || null, igId]);
       }
       itmGroupBusyMap.set(ig.code, igId);
     }
 
-    const defaultItemGroupId = dbHelper.get("SELECT id FROM item_groups WHERE name = 'General'")?.id ||
-                              dbHelper.get('SELECT id FROM item_groups ORDER BY id ASC LIMIT 1')?.id || 1;
+    const defaultItemGroupId = (await dbHelper.get("SELECT id FROM item_groups WHERE name = 'General'"))?.id ||
+                              (await dbHelper.get('SELECT id FROM item_groups ORDER BY id ASC LIMIT 1'))?.id || 1;
 
     // 5. Items
     console.log(`Importing ${itemsData.length} items...`);
@@ -323,12 +323,12 @@ export async function importBusyMasters(): Promise<void> {
       const itmGroupId = itmGroupBusyMap.get(itm.item_group_code) || defaultItemGroupId;
       const unitId = unitCodeMap.get(itm.unit_code) || defaultUnitId;
 
-      const existing = dbHelper.get('SELECT id FROM items WHERE code = ? OR LOWER(name) = LOWER(?)', [itm.code, itm.name]);
+      const existing = await dbHelper.get('SELECT id FROM items WHERE code = ? OR LOWER(name) = LOWER(?)', [itm.code, itm.name]);
 
       let itmDbId: number;
       if (existing) {
         itmDbId = existing.id;
-        dbHelper.run(
+        await dbHelper.run(
           `UPDATE items SET 
             code = ?, name = ?, print_name = ?, item_type = 'book', item_group_id = ?, unit_id = ?,
             publisher = ?, purchase_price = ?, selling_price = ?, mrp = ?, min_selling_price = ?,
@@ -351,7 +351,7 @@ export async function importBusyMasters(): Promise<void> {
         );
         itemsUpdated++;
       } else {
-        const res = dbHelper.run(
+        const res = await dbHelper.run(
           `INSERT INTO items 
             (code, name, print_name, item_type, item_group_id, unit_id, publisher, purchase_price, selling_price, mrp, min_selling_price, tax_category, is_active, created_at, updated_at)
            VALUES (?, ?, ?, 'book', ?, ?, ?, ?, ?, ?, ?, 'EXEMPT', 1, ?, ?)`,
@@ -376,14 +376,14 @@ export async function importBusyMasters(): Promise<void> {
 
       // Fresh opening stock: 0.00 across all fiscal years
       for (const fy of fiscalYears) {
-        const existingStock = dbHelper.get('SELECT id FROM item_year_stocks WHERE item_id = ? AND fiscal_year_id = ?', [itmDbId, fy.id]);
+        const existingStock = await dbHelper.get('SELECT id FROM item_year_stocks WHERE item_id = ? AND fiscal_year_id = ?', [itmDbId, fy.id]);
         if (!existingStock) {
-          dbHelper.run(
+          await dbHelper.run(
             'INSERT INTO item_year_stocks (item_id, fiscal_year_id, opening_qty, opening_value, opening_cost_per_unit) VALUES (?, ?, 0.0, 0.0, 0.0)',
             [itmDbId, fy.id]
           );
         } else {
-          dbHelper.run(
+          await dbHelper.run(
             'UPDATE item_year_stocks SET opening_qty = 0.0, opening_value = 0.0, opening_cost_per_unit = 0.0 WHERE id = ?',
             [existingStock.id]
           );
@@ -393,15 +393,15 @@ export async function importBusyMasters(): Promise<void> {
     console.log(`Items: ${itemsInserted} inserted, ${itemsUpdated} updated.`);
 
     // Zero out any remaining balances on system accounts
-    dbHelper.run("UPDATE account_year_balances SET opening_balance = 0.0, opening_balance_type = 'DR'");
-    dbHelper.run('UPDATE item_year_stocks SET opening_qty = 0.0, opening_value = 0.0, opening_cost_per_unit = 0.0');
+    await dbHelper.run("UPDATE account_year_balances SET opening_balance = 0.0, opening_balance_type = 'DR'");
+    await dbHelper.run('UPDATE item_year_stocks SET opening_qty = 0.0, opening_value = 0.0, opening_cost_per_unit = 0.0');
   });
 
   console.log('--- BUSY Masters Import Completed Successfully! ---');
 }
 
 // Allow direct CLI execution: tsx src/scripts/importBusyMasters.ts
-if (require.main === module) {
+if (require.main === module || process.argv[1]?.includes('importBusyMasters')) {
   importBusyMasters()
     .then(() => process.exit(0))
     .catch((err) => {

@@ -21,7 +21,7 @@ declare global {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     res.status(401).json({ success: false, error: 'Authentication required. No session token provided.' });
@@ -34,7 +34,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
     const decoded = jwt.verify(token, JWT_SECRET) as { userId: number; sessionId: string };
 
     // Check session in database if present
-    const session = dbHelper.get('SELECT * FROM sessions WHERE id = ?', [decoded.sessionId]);
+    const session = await dbHelper.get('SELECT * FROM sessions WHERE id = ?', [decoded.sessionId]);
     if (session) {
       if (session.revoked === 1 || new Date(session.expires_at) < new Date()) {
         res.status(401).json({ success: false, error: 'Session has expired or was revoked. Please log in again.' });
@@ -44,15 +44,15 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
       // Re-populate session in case of server restart or ephemeral container lifecycle
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       try {
-        dbHelper.run(
-          'INSERT OR REPLACE INTO sessions (id, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)',
+        await dbHelper.run(
+          'REPLACE INTO sessions (id, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)',
           [decoded.sessionId || crypto.randomUUID(), decoded.userId, expiresAt]
         );
       } catch {}
     }
 
     // Check user
-    const user = dbHelper.get('SELECT id, username, email, email_verified, must_change_password FROM users WHERE id = ?', [decoded.userId]);
+    const user = await dbHelper.get('SELECT id, username, email, email_verified, must_change_password FROM users WHERE id = ?', [decoded.userId]);
     if (!user) {
       res.status(401).json({ success: false, error: 'User account not found.' });
       return;
@@ -62,8 +62,8 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
       id: user.id,
       username: user.username,
       email: user.email,
-      emailVerified: true,
-      mustChangePassword: false
+      emailVerified: Boolean(user.email_verified),
+      mustChangePassword: Boolean(user.must_change_password)
     };
 
     next();

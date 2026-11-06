@@ -5,10 +5,10 @@ export async function seedInitialData(): Promise<void> {
   const now = new Date().toISOString();
 
   // 1. One-time Administrator Bootstrap
-  const existingUser = dbHelper.get('SELECT * FROM users WHERE username = ?', ['Rupandehi']);
+  const existingUser = await dbHelper.get('SELECT * FROM users WHERE username = ?', ['Rupandehi']);
   if (!existingUser) {
     const passwordHash = await bcrypt.hash('Shriamsh', 10);
-    dbHelper.run(
+    await dbHelper.run(
       `INSERT INTO users (username, password_hash, email, email_verified, must_change_password, created_at, updated_at)
        VALUES (?, ?, 'admin@rupandehibooks.com', 1, 0, ?, ?)`,
       ['Rupandehi', passwordHash, now, now]
@@ -16,9 +16,9 @@ export async function seedInitialData(): Promise<void> {
   }
 
   // 2. Default Business Settings
-  const existingSettings = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  const existingSettings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
   if (!existingSettings) {
-    dbHelper.run(
+    await dbHelper.run(
       `INSERT INTO business_settings 
        (id, business_name, short_name, pan_number, address, country, phone, email, currency, timezone, date_preference, logo_path, is_onboarded, allow_negative_stock, updated_at)
        VALUES (1, ?, ?, ?, ?, 'Nepal', ?, ?, 'NPR', 'Asia/Kathmandu', 'BS', '/uploads/logo.png', 1, 1, ?)`,
@@ -35,14 +35,14 @@ export async function seedInitialData(): Promise<void> {
   }
 
   // Always ensure production readiness: never force onboarding or block negative stock
-  dbHelper.run('UPDATE business_settings SET is_onboarded = 1, allow_negative_stock = 1 WHERE id = 1');
-  dbHelper.run('UPDATE users SET must_change_password = 0, email_verified = 1 WHERE username = ?', ['Rupandehi']);
+  await dbHelper.run('UPDATE business_settings SET is_onboarded = 1, allow_negative_stock = 1 WHERE id = 1');
+  await dbHelper.run('UPDATE users SET must_change_password = 0, email_verified = 1 WHERE username = ?', ['Rupandehi']);
 
   // 3. Default Fiscal Year (2082/83 BS)
-  const existingFY = dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2082/83 BS']);
+  const existingFY = await dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2082/83 BS']);
   let fyId = existingFY?.id;
   if (!existingFY) {
-    const result = dbHelper.run(
+    const result = await dbHelper.run(
       `INSERT INTO fiscal_years (name, start_date_bs, end_date_bs, start_date_ad, end_date_ad, is_closed, created_at)
        VALUES (?, ?, ?, ?, ?, 0, ?)`,
       ['2082/83 BS', '2082-04-01', '2083-03-31', '2025-07-16', '2026-07-15', now]
@@ -51,9 +51,9 @@ export async function seedInitialData(): Promise<void> {
   }
 
   // Also create current fiscal year 2083/84 BS so user can test switching or carry forward!
-  const existingFY2 = dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2083/84 BS']);
+  const existingFY2 = await dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2083/84 BS']);
   if (!existingFY2) {
-    dbHelper.run(
+    await dbHelper.run(
       `INSERT INTO fiscal_years (name, start_date_bs, end_date_bs, start_date_ad, end_date_ad, is_closed, created_at)
        VALUES (?, ?, ?, ?, ?, 0, ?)`,
       ['2083/84 BS', '2083-04-01', '2084-03-31', '2026-07-16', '2027-07-15', now]
@@ -77,9 +77,9 @@ export async function seedInitialData(): Promise<void> {
   ];
 
   for (const g of defaultGroups) {
-    const exists = dbHelper.get('SELECT id FROM account_groups WHERE name = ?', [g.name]);
+    const exists = await dbHelper.get('SELECT id FROM account_groups WHERE name = ?', [g.name]);
     if (!exists) {
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO account_groups (name, nature, is_system, is_active, created_at)
          VALUES (?, ?, ?, 1, ?)`,
         [g.name, g.nature, g.is_system, now]
@@ -88,8 +88,8 @@ export async function seedInitialData(): Promise<void> {
   }
 
   // Helper to get group ID
-  const getGroupId = (name: string): number => {
-    const row = dbHelper.get('SELECT id FROM account_groups WHERE name = ?', [name]);
+  const getGroupId = async (name: string): Promise<number> => {
+    const row = await dbHelper.get('SELECT id FROM account_groups WHERE name = ?', [name]);
     return row ? row.id : 1;
   };
 
@@ -109,12 +109,13 @@ export async function seedInitialData(): Promise<void> {
   ];
 
   for (const a of defaultAccounts) {
-    const exists = dbHelper.get('SELECT id FROM accounts WHERE code = ? OR name = ?', [a.code, a.name]);
+    const exists = await dbHelper.get('SELECT id FROM accounts WHERE code = ? OR name = ?', [a.code, a.name]);
     if (!exists) {
-      dbHelper.run(
+      const grpId = await getGroupId(a.group);
+      await dbHelper.run(
         `INSERT INTO accounts (code, name, group_id, country, is_system, is_active, created_at, updated_at)
          VALUES (?, ?, ?, 'Nepal', ?, 1, ?, ?)`,
-        [a.code, a.name, getGroupId(a.group), a.is_system, now, now]
+        [a.code, a.name, grpId, a.is_system, now, now]
       );
     }
   }
@@ -129,9 +130,9 @@ export async function seedInitialData(): Promise<void> {
   ];
 
   for (const u of defaultUnits) {
-    const exists = dbHelper.get('SELECT id FROM units WHERE name = ?', [u.name]);
+    const exists = await dbHelper.get('SELECT id FROM units WHERE name = ?', [u.name]);
     if (!exists) {
-      dbHelper.run(`INSERT INTO units (name, symbol, is_active, created_at) VALUES (?, ?, 1, ?)`, [u.name, u.symbol, now]);
+      await dbHelper.run(`INSERT INTO units (name, symbol, is_active, created_at) VALUES (?, ?, 1, ?)`, [u.name, u.symbol, now]);
     }
   }
 
@@ -144,14 +145,14 @@ export async function seedInitialData(): Promise<void> {
   ];
 
   for (const ig of defaultItemGroups) {
-    const exists = dbHelper.get('SELECT id FROM item_groups WHERE name = ?', [ig.name]);
+    const exists = await dbHelper.get('SELECT id FROM item_groups WHERE name = ?', [ig.name]);
     if (!exists) {
-      dbHelper.run(`INSERT INTO item_groups (name, description, is_active, created_at) VALUES (?, ?, 1, ?)`, [ig.name, ig.description, now]);
+      await dbHelper.run(`INSERT INTO item_groups (name, description, is_active, created_at) VALUES (?, ?, 1, ?)`, [ig.name, ig.description, now]);
     }
   }
 
   // 8. Auto-populate complete BUSY masters (582 items, 447 accounts) if missing
-  const currentItemCount = dbHelper.get('SELECT COUNT(*) as c FROM items')?.c || 0;
+  const currentItemCount = (await dbHelper.get('SELECT COUNT(*) as c FROM items'))?.c || 0;
   if (currentItemCount < 100 && !(global as any).__RSM_IMPORTING_BUSY__) {
     (global as any).__RSM_IMPORTING_BUSY__ = true;
     try {

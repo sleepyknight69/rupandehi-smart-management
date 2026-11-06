@@ -19,7 +19,7 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
       return;
     }
 
-    const user = dbHelper.get('SELECT * FROM users WHERE username = ?', [username.trim()]);
+    const user = await dbHelper.get('SELECT * FROM users WHERE username = ?', [username.trim()]);
     if (!user) {
       res.status(401).json({ success: false, error: 'Invalid username or password.' });
       return;
@@ -35,7 +35,7 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
     const sessionId = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
-    dbHelper.run(
+    await dbHelper.run(
       'INSERT INTO sessions (id, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)',
       [sessionId, user.id, expiresAt]
     );
@@ -48,9 +48,9 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
     );
 
     // Audit log
-    dbHelper.logAudit(user.id, 'LOGIN', 'USER', user.id, 'User logged in', req.ip || '');
+    await dbHelper.logAudit(user.id, 'LOGIN', 'USER', user.id, 'User logged in', req.ip || '');
 
-    const settings = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+    const settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
 
     res.json({
       success: true,
@@ -59,11 +59,11 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
         id: user.id,
         username: user.username,
         email: user.email,
-        emailVerified: true,
-        mustChangePassword: false
+        emailVerified: Boolean(user.email_verified),
+        mustChangePassword: Boolean(user.must_change_password)
       },
       settings,
-      requiresPasswordChange: false
+      requiresPasswordChange: Boolean(user.must_change_password)
     });
   } catch (err: any) {
     console.error('[Login Error]', err);
@@ -80,7 +80,7 @@ router.post('/change-password', requireAuth, async (req: Request, res: Response)
     return;
   }
 
-  const user = dbHelper.get('SELECT * FROM users WHERE id = ?', [req.user!.id]);
+  const user = await dbHelper.get('SELECT * FROM users WHERE id = ?', [req.user!.id]);
   if (!user) {
     res.status(404).json({ success: false, error: 'User not found.' });
     return;
@@ -95,17 +95,17 @@ router.post('/change-password', requireAuth, async (req: Request, res: Response)
   const newHash = await bcrypt.hash(newPassword, 10);
   const now = new Date().toISOString();
 
-  dbHelper.run(
+  await dbHelper.run(
     'UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?',
     [newHash, now, user.id]
   );
 
   // Revoke other sessions
-  dbHelper.run('UPDATE sessions SET revoked = 1 WHERE user_id = ? AND expires_at > ?', [user.id, now]);
+  await dbHelper.run('UPDATE sessions SET revoked = 1 WHERE user_id = ? AND expires_at > ?', [user.id, now]);
 
   const newSessionId = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  dbHelper.run(
+  await dbHelper.run(
     'INSERT INTO sessions (id, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, ?)',
     [newSessionId, user.id, expiresAt, now]
   );
@@ -116,7 +116,7 @@ router.post('/change-password', requireAuth, async (req: Request, res: Response)
     { expiresIn: '7d' }
   );
 
-  dbHelper.logAudit(user.id, 'PASSWORD_CHANGE', 'USER', user.id, 'User password changed');
+  await dbHelper.logAudit(user.id, 'PASSWORD_CHANGE', 'USER', user.id, 'User password changed');
 
   res.json({
     success: true,
@@ -138,7 +138,7 @@ router.post('/onboarding', requireAuth, async (req: Request, res: Response) => {
     initialFiscalYear
   } = req.body;
 
-  const user = dbHelper.get('SELECT * FROM users WHERE id = ?', [req.user!.id]);
+  const user = await dbHelper.get('SELECT * FROM users WHERE id = ?', [req.user!.id]);
   if (!user) {
     res.status(404).json({ success: false, error: 'User not found.' });
     return;
@@ -156,18 +156,18 @@ router.post('/onboarding', requireAuth, async (req: Request, res: Response) => {
 
   const now = new Date().toISOString();
 
-  dbHelper.transaction(() => {
+  await dbHelper.transaction(async () => {
     let newHash = user.password_hash;
     if (newPassword) {
       newHash = bcrypt.hashSync(newPassword, 10);
     }
 
-    dbHelper.run(
+    await dbHelper.run(
       'UPDATE users SET password_hash = ?, email = ?, email_verified = 1, must_change_password = 0, updated_at = ? WHERE id = ?',
       [newHash, email.trim(), now, user.id]
     );
 
-    dbHelper.run(
+    await dbHelper.run(
       `UPDATE business_settings 
        SET business_name = ?, address = ?, phone = ?, pan_number = ?, email = ?, date_preference = ?, is_onboarded = 1, updated_at = ?
        WHERE id = 1`,
@@ -183,9 +183,9 @@ router.post('/onboarding', requireAuth, async (req: Request, res: Response) => {
     );
 
     if (initialFiscalYear) {
-      const existingFy = dbHelper.get('SELECT id FROM fiscal_years WHERE name = ?', [initialFiscalYear]);
+      const existingFy = await dbHelper.get('SELECT id FROM fiscal_years WHERE name = ?', [initialFiscalYear]);
       if (!existingFy) {
-        dbHelper.run(
+        await dbHelper.run(
           `INSERT INTO fiscal_years (name, start_date_bs, end_date_bs, start_date_ad, end_date_ad, is_closed, created_at)
            VALUES (?, '2082-04-01', '2083-03-31', '2025-07-16', '2026-07-15', 0, ?)`,
           [initialFiscalYear, now]
@@ -193,11 +193,11 @@ router.post('/onboarding', requireAuth, async (req: Request, res: Response) => {
       }
     }
 
-    dbHelper.logAudit(user.id, 'ONBOARDING', 'SYSTEM', '1', 'First login onboarding completed');
+    await dbHelper.logAudit(user.id, 'ONBOARDING', 'SYSTEM', '1', 'First login onboarding completed');
   });
 
-  const updatedSettings = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
-  const updatedUser = dbHelper.get('SELECT id, username, email, email_verified, must_change_password FROM users WHERE id = ?', [user.id]);
+  const updatedSettings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  const updatedUser = await dbHelper.get('SELECT id, username, email, email_verified, must_change_password FROM users WHERE id = ?', [user.id]);
 
   res.json({
     success: true,
@@ -221,7 +221,7 @@ router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: 
     return;
   }
 
-  const user = dbHelper.get('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [email.trim()]);
+  const user = await dbHelper.get('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [email.trim()]);
   if (!user) {
     res.json({ success: true, message: genericMessage });
     return;
@@ -230,7 +230,7 @@ router.post('/forgot-password', passwordResetLimiter, async (req: Request, res: 
   const token = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
-  dbHelper.run(
+  await dbHelper.run(
     'INSERT INTO password_resets (user_id, token, expires_at, used, created_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)',
     [user.id, token, expiresAt]
   );
@@ -254,7 +254,7 @@ router.post('/reset-password', passwordResetLimiter, async (req: Request, res: R
     return;
   }
 
-  const record = dbHelper.get(
+  const record = await dbHelper.get(
     'SELECT * FROM password_resets WHERE token = ? AND used = 0 AND expires_at > CURRENT_TIMESTAMP',
     [token]
   );
@@ -267,39 +267,39 @@ router.post('/reset-password', passwordResetLimiter, async (req: Request, res: R
   const newHash = await bcrypt.hash(newPassword, 10);
   const now = new Date().toISOString();
 
-  dbHelper.transaction(() => {
-    dbHelper.run('UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?', [newHash, now, record.user_id]);
-    dbHelper.run('UPDATE password_resets SET used = 1 WHERE id = ?', [record.id]);
-    dbHelper.run('UPDATE sessions SET revoked = 1 WHERE user_id = ?', [record.user_id]);
-    dbHelper.logAudit(record.user_id, 'PASSWORD_RESET', 'USER', record.user_id, 'Password reset via token');
+  await dbHelper.transaction(async () => {
+    await dbHelper.run('UPDATE users SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?', [newHash, now, record.user_id]);
+    await dbHelper.run('UPDATE password_resets SET used = 1 WHERE id = ?', [record.id]);
+    await dbHelper.run('UPDATE sessions SET revoked = 1 WHERE user_id = ?', [record.user_id]);
+    await dbHelper.logAudit(record.user_id, 'PASSWORD_RESET', 'USER', record.user_id, 'Password reset via token');
   });
 
   res.json({ success: true, message: 'Password has been reset successfully. Please log in with your new password.' });
 });
 
 // POST /api/auth/logout
-router.post('/logout', requireAuth, (req: Request, res: Response) => {
+router.post('/logout', requireAuth, async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split(' ')[1];
     try {
       const decoded = jwt.decode(token) as { sessionId: string };
       if (decoded?.sessionId) {
-        dbHelper.run('UPDATE sessions SET revoked = 1 WHERE id = ?', [decoded.sessionId]);
+        await dbHelper.run('UPDATE sessions SET revoked = 1 WHERE id = ?', [decoded.sessionId]);
       }
     } catch {}
   }
 
-  dbHelper.logAudit(req.user!.id, 'LOGOUT', 'USER', req.user!.id, 'User logged out');
+  await dbHelper.logAudit(req.user!.id, 'LOGOUT', 'USER', req.user!.id, 'User logged out');
 
   res.json({ success: true, message: 'Logged out successfully.' });
 });
 
 // GET /api/auth/me
-router.get('/me', requireAuth, (req: Request, res: Response) => {
-  const user = dbHelper.get('SELECT id, username, email, email_verified, must_change_password FROM users WHERE id = ?', [req.user!.id]);
-  const settings = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
-  const fiscalYears = dbHelper.all('SELECT * FROM fiscal_years ORDER BY id DESC');
+router.get('/me', requireAuth, async (req: Request, res: Response) => {
+  const user = await dbHelper.get('SELECT id, username, email, email_verified, must_change_password FROM users WHERE id = ?', [req.user!.id]);
+  const settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  const fiscalYears = await dbHelper.all('SELECT * FROM fiscal_years ORDER BY id DESC');
 
   res.json({
     success: true,
@@ -325,7 +325,7 @@ router.post('/delete-account', requireAuth, async (req: Request, res: Response) 
     return;
   }
 
-  const user = dbHelper.get('SELECT * FROM users WHERE id = ?', [req.user!.id]);
+  const user = await dbHelper.get('SELECT * FROM users WHERE id = ?', [req.user!.id]);
   if (!user) {
     res.status(404).json({ success: false, error: 'User not found.' });
     return;
@@ -337,9 +337,9 @@ router.post('/delete-account', requireAuth, async (req: Request, res: Response) 
     return;
   }
 
-  dbHelper.transaction(() => {
-    dbHelper.run('UPDATE sessions SET revoked = 1 WHERE user_id = ?', [user.id]);
-    dbHelper.logAudit(user.id, 'ACCOUNT_DELETED', 'USER', user.id, 'Admin account deleted and sessions revoked');
+  await dbHelper.transaction(async () => {
+    await dbHelper.run('UPDATE sessions SET revoked = 1 WHERE user_id = ?', [user.id]);
+    await dbHelper.logAudit(user.id, 'ACCOUNT_DELETED', 'USER', user.id, 'Admin account deleted and sessions revoked');
   });
 
   res.json({

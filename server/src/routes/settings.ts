@@ -2,19 +2,19 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { db, dbHelper } from '../db/connection';
+import { dbHelper } from '../db/connection';
 import { requireActiveAdmin } from '../middleware/auth';
 
 const router = Router();
 
 // GET /api/settings
-router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
-  const settings = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
+  const settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
   res.json({ success: true, settings });
 });
 
 // PUT /api/settings
-router.put('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const {
     business_name,
     short_name,
@@ -33,10 +33,10 @@ router.put('/', requireActiveAdmin, (req: Request, res: Response) => {
     print_behavior
   } = req.body;
 
-  const current = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
-  const now = new Date().toISOString();
+  const current = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
-  dbHelper.run(
+  await dbHelper.run(
     `UPDATE business_settings 
      SET business_name = ?, short_name = ?, pan_number = ?, address = ?, phone = ?, email = ?, 
          date_preference = ?, allow_negative_stock = ?, currency = ?, timezone = ?,
@@ -63,19 +63,20 @@ router.put('/', requireActiveAdmin, (req: Request, res: Response) => {
     ]
   );
 
-  dbHelper.logAudit(req.user!.id, 'UPDATE', 'SETTINGS', 1, 'Business settings updated');
+  await dbHelper.logAudit(req.user!.id, 'UPDATE', 'SETTINGS', 1, 'Business settings updated');
 
-  const updated = dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  const updated = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
   res.json({ success: true, settings: updated, message: 'Settings saved successfully.' });
 });
 
 // GET /api/settings/audit-logs
-router.get('/audit-logs', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/audit-logs', requireActiveAdmin, async (req: Request, res: Response) => {
   const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
   const offset = parseInt(req.query.offset as string) || 0;
 
-  const total = dbHelper.get('SELECT COUNT(*) as count FROM audit_logs')?.count || 0;
-  const logs = dbHelper.all(
+  const totalRow = await dbHelper.get('SELECT COUNT(*) as count FROM audit_logs');
+  const total = totalRow?.count || 0;
+  const logs = await dbHelper.all(
     `SELECT al.*, u.username 
      FROM audit_logs al 
      LEFT JOIN users u ON al.user_id = u.id 
@@ -88,12 +89,13 @@ router.get('/audit-logs', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // GET /api/settings/email-logs
-router.get('/email-logs', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/email-logs', requireActiveAdmin, async (req: Request, res: Response) => {
   const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
   const offset = parseInt(req.query.offset as string) || 0;
 
-  const total = dbHelper.get('SELECT COUNT(*) as count FROM email_logs')?.count || 0;
-  const logs = dbHelper.all(
+  const totalRow = await dbHelper.get('SELECT COUNT(*) as count FROM email_logs');
+  const total = totalRow?.count || 0;
+  const logs = await dbHelper.all(
     `SELECT el.*, u.username 
      FROM email_logs el 
      LEFT JOIN users u ON el.user_id = u.id 
@@ -105,45 +107,54 @@ router.get('/email-logs', requireActiveAdmin, (req: Request, res: Response) => {
   res.json({ success: true, logs, total, limit, offset });
 });
 
-// POST /api/settings/backup
-router.post('/backup', requireActiveAdmin, (req: Request, res: Response) => {
-  const tables = [
-    'business_settings',
-    'fiscal_years',
-    'fiscal_year_carry_forwards',
-    'account_groups',
-    'accounts',
-    'account_year_balances',
-    'units',
-    'item_groups',
-    'items',
-    'item_year_stocks',
-    'sales_invoices',
-    'sales_invoice_items',
-    'purchase_invoices',
-    'purchase_invoice_items',
-    'sales_returns',
-    'sales_return_items',
-    'purchase_returns',
-    'purchase_return_items',
-    'vouchers',
-    'voucher_allocations',
-    'stock_movements',
-    'journal_entries',
-    'journal_entry_lines',
-    'audit_logs'
-  ];
+const backupTables = [
+  'business_settings',
+  'fiscal_years',
+  'fiscal_year_carry_forwards',
+  'account_groups',
+  'accounts',
+  'account_year_balances',
+  'units',
+  'item_groups',
+  'items',
+  'item_year_stocks',
+  'sales_invoices',
+  'sales_invoice_items',
+  'purchase_invoices',
+  'purchase_invoice_items',
+  'sales_returns',
+  'sales_return_items',
+  'purchase_returns',
+  'purchase_return_items',
+  'vouchers',
+  'voucher_allocations',
+  'stock_movements',
+  'journal_entries',
+  'journal_entry_lines',
+  'calendar_events',
+  'financial_notes',
+  'financial_note_lines',
+  'financial_note_history',
+  'sales_confirmation_templates',
+  'sales_confirmations',
+  'business_documents',
+  'email_logs',
+  'audit_logs'
+];
 
+// POST /api/settings/backup
+router.post('/backup', requireActiveAdmin, async (req: Request, res: Response) => {
   const backupData: Record<string, any> = {
-    version: '1.0.0',
+    version: '2.0.0',
     appName: 'Rupandehi Smart Management (RSM)',
     company: 'New Rupandehi Books and Stationers',
+    databaseEngine: 'MySQL',
     createdAt: new Date().toISOString(),
     data: {}
   };
 
-  for (const table of tables) {
-    backupData.data[table] = dbHelper.all(`SELECT * FROM ${table}`);
+  for (const table of backupTables) {
+    backupData.data[table] = await dbHelper.all(`SELECT * FROM ${table}`);
   }
 
   const rawJson = JSON.stringify(backupData, null, 2);
@@ -159,31 +170,67 @@ router.post('/backup', requireActiveAdmin, (req: Request, res: Response) => {
   const filename = `rsm_backup_${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
   fs.writeFileSync(path.join(backupDir, filename), finalPayload, 'utf-8');
 
-  dbHelper.logAudit(req.user!.id, 'BACKUP', 'SYSTEM', 1, JSON.stringify({ filename, checksum }));
+  await dbHelper.logAudit(req.user!.id, 'BACKUP', 'SYSTEM', 1, JSON.stringify({ filename, checksum }));
 
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.send(finalPayload);
 });
 
-// GET /api/settings/backup/sqlite - Direct raw SQLite .db download
-router.get('/backup/sqlite', requireActiveAdmin, (req: Request, res: Response) => {
-  try {
-    db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
-    const dbPath = process.env.DATABASE_URL || path.resolve(__dirname, '../../data/rsm.db');
-    if (!fs.existsSync(dbPath)) {
-      res.status(404).json({ success: false, error: 'Database file not found.' });
-      return;
+// Helper for SQL dump generation
+const handleSqlDump = async (res: Response) => {
+  const filename = `rsm_mysql_dump_${new Date().toISOString().slice(0, 10)}.sql`;
+  let sqlDump = `-- Rupandehi Smart Management (RSM) MySQL Database Dump\n`;
+  sqlDump += `-- Engine: MariaDB / MySQL (UTF8MB4)\n`;
+  sqlDump += `-- Generated: ${new Date().toISOString()}\n\n`;
+  sqlDump += `SET FOREIGN_KEY_CHECKS = 0;\n\n`;
+
+  for (const table of backupTables) {
+    const rows = await dbHelper.all(`SELECT * FROM ${table}`);
+    if (rows && rows.length > 0) {
+      sqlDump += `-- --------------------------------------------------------\n`;
+      sqlDump += `-- Table data for \`${table}\` (${rows.length} rows)\n`;
+      sqlDump += `-- --------------------------------------------------------\n`;
+      for (const row of rows) {
+        const cols = Object.keys(row).map(c => `\`${c}\``).join(', ');
+        const vals = Object.values(row).map(v => {
+          if (v === null || v === undefined) return 'NULL';
+          if (typeof v === 'number') return v;
+          if (typeof v === 'boolean') return v ? 1 : 0;
+          return "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+        }).join(', ');
+        sqlDump += `REPLACE INTO \`${table}\` (${cols}) VALUES (${vals});\n`;
+      }
+      sqlDump += `\n`;
     }
-    const filename = `rsm_database_${new Date().toISOString().slice(0, 10)}.db`;
-    res.download(dbPath, filename);
+  }
+
+  sqlDump += `SET FOREIGN_KEY_CHECKS = 1;\n`;
+  res.setHeader('Content-Type', 'application/sql');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(sqlDump);
+};
+
+// GET /api/settings/backup/sql - Direct MySQL .sql dump
+router.get('/backup/sql', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await handleSqlDump(res);
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: `Failed to generate SQL dump: ${err.message}` });
+  }
+});
+
+// GET /api/settings/backup/sqlite - Alias to SQL dump for compatibility
+router.get('/backup/sqlite', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await handleSqlDump(res);
   } catch (err: any) {
     res.status(500).json({ success: false, error: `Failed to download database: ${err.message}` });
   }
 });
 
 // POST /api/settings/restore
-router.post('/restore', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/restore', requireActiveAdmin, async (req: Request, res: Response) => {
   const { backupPayload } = req.body;
 
   if (!backupPayload || !backupPayload.data || !backupPayload.checksum) {
@@ -205,56 +252,34 @@ router.post('/restore', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   try {
-    dbHelper.transaction(() => {
+    await dbHelper.transaction(async () => {
       const data = backupPayload.data;
-      const tablesInOrder = [
-        'audit_logs',
-        'journal_entry_lines',
-        'journal_entries',
-        'stock_movements',
-        'voucher_allocations',
-        'vouchers',
-        'purchase_return_items',
-        'purchase_returns',
-        'sales_return_items',
-        'sales_returns',
-        'purchase_invoice_items',
-        'purchase_invoices',
-        'sales_invoice_items',
-        'sales_invoices',
-        'item_year_stocks',
-        'items',
-        'item_groups',
-        'units',
-        'account_year_balances',
-        'accounts',
-        'account_groups',
-        'fiscal_year_carry_forwards',
-        'fiscal_years',
-        'business_settings'
-      ];
+      await dbHelper.run('SET FOREIGN_KEY_CHECKS = 0');
 
-      for (const t of tablesInOrder) {
-        dbHelper.run(`DELETE FROM ${t}`);
+      // Delete child tables first, then parent tables
+      const reverseTables = [...backupTables].reverse();
+      for (const t of reverseTables) {
+        await dbHelper.run(`DELETE FROM ${t}`);
       }
 
-      const insertOrder = [...tablesInOrder].reverse();
-      for (const t of insertOrder) {
+      // Insert tables in dependency order
+      for (const t of backupTables) {
         const rows = data[t];
         if (Array.isArray(rows) && rows.length > 0) {
           const sample = rows[0];
           const cols = Object.keys(sample);
           const placeholders = cols.map(() => '?').join(', ');
-          const sql = `INSERT INTO ${t} (${cols.join(', ')}) VALUES (${placeholders})`;
+          const sql = `INSERT INTO ${t} (${cols.map(c => `\`${c}\``).join(', ')}) VALUES (${placeholders})`;
 
           for (const row of rows) {
             const vals = cols.map(c => row[c]);
-            dbHelper.run(sql, vals);
+            await dbHelper.run(sql, vals);
           }
         }
       }
 
-      dbHelper.logAudit(req.user!.id, 'RESTORE', 'SYSTEM', 1, JSON.stringify({ restoredAt: new Date().toISOString() }));
+      await dbHelper.run('SET FOREIGN_KEY_CHECKS = 1');
+      await dbHelper.logAudit(req.user!.id, 'RESTORE', 'SYSTEM', 1, JSON.stringify({ restoredAt: new Date().toISOString() }));
     });
 
     res.json({ success: true, message: 'Database successfully restored from validated backup archive.' });

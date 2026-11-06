@@ -1,6 +1,6 @@
-import { describe, it, before } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
-import { dbHelper } from '../db/connection';
+import { dbHelper, closeDatabase } from '../db/connection';
 import { runMigrations } from '../db/schema';
 import { seedInitialData } from '../db/seed';
 import { AccountingService, roundMoney } from '../services/accounting';
@@ -10,8 +10,13 @@ import { CarryForwardService } from '../services/carryForward';
 
 describe('RSM Core Accounting & Inventory Engine Tests', () => {
   before(async () => {
-    runMigrations();
+    await runMigrations();
     await seedInitialData();
+    await dbHelper.run('UPDATE business_settings SET allow_negative_stock = 0 WHERE id = 1');
+  });
+
+  after(async () => {
+    await closeDatabase();
   });
 
   describe('1. Bikram Sambat Date Conversion & Month Validation', () => {
@@ -34,8 +39,8 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
       assert.strictEqual(convertedBack, '2083-03-32'); // Exact round-trip preservation
     });
 
-    it('validates transaction dates against fiscal year boundaries', () => {
-      const fy = dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2082/83 BS']);
+    it('validates transaction dates against fiscal year boundaries', async () => {
+      const fy = await dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2082/83 BS']);
       assert.ok(fy);
       assert.strictEqual(isDateInFiscalYear('2025-08-01', fy.start_date_ad, fy.end_date_ad), true);
       assert.strictEqual(isDateInFiscalYear('2024-01-01', fy.start_date_ad, fy.end_date_ad), false);
@@ -43,12 +48,12 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
   });
 
   describe('2. Double-Entry Accounting Balances', () => {
-    it('enforces Debits === Credits for every posted journal entry', () => {
-      const fy = dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
-      const cashAcc = AccountingService.getSystemAccountId('ACC-CASH');
-      const salesAcc = AccountingService.getSystemAccountId('ACC-SALES');
+    it('enforces Debits === Credits for every posted journal entry', async () => {
+      const fy = await dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
+      const cashAcc = await AccountingService.getSystemAccountId('ACC-CASH');
+      const salesAcc = await AccountingService.getSystemAccountId('ACC-SALES');
 
-      const entryId = AccountingService.postJournalEntry({
+      const entryId = await AccountingService.postJournalEntry({
         fiscalYearId: fy.id,
         entryNumber: 'TEST-JRN-001',
         dateAd: '2025-08-15',
@@ -64,18 +69,18 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
 
       assert.ok(entryId > 0);
 
-      const entry = dbHelper.get('SELECT total_debit, total_credit FROM journal_entries WHERE id = ?', [entryId]);
+      const entry = await dbHelper.get('SELECT total_debit, total_credit FROM journal_entries WHERE id = ?', [entryId]);
       assert.strictEqual(entry.total_debit, 5000);
       assert.strictEqual(entry.total_credit, 5000);
     });
 
-    it('rejects unbalanced entries exceeding fractional rounding', () => {
-      const fy = dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
-      const cashAcc = AccountingService.getSystemAccountId('ACC-CASH');
-      const salesAcc = AccountingService.getSystemAccountId('ACC-SALES');
+    it('rejects unbalanced entries exceeding fractional rounding', async () => {
+      const fy = await dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
+      const cashAcc = await AccountingService.getSystemAccountId('ACC-CASH');
+      const salesAcc = await AccountingService.getSystemAccountId('ACC-SALES');
 
-      assert.throws(() => {
-        AccountingService.postJournalEntry({
+      await assert.rejects(async () => {
+        await AccountingService.postJournalEntry({
           fiscalYearId: fy.id,
           entryNumber: 'TEST-UNBALANCED',
           dateAd: '2025-08-15',
@@ -92,14 +97,14 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
   });
 
   describe('3. Perpetual Weighted Average Cost (WAC) & Negative Stock Prevention', () => {
-    it('calculates weighted average cost on inward purchases', () => {
-      const fy = dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
-      const unit = dbHelper.get('SELECT id FROM units LIMIT 1');
-      const grp = dbHelper.get('SELECT id FROM item_groups LIMIT 1');
+    it('calculates weighted average cost on inward purchases', async () => {
+      const fy = await dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
+      const unit = await dbHelper.get('SELECT id FROM units LIMIT 1');
+      const grp = await dbHelper.get('SELECT id FROM item_groups LIMIT 1');
 
       const itemCode = `TEST-BOOK-${Date.now()}`;
       // Create test item
-      const itemRes = dbHelper.run(
+      const itemRes = await dbHelper.run(
         `INSERT INTO items (code, name, item_type, item_group_id, unit_id, purchase_price, selling_price, mrp, created_at, updated_at)
          VALUES (?, 'Physics Grade 11', 'book', ?, ?, 200, 300, 320, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         [itemCode, grp.id, unit.id]
@@ -107,7 +112,7 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
       const itemId = Number(itemRes.lastInsertRowid);
 
       // Inward 1: 10 units @ NPR 100 = NPR 1000 (avg = 100)
-      InventoryService.recordMovement({
+      await InventoryService.recordMovement({
         fiscalYearId: fy.id,
         itemId,
         dateAd: '2025-08-01',
@@ -119,14 +124,14 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
         unitCost: 100
       });
 
-      let stock = InventoryService.getItemStock(itemId, fy.id);
+      let stock = await InventoryService.getItemStock(itemId, fy.id);
       assert.strictEqual(stock.currentQty, 10);
       assert.strictEqual(stock.avgCost, 100);
       assert.strictEqual(stock.currentValue, 1000);
 
       // Inward 2: 10 units @ NPR 200 = NPR 2000
       // Pool = 1000 + 2000 = 3000 for 20 units -> WAC = NPR 150
-      InventoryService.recordMovement({
+      await InventoryService.recordMovement({
         fiscalYearId: fy.id,
         itemId,
         dateAd: '2025-08-05',
@@ -138,13 +143,13 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
         unitCost: 200
       });
 
-      stock = InventoryService.getItemStock(itemId, fy.id);
+      stock = await InventoryService.getItemStock(itemId, fy.id);
       assert.strictEqual(stock.currentQty, 20);
       assert.strictEqual(stock.avgCost, 150);
       assert.strictEqual(stock.currentValue, 3000);
 
       // Outward 1: Sell 5 units -> remaining = 15 units, avg cost remains 150
-      InventoryService.recordMovement({
+      await InventoryService.recordMovement({
         fiscalYearId: fy.id,
         itemId,
         dateAd: '2025-08-10',
@@ -156,19 +161,19 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
         unitCost: 150
       });
 
-      stock = InventoryService.getItemStock(itemId, fy.id);
+      stock = await InventoryService.getItemStock(itemId, fy.id);
       assert.strictEqual(stock.currentQty, 15);
       assert.strictEqual(stock.avgCost, 150);
       assert.strictEqual(stock.currentValue, 2250);
     });
 
-    it('blocks negative stock by default with actionable error message', () => {
-      const fy = dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
-      const item = dbHelper.get('SELECT id, name, code FROM items WHERE code LIKE ? ORDER BY id DESC LIMIT 1', ['TEST-BOOK-%']);
+    it('blocks negative stock by default with actionable error message', async () => {
+      const fy = await dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
+      const item = await dbHelper.get('SELECT id, name, code FROM items WHERE code LIKE ? ORDER BY id DESC LIMIT 1', ['TEST-BOOK-%']);
 
       // Attempt to sell 50 units when only 15 exist
-      assert.throws(() => {
-        InventoryService.recordMovement({
+      await assert.rejects(async () => {
+        await InventoryService.recordMovement({
           fiscalYearId: fy.id,
           itemId: item.id,
           dateAd: '2025-08-12',
@@ -184,29 +189,28 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
   });
 
   describe('4. Fiscal Year Carry-Forward & Reopen Audit', () => {
-    it('generates a preview and carries forward closing balances & stock to next year', () => {
-      dbHelper.run('DELETE FROM fiscal_year_carry_forwards');
-      const fy1 = dbHelper.get('SELECT id FROM fiscal_years WHERE name = ?', ['2082/83 BS']);
-      const fy2 = dbHelper.get('SELECT id FROM fiscal_years WHERE name = ?', ['2083/84 BS']);
+    it('generates a preview and carries forward closing balances & stock to next year', async () => {
+      await dbHelper.run('DELETE FROM fiscal_year_carry_forwards');
+      const fy1 = await dbHelper.get('SELECT id FROM fiscal_years WHERE name = ?', ['2082/83 BS']);
+      const fy2 = await dbHelper.get('SELECT id FROM fiscal_years WHERE name = ?', ['2083/84 BS']);
 
-      const preview = CarryForwardService.preview(fy1.id, fy2.id);
+      const preview = await CarryForwardService.preview(fy1.id, fy2.id);
       assert.ok(preview);
       assert.strictEqual(preview.fromYear.name, '2082/83 BS');
       assert.strictEqual(preview.toYear.name, '2083/84 BS');
 
       // Execute carry forward
-      const result = CarryForwardService.execute(fy1.id, fy2.id, 1, false);
+      const result = await CarryForwardService.execute(fy1.id, fy2.id, 1, false);
       assert.ok(result);
 
       // Duplicate carry-forward without reconcile must fail
-      assert.throws(() => {
-        CarryForwardService.execute(fy1.id, fy2.id, 1, false);
+      await assert.rejects(async () => {
+        await CarryForwardService.execute(fy1.id, fy2.id, 1, false);
       }, /already been performed/);
 
       // Reconcile with forceReconcile = true should succeed
-      const recResult = CarryForwardService.execute(fy1.id, fy2.id, 1, true);
+      const recResult = await CarryForwardService.execute(fy1.id, fy2.id, 1, true);
       assert.ok(recResult);
     });
   });
 });
-

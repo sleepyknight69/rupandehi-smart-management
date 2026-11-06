@@ -17,13 +17,14 @@ export class EmailService {
   /**
    * Check duplicate send within last 60 seconds
    */
-  static isDuplicateSend(recipient: string, docType?: string, docId?: number): boolean {
+  static async isDuplicateSend(recipient: string, docType?: string, docId?: number): Promise<boolean> {
     if (!docType || !docId) return false;
-    const recent = dbHelper.get(
+    const sixtySecsAgo = new Date(Date.now() - 60000).toISOString();
+    const recent = await dbHelper.get(
       `SELECT id FROM email_logs 
        WHERE recipient = ? AND document_type = ? AND document_id = ? 
-         AND sent_at >= datetime('now', '-60 seconds')`,
-      [recipient, docType, docId]
+         AND sent_at >= ?`,
+      [recipient, docType, docId, sixtySecsAgo]
     );
     return Boolean(recent);
   }
@@ -36,7 +37,7 @@ export class EmailService {
     status: 'SENT' | 'FAILED' | 'QUEUED_PREVIEW';
     message: string;
   }> {
-    if (this.isDuplicateSend(input.recipient, input.documentType, input.documentId)) {
+    if (await this.isDuplicateSend(input.recipient, input.documentType, input.documentId)) {
       throw new Error('Duplicate email send prevented: A message was already sent for this document within the last 60 seconds.');
     }
 
@@ -50,7 +51,7 @@ export class EmailService {
 
     // If SMTP credentials are not provided
     if (!host || !user || !pass) {
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO email_logs 
          (user_id, recipient, subject, document_type, document_id, status, error_message, sent_at)
          VALUES (?, ?, ?, ?, ?, 'QUEUED_PREVIEW', 'SMTP provider not configured. Stored in preview queue.', ?)`,
@@ -91,7 +92,7 @@ export class EmailService {
 
       await transporter.sendMail(mailOptions);
 
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO email_logs 
          (user_id, recipient, subject, document_type, document_id, status, sent_at)
          VALUES (?, ?, ?, ?, ?, 'SENT', ?)`,
@@ -101,11 +102,11 @@ export class EmailService {
       return {
         success: true,
         status: 'SENT',
-        message: `Email successfully delivered to ${input.recipient}`
+        message: `Email successfully dispatched to ${input.recipient}.`
       };
     } catch (err: any) {
       const errMsg = err?.message || 'Failed to dispatch email';
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO email_logs 
          (user_id, recipient, subject, document_type, document_id, status, error_message, sent_at)
          VALUES (?, ?, ?, ?, ?, 'FAILED', ?, ?)`,

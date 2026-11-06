@@ -7,7 +7,7 @@ import { adToBs, bsToAd, isValidBsDate, isDateInFiscalYear } from '../services/n
 const router = Router();
 
 // GET /api/vouchers/outstanding-invoices
-router.get('/outstanding-invoices', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/outstanding-invoices', requireActiveAdmin, async (req: Request, res: Response) => {
   const partyAccountId = parseInt(req.query.partyAccountId as string, 10);
   const voucherType = req.query.voucherType as string; // 'RECEIPT' or 'PAYMENT'
   const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10) || 1;
@@ -19,7 +19,7 @@ router.get('/outstanding-invoices', requireActiveAdmin, (req: Request, res: Resp
 
   if (voucherType === 'RECEIPT') {
     // Receipts allocate against Sales Invoices (Customer receivables)
-    const sales = dbHelper.all(
+    const sales = await dbHelper.all(
       `SELECT id, invoice_number as doc_number, date_ad, date_bs, total_amount, paid_amount, outstanding_balance 
        FROM sales_invoices 
        WHERE customer_account_id = ? AND fiscal_year_id = ? AND status = 'POSTED' AND outstanding_balance > 0
@@ -29,7 +29,7 @@ router.get('/outstanding-invoices', requireActiveAdmin, (req: Request, res: Resp
     res.json({ success: true, outstandingInvoices: sales, documentType: 'SALES_INVOICE' });
   } else {
     // Payments allocate against Purchase Invoices (Supplier payables)
-    const purchases = dbHelper.all(
+    const purchases = await dbHelper.all(
       `SELECT id, purchase_number as doc_number, supplier_bill_no, date_ad, date_bs, total_amount, paid_amount, outstanding_balance 
        FROM purchase_invoices 
        WHERE supplier_account_id = ? AND fiscal_year_id = ? AND status = 'POSTED' AND outstanding_balance > 0
@@ -41,7 +41,7 @@ router.get('/outstanding-invoices', requireActiveAdmin, (req: Request, res: Resp
 });
 
 // GET /api/vouchers
-router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10) || 1;
   const voucherType = req.query.voucherType as string; // 'PAYMENT' or 'RECEIPT'
   const partyId = req.query.partyId ? parseInt(req.query.partyId as string, 10) : null;
@@ -70,7 +70,7 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   if (search) {
-    sql += ' AND (LOWER(v.voucher_number) LIKE ? OR LOWER(COALESCE(party.name, "")) LIKE ? OR LOWER(COALESCE(v.reference_number, "")) LIKE ? OR LOWER(COALESCE(v.short_narration, "")) LIKE ? OR LOWER(COALESCE(v.long_narration, "")) LIKE ? OR CAST(v.amount AS TEXT) LIKE ?)';
+    sql += ' AND (LOWER(v.voucher_number) LIKE ? OR LOWER(COALESCE(party.name, "")) LIKE ? OR LOWER(COALESCE(v.reference_number, "")) LIKE ? OR LOWER(COALESCE(v.short_narration, "")) LIKE ? OR LOWER(COALESCE(v.long_narration, "")) LIKE ? OR CAST(v.amount AS CHAR) LIKE ?)';
     const t = `%${search}%`;
     params.push(t, t, t, t, t, t);
   }
@@ -87,7 +87,8 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
 
   sql += ' ORDER BY v.date_ad DESC, v.id DESC';
 
-  const vouchers = dbHelper.all(sql, params).map(v => ({
+  const rows = await dbHelper.all(sql, params);
+  const vouchers = rows.map((v: any) => ({
     ...v,
     unallocatedAmount: roundMoney(Math.max(0, v.amount - v.allocated_total))
   }));
@@ -96,9 +97,9 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // GET /api/vouchers/:id
-router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const voucher = dbHelper.get(
+  const voucher = await dbHelper.get(
     `SELECT v.*, party.name as party_name, party.phone as party_phone,
        cash.name as cash_bank_name, fy.name as fiscal_year_name
      FROM vouchers v
@@ -114,7 +115,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     return;
   }
 
-  const allocations = dbHelper.all(
+  const allocations = await dbHelper.all(
     `SELECT va.*, 
        CASE 
          WHEN va.document_type = 'SALES_INVOICE' THEN (SELECT invoice_number FROM sales_invoices WHERE id = va.document_id)
@@ -126,7 +127,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   );
 
   // Journal breakdown
-  const journalLines = dbHelper.all(
+  const journalLines = await dbHelper.all(
     `SELECT jel.*, a.name as account_name, a.code as account_code 
      FROM journal_entry_lines jel 
      JOIN journal_entries je ON jel.journal_entry_id = je.id 
@@ -145,7 +146,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // POST /api/vouchers
-router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const {
     fiscalYearId,
     voucherType, // 'PAYMENT' or 'RECEIPT'
@@ -179,15 +180,15 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 
   // Idempotency check
   if (idempotencyKey) {
-    const existingKey = dbHelper.get('SELECT id FROM vouchers WHERE idempotency_key = ?', [idempotencyKey]);
+    const existingKey = await dbHelper.get('SELECT id FROM vouchers WHERE idempotency_key = ?', [idempotencyKey]);
     if (existingKey) {
-      const existingV = dbHelper.get('SELECT * FROM vouchers WHERE id = ?', [existingKey.id]);
+      const existingV = await dbHelper.get('SELECT * FROM vouchers WHERE id = ?', [existingKey.id]);
       res.json({ success: true, voucher: existingV, isDuplicate: true });
       return;
     }
   }
 
-  const fy = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [fiscalYearId]);
+  const fy = await dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [fiscalYearId]);
   if (!fy) {
     res.status(400).json({ success: false, error: 'Fiscal year not found.' });
     return;
@@ -218,10 +219,10 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   const prefix = voucherType === 'PAYMENT' ? 'PAY' : 'RCP';
-  const voucherNumber = AccountingService.generateDocumentNumber(prefix, fiscalYearId, 'vouchers', 'voucher_number');
+  const voucherNumber = await AccountingService.generateDocumentNumber(prefix, fiscalYearId, 'vouchers', 'voucher_number');
 
   try {
-    const voucherId = dbHelper.transaction(() => {
+    const voucherId = await dbHelper.transaction(async () => {
       let cleanPaymentMethod = paymentMethod || 'CASH';
       if (cleanPaymentMethod === 'ESEWA_KHALTI') cleanPaymentMethod = 'MOBILE_BANKING';
       if (!['CASH', 'BANK_TRANSFER', 'CHEQUE', 'MOBILE_BANKING', 'OTHER'].includes(cleanPaymentMethod)) {
@@ -229,7 +230,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
       }
 
       // 1. Insert Voucher
-      const resRun = dbHelper.run(
+      const resRun = await dbHelper.run(
         `INSERT INTO vouchers 
          (fiscal_year_id, voucher_type, voucher_number, date_ad, date_bs, party_account_id, cash_bank_account_id, amount, payment_method, reference_number, short_narration, long_narration, status, idempotency_key, created_by, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
@@ -262,31 +263,31 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 
           if (voucherType === 'RECEIPT') {
             // Apply to sales invoice
-            const inv = dbHelper.get('SELECT outstanding_balance, paid_amount FROM sales_invoices WHERE id = ?', [alloc.documentId]);
+            const inv = await dbHelper.get('SELECT outstanding_balance, paid_amount FROM sales_invoices WHERE id = ?', [alloc.documentId]);
             if (inv) {
               if (allocAmt > inv.outstanding_balance) {
                 throw new Error(`Allocation NPR ${allocAmt} exceeds invoice outstanding balance NPR ${inv.outstanding_balance}`);
               }
-              dbHelper.run(
+              await dbHelper.run(
                 'UPDATE sales_invoices SET paid_amount = paid_amount + ?, outstanding_balance = outstanding_balance - ? WHERE id = ?',
                 [allocAmt, allocAmt, alloc.documentId]
               );
             }
           } else {
             // Apply to purchase invoice
-            const inv = dbHelper.get('SELECT outstanding_balance, paid_amount FROM purchase_invoices WHERE id = ?', [alloc.documentId]);
+            const inv = await dbHelper.get('SELECT outstanding_balance, paid_amount FROM purchase_invoices WHERE id = ?', [alloc.documentId]);
             if (inv) {
               if (allocAmt > inv.outstanding_balance) {
                 throw new Error(`Allocation NPR ${allocAmt} exceeds purchase invoice outstanding balance NPR ${inv.outstanding_balance}`);
               }
-              dbHelper.run(
+              await dbHelper.run(
                 'UPDATE purchase_invoices SET paid_amount = paid_amount + ?, outstanding_balance = outstanding_balance - ? WHERE id = ?',
                 [allocAmt, allocAmt, alloc.documentId]
               );
             }
           }
 
-          dbHelper.run(
+          await dbHelper.run(
             `INSERT INTO voucher_allocations (voucher_id, document_type, document_id, allocated_amount)
              VALUES (?, ?, ?, ?)`,
             [vId, alloc.documentType || (voucherType === 'RECEIPT' ? 'SALES_INVOICE' : 'PURCHASE_INVOICE'), alloc.documentId, allocAmt]
@@ -333,7 +334,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
         });
       }
 
-      AccountingService.postJournalEntry({
+      await AccountingService.postJournalEntry({
         fiscalYearId,
         entryNumber: `JRN-${voucherNumber}`,
         dateAd: finalDateAd,
@@ -346,7 +347,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 
       // If Cheque, create reminder in calendar
       if (paymentMethod === 'CHEQUE') {
-        const party = dbHelper.get('SELECT name FROM accounts WHERE id = ?', [partyAccountId]);
+        const party = await dbHelper.get('SELECT name FROM accounts WHERE id = ?', [partyAccountId]);
         let chqDateAd = finalDateAd;
         let chqDateBs = finalDateBs;
         if (chequeDateBs && isValidBsDate(chequeDateBs)) {
@@ -360,7 +361,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
         const effectiveChequeNo = chequeNumber || referenceNumber || null;
         const effectiveBankName = chequeBankName || null;
 
-        dbHelper.run(
+        await dbHelper.run(
           `INSERT INTO calendar_events
            (fiscal_year_id, event_type, title, description, date_ad, date_bs, amount, cheque_number, bank_name, party_account_id, status, related_document_type, related_document_id, created_at, updated_at)
            VALUES (?, 'CHEQUE_REMINDER', ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
@@ -381,7 +382,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
       }
 
       // Audit Log
-      dbHelper.logAudit(req.user!.id, 'POST', voucherType, vId, JSON.stringify({ voucherNumber, totalVoucherAmount, sumAllocated }));
+      await dbHelper.logAudit(req.user!.id, 'POST', voucherType, vId, JSON.stringify({ voucherNumber, totalVoucherAmount, sumAllocated }));
 
       return vId;
     });
@@ -393,9 +394,9 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // PUT /api/vouchers/:id - Modify existing voucher
-router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const existingVoucher = dbHelper.get('SELECT * FROM vouchers WHERE id = ?', [id]);
+  const existingVoucher = await dbHelper.get('SELECT * FROM vouchers WHERE id = ?', [id]);
   if (!existingVoucher) {
     res.status(404).json({ success: false, error: 'Voucher not found.' });
     return;
@@ -422,8 +423,8 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   else if (dateAd) finalDateBs = adToBs(dateAd);
 
   try {
-    dbHelper.transaction(() => {
-      dbHelper.run(
+    await dbHelper.transaction(async () => {
+      await dbHelper.run(
         `UPDATE vouchers
          SET date_ad = ?, date_bs = ?, cash_bank_account_id = ?, payment_method = ?,
              reference_number = ?, short_narration = ?, long_narration = ?, updated_at = CURRENT_TIMESTAMP
@@ -441,18 +442,18 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
       );
 
       // Update journal narration & date
-      const je = dbHelper.get('SELECT id FROM journal_entries WHERE reference_type = ? AND reference_id = ? AND is_cancelled = 0', [existingVoucher.voucher_type, id]);
+      const je = await dbHelper.get('SELECT id FROM journal_entries WHERE reference_type = ? AND reference_id = ? AND is_cancelled = 0', [existingVoucher.voucher_type, id]);
       if (je) {
-        dbHelper.run(
+        await dbHelper.run(
           `UPDATE journal_entries SET date_ad = ?, date_bs = ?, narration = ? WHERE id = ?`,
           [finalDateAd, finalDateBs, shortNarration || `${existingVoucher.voucher_type} voucher ${existingVoucher.voucher_number}`, je.id]
         );
       }
 
-      dbHelper.logAudit(req.user!.id, 'UPDATE', existingVoucher.voucher_type, id, JSON.stringify({ voucherNumber: existingVoucher.voucher_number }));
+      await dbHelper.logAudit(req.user!.id, 'UPDATE', existingVoucher.voucher_type, id, JSON.stringify({ voucherNumber: existingVoucher.voucher_number }));
     });
 
-    const updated = dbHelper.get('SELECT * FROM vouchers WHERE id = ?', [id]);
+    const updated = await dbHelper.get('SELECT * FROM vouchers WHERE id = ?', [id]);
     res.json({ success: true, voucher: updated, message: `Voucher #${existingVoucher.voucher_number} updated successfully.` });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err.message });
@@ -460,7 +461,7 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // POST /api/vouchers/:id/cancel
-router.post('/:id/cancel', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/:id/cancel', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const { reason } = req.body;
 
@@ -469,7 +470,7 @@ router.post('/:id/cancel', requireActiveAdmin, (req: Request, res: Response) => 
     return;
   }
 
-  const voucher = dbHelper.get('SELECT * FROM vouchers WHERE id = ?', [id]);
+  const voucher = await dbHelper.get('SELECT * FROM vouchers WHERE id = ?', [id]);
   if (!voucher) {
     res.status(404).json({ success: false, error: 'Voucher not found.' });
     return;
@@ -480,17 +481,17 @@ router.post('/:id/cancel', requireActiveAdmin, (req: Request, res: Response) => 
     return;
   }
 
-  dbHelper.transaction(() => {
+  await dbHelper.transaction(async () => {
     // 1. Restore invoice outstanding amounts if allocations existed
-    const allocs = dbHelper.all('SELECT * FROM voucher_allocations WHERE voucher_id = ?', [id]);
+    const allocs = await dbHelper.all('SELECT * FROM voucher_allocations WHERE voucher_id = ?', [id]);
     for (const alloc of allocs) {
       if (alloc.document_type === 'SALES_INVOICE') {
-        dbHelper.run(
+        await dbHelper.run(
           'UPDATE sales_invoices SET paid_amount = paid_amount - ?, outstanding_balance = outstanding_balance + ? WHERE id = ?',
           [alloc.allocated_amount, alloc.allocated_amount, alloc.document_id]
         );
       } else {
-        dbHelper.run(
+        await dbHelper.run(
           'UPDATE purchase_invoices SET paid_amount = paid_amount - ?, outstanding_balance = outstanding_balance + ? WHERE id = ?',
           [alloc.allocated_amount, alloc.allocated_amount, alloc.document_id]
         );
@@ -498,22 +499,19 @@ router.post('/:id/cancel', requireActiveAdmin, (req: Request, res: Response) => 
     }
 
     // 2. Mark voucher cancelled
-    dbHelper.run(
+    await dbHelper.run(
       "UPDATE vouchers SET status = 'CANCELLED', cancellation_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
       [reason.trim(), id]
     );
 
     // 3. Cancel journal entry
-    AccountingService.cancelJournalEntry(voucher.voucher_type, id, reason.trim());
+    await AccountingService.cancelJournalEntry(voucher.voucher_type, id, reason.trim());
 
     // 4. Audit
-    dbHelper.logAudit(req.user!.id, 'CANCEL', voucher.voucher_type, id, JSON.stringify({ reason }));
+    await dbHelper.logAudit(req.user!.id, 'CANCEL', voucher.voucher_type, id, JSON.stringify({ reason }));
   });
 
   res.json({ success: true, message: `${voucher.voucher_type} voucher #${voucher.voucher_number} has been cancelled and reversed.` });
 });
 
 export default router;
-
-
-

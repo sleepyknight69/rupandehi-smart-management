@@ -26,8 +26,8 @@ export class AccountingService {
   /**
    * Helper to fetch system account ID by code
    */
-  static getSystemAccountId(code: string): number {
-    const acc = dbHelper.get('SELECT id FROM accounts WHERE code = ?', [code]);
+  static async getSystemAccountId(code: string): Promise<number> {
+    const acc = await dbHelper.get('SELECT id FROM accounts WHERE code = ?', [code]);
     if (!acc) {
       throw new Error(`Required system account with code '${code}' not found.`);
     }
@@ -37,7 +37,7 @@ export class AccountingService {
   /**
    * Create and post balanced double-entry journal entry atomically
    */
-  static postJournalEntry(input: PostJournalInput): number {
+  static async postJournalEntry(input: PostJournalInput): Promise<number> {
     let totalDebit = 0;
     let totalCredit = 0;
 
@@ -55,7 +55,7 @@ export class AccountingService {
     if (Math.abs(diff) > 0) {
       // If tiny rounding discrepancy (<= 0.05), adjust via Rounding Off account
       if (Math.abs(diff) <= 0.05) {
-        const roundingAccId = this.getSystemAccountId('ACC-RND');
+        const roundingAccId = await this.getSystemAccountId('ACC-RND');
         if (diff > 0) {
           // Credits need addition
           input.lines.push({
@@ -81,7 +81,7 @@ export class AccountingService {
     }
 
     // Insert journal entry header
-    const res = dbHelper.run(
+    const res = await dbHelper.run(
       `INSERT INTO journal_entries 
        (fiscal_year_id, entry_number, date_ad, date_bs, reference_type, reference_id, narration, total_debit, total_credit, is_cancelled, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)`,
@@ -103,7 +103,7 @@ export class AccountingService {
     // Insert lines
     for (const line of input.lines) {
       if (line.debit === 0 && line.credit === 0) continue;
-      dbHelper.run(
+      await dbHelper.run(
         `INSERT INTO journal_entry_lines (journal_entry_id, account_id, debit, credit, narration)
          VALUES (?, ?, ?, ?, ?)`,
         [journalEntryId, line.accountId, line.debit, line.credit, line.narration || null]
@@ -116,14 +116,14 @@ export class AccountingService {
   /**
    * Cancel an existing journal entry (by reference type and reference ID)
    */
-  static cancelJournalEntry(referenceType: string, referenceId: number, reason: string): void {
-    const existing = dbHelper.get(
+  static async cancelJournalEntry(referenceType: string, referenceId: number, reason: string): Promise<void> {
+    const existing = await dbHelper.get(
       'SELECT id FROM journal_entries WHERE reference_type = ? AND reference_id = ? AND is_cancelled = 0',
       [referenceType, referenceId]
     );
     if (!existing) return;
 
-    dbHelper.run(
+    await dbHelper.run(
       `UPDATE journal_entries SET is_cancelled = 1, cancellation_reason = ? WHERE id = ?`,
       [reason, existing.id]
     );
@@ -133,16 +133,16 @@ export class AccountingService {
    * Get current account balance for a given fiscal year.
    * Considers opening balance for that fiscal year plus all non-cancelled journal entry lines.
    */
-  static getAccountBalance(accountId: number, fiscalYearId: number): {
+  static async getAccountBalance(accountId: number, fiscalYearId: number): Promise<{
     balance: number;
     balanceType: 'DR' | 'CR';
     openingBalance: number;
     openingBalanceType: 'DR' | 'CR';
     totalDebit: number;
     totalCredit: number;
-  } {
+  }> {
     // 1. Get Opening Balance for fiscal year
-    const obRow = dbHelper.get(
+    const obRow = await dbHelper.get(
       'SELECT opening_balance, opening_balance_type FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?',
       [accountId, fiscalYearId]
     );
@@ -151,7 +151,7 @@ export class AccountingService {
     const openingBalanceType = (obRow ? obRow.opening_balance_type : 'DR') as 'DR' | 'CR';
 
     // 2. Sum journal movements for this fiscal year
-    const movements = dbHelper.get(
+    const movements = await dbHelper.get(
       `SELECT 
          COALESCE(SUM(jel.debit), 0) as total_debit,
          COALESCE(SUM(jel.credit), 0) as total_credit
@@ -183,11 +183,11 @@ export class AccountingService {
   /**
    * Safe document number generator scoped to fiscal year and document type
    */
-  static generateDocumentNumber(prefix: string, fiscalYearId: number, tableName: string, column: string): string {
-    const fy = dbHelper.get('SELECT name FROM fiscal_years WHERE id = ?', [fiscalYearId]);
+  static async generateDocumentNumber(prefix: string, fiscalYearId: number, tableName: string, column: string): Promise<string> {
+    const fy = await dbHelper.get('SELECT name FROM fiscal_years WHERE id = ?', [fiscalYearId]);
     const fySlug = fy ? fy.name.replace(/[^0-9]/g, '').slice(0, 4) : '2082';
 
-    const row = dbHelper.get(
+    const row = await dbHelper.get(
       `SELECT ${column} FROM ${tableName} 
        WHERE fiscal_year_id = ? AND ${column} LIKE ? 
        ORDER BY id DESC LIMIT 1`,
@@ -204,7 +204,7 @@ export class AccountingService {
     }
 
     let cand = `${prefix}-${fySlug}-${String(nextSeq).padStart(4, '0')}`;
-    while (dbHelper.get(`SELECT id FROM ${tableName} WHERE fiscal_year_id = ? AND ${column} = ?`, [fiscalYearId, cand])) {
+    while (await dbHelper.get(`SELECT id FROM ${tableName} WHERE fiscal_year_id = ? AND ${column} = ?`, [fiscalYearId, cand])) {
       nextSeq++;
       cand = `${prefix}-${fySlug}-${String(nextSeq).padStart(4, '0')}`;
     }
@@ -212,4 +212,3 @@ export class AccountingService {
     return cand;
   }
 }
-

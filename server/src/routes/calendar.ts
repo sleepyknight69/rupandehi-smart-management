@@ -6,7 +6,7 @@ import { adToBs, bsToAd, isValidBsDate } from '../services/nepaliDate';
 const router = Router();
 
 // GET /api/calendar/events
-router.get('/events', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/events', requireActiveAdmin, async (req: Request, res: Response) => {
   const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10);
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
@@ -49,12 +49,12 @@ router.get('/events', requireActiveAdmin, (req: Request, res: Response) => {
 
   sql += ' ORDER BY ce.date_ad ASC, ce.id ASC';
 
-  const events = dbHelper.all(sql, params);
+  const events = await dbHelper.all(sql, params);
   res.json({ success: true, events });
 });
 
 // GET /api/calendar/reminders/due
-router.get('/reminders/due', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/reminders/due', requireActiveAdmin, async (req: Request, res: Response) => {
   const now = new Date();
   const todayAd = now.toISOString().slice(0, 10);
   const todayBs = adToBs(now);
@@ -64,7 +64,7 @@ router.get('/reminders/due', requireActiveAdmin, (req: Request, res: Response) =
   const nextWeekAd = nextWeek.toISOString().slice(0, 10);
 
   // Reminders due today (pending)
-  const dueToday = dbHelper.all(
+  const dueToday = await dbHelper.all(
     `SELECT ce.*, p.name as party_name, p.phone as party_phone
      FROM calendar_events ce
      LEFT JOIN accounts p ON ce.party_account_id = p.id
@@ -74,7 +74,7 @@ router.get('/reminders/due', requireActiveAdmin, (req: Request, res: Response) =
   );
 
   // Upcoming in the next 7 days (pending)
-  const upcoming = dbHelper.all(
+  const upcoming = await dbHelper.all(
     `SELECT ce.*, p.name as party_name, p.phone as party_phone
      FROM calendar_events ce
      LEFT JOIN accounts p ON ce.party_account_id = p.id
@@ -84,7 +84,7 @@ router.get('/reminders/due', requireActiveAdmin, (req: Request, res: Response) =
   );
 
   // Overdue pending cheques from past
-  const overdue = dbHelper.all(
+  const overdue = await dbHelper.all(
     `SELECT ce.*, p.name as party_name, p.phone as party_phone
      FROM calendar_events ce
      LEFT JOIN accounts p ON ce.party_account_id = p.id
@@ -105,7 +105,7 @@ router.get('/reminders/due', requireActiveAdmin, (req: Request, res: Response) =
 });
 
 // POST /api/calendar/events
-router.post('/events', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/events', requireActiveAdmin, async (req: Request, res: Response) => {
   const {
     fiscalYearId,
     eventType = 'CUSTOM_EVENT',
@@ -138,7 +138,7 @@ router.post('/events', requireActiveAdmin, (req: Request, res: Response) => {
     finalDateBs = adToBs(now);
   }
 
-  const result = dbHelper.run(
+  const result = await dbHelper.run(
     `INSERT INTO calendar_events
      (fiscal_year_id, event_type, title, description, date_ad, date_bs, amount, cheque_number, bank_name, party_account_id, status, related_document_type, related_document_id, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
@@ -159,15 +159,15 @@ router.post('/events', requireActiveAdmin, (req: Request, res: Response) => {
   );
 
   const eventId = Number(result.lastInsertRowid);
-  const created = dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [eventId]);
+  const created = await dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [eventId]);
 
   res.json({ success: true, event: created, message: 'Event / Reminder created successfully.' });
 });
 
 // PUT /api/calendar/events/:id
-router.put('/events/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/events/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const existing = dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [id]);
+  const existing = await dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [id]);
   if (!existing) {
     res.status(404).json({ success: false, error: 'Calendar event not found.' });
     return;
@@ -192,7 +192,7 @@ router.put('/events/:id', requireActiveAdmin, (req: Request, res: Response) => {
     finalDateBs = adToBs(dateAd);
   }
 
-  dbHelper.run(
+  await dbHelper.run(
     `UPDATE calendar_events
      SET title = ?, description = ?, status = ?, amount = ?, cheque_number = ?, bank_name = ?,
          date_ad = ?, date_bs = ?, updated_at = CURRENT_TIMESTAMP
@@ -210,20 +210,20 @@ router.put('/events/:id', requireActiveAdmin, (req: Request, res: Response) => {
     ]
   );
 
-  const updated = dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [id]);
+  const updated = await dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [id]);
   res.json({ success: true, event: updated, message: 'Event updated successfully.' });
 });
 
 // DELETE /api/calendar/events/:id
-router.delete('/events/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.delete('/events/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const existing = dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [id]);
+  const existing = await dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [id]);
   if (!existing) {
     res.status(404).json({ success: false, error: 'Calendar event not found.' });
     return;
   }
 
-  dbHelper.run('DELETE FROM calendar_events WHERE id = ?', [id]);
+  await dbHelper.run('DELETE FROM calendar_events WHERE id = ?', [id]);
   res.json({ success: true, message: 'Event deleted successfully.' });
 });
 

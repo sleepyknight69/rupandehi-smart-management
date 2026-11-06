@@ -8,10 +8,10 @@ import { EmailService } from '../services/email';
 
 const router = Router();
 
-function getTargetFiscalYearId(queryVal: any): number {
+async function getTargetFiscalYearId(queryVal: any): Promise<number> {
   let fyId = parseInt(queryVal as string, 10);
   if (!fyId || isNaN(fyId)) {
-    const activeFy = dbHelper.get('SELECT id FROM fiscal_years WHERE is_closed = 0 ORDER BY id DESC LIMIT 1');
+    const activeFy = await dbHelper.get('SELECT id FROM fiscal_years WHERE is_closed = 0 ORDER BY id DESC LIMIT 1');
     fyId = activeFy ? activeFy.id : 1;
   }
   return fyId;
@@ -22,8 +22,8 @@ function getTargetFiscalYearId(queryVal: any): number {
 // ==========================================
 
 // GET /api/reports/overview
-router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
-  const fiscalYearId = getTargetFiscalYearId(req.query.fiscalYearId);
+router.get('/overview', requireActiveAdmin, async (req: Request, res: Response) => {
+  const fiscalYearId = await getTargetFiscalYearId(req.query.fiscalYearId);
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
 
@@ -32,39 +32,39 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
   const salesParams: any[] = [fiscalYearId];
   if (startDate) { salesSql += ' AND date_ad >= ?'; salesParams.push(startDate); }
   if (endDate) { salesSql += ' AND date_ad <= ?'; salesParams.push(endDate); }
-  const salesRow = dbHelper.get(salesSql, salesParams);
+  const salesRow = await dbHelper.get(salesSql, salesParams);
 
   // 2. Purchases metrics
   let purSql = "SELECT COALESCE(SUM(total_amount), 0) as total, COUNT(*) as count FROM purchase_invoices WHERE fiscal_year_id = ? AND status = 'POSTED'";
   const purParams: any[] = [fiscalYearId];
   if (startDate) { purSql += ' AND date_ad >= ?'; purParams.push(startDate); }
   if (endDate) { purSql += ' AND date_ad <= ?'; purParams.push(endDate); }
-  const purRow = dbHelper.get(purSql, purParams);
+  const purRow = await dbHelper.get(purSql, purParams);
 
   // 3. Customer Receivables: Sum outstanding balances of all posted sales invoices
-  const recRow = dbHelper.get(
+  const recRow = await dbHelper.get(
     "SELECT COALESCE(SUM(outstanding_balance), 0) as total FROM sales_invoices WHERE fiscal_year_id = ? AND status = 'POSTED'",
     [fiscalYearId]
   );
 
   // 4. Supplier Payables: Sum outstanding balances of all posted purchase invoices
-  const payRow = dbHelper.get(
+  const payRow = await dbHelper.get(
     "SELECT COALESCE(SUM(outstanding_balance), 0) as total FROM purchase_invoices WHERE fiscal_year_id = ? AND status = 'POSTED'",
     [fiscalYearId]
   );
 
   // 5. Total Stock Quantity & Valuation across all active items
-  const items = dbHelper.all('SELECT id FROM items WHERE is_active = 1');
+  const items = await dbHelper.all('SELECT id FROM items WHERE is_active = 1');
   let totalStockQty = 0;
   let totalStockValue = 0;
   for (const itm of items) {
-    const s = InventoryService.getItemStock(itm.id, fiscalYearId);
+    const s = await InventoryService.getItemStock(itm.id, fiscalYearId);
     totalStockQty += s.currentQty;
     totalStockValue += s.currentValue;
   }
 
   // 6. Recent documents
-  const recentSales = dbHelper.all(
+  const recentSales = await dbHelper.all(
     `SELECT s.id, s.invoice_number as doc_number, s.date_bs, s.total_amount, s.status, c.name as party_name, 'SALE' as type
      FROM sales_invoices s
      JOIN accounts c ON s.customer_account_id = c.id
@@ -73,7 +73,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
     [fiscalYearId]
   );
 
-  const recentPurchases = dbHelper.all(
+  const recentPurchases = await dbHelper.all(
     `SELECT p.id, p.purchase_number as doc_number, p.date_bs, p.total_amount, p.status, s.name as party_name, 'PURCHASE' as type
      FROM purchase_invoices p
      JOIN accounts s ON p.supplier_account_id = s.id
@@ -82,7 +82,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
     [fiscalYearId]
   );
 
-  const recentVouchers = dbHelper.all(
+  const recentVouchers = await dbHelper.all(
     `SELECT v.id, v.voucher_number as doc_number, v.date_bs, v.amount as total_amount, v.status, p.name as party_name, v.voucher_type as type
      FROM vouchers v
      JOIN accounts p ON v.party_account_id = p.id
@@ -91,7 +91,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
     [fiscalYearId]
   );
 
-  const recentSalesReturns = dbHelper.all(
+  const recentSalesReturns = await dbHelper.all(
     `SELECT sr.id, sr.return_number as doc_number, sr.date_bs, sr.total_amount, sr.status, c.name as party_name, 'SALES_RETURN' as type
      FROM sales_returns sr
      JOIN accounts c ON sr.customer_account_id = c.id
@@ -100,7 +100,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
     [fiscalYearId]
   );
 
-  const recentPurchaseReturns = dbHelper.all(
+  const recentPurchaseReturns = await dbHelper.all(
     `SELECT pr.id, pr.return_number as doc_number, pr.date_bs, pr.total_amount, pr.status, s.name as party_name, 'PURCHASE_RETURN' as type
      FROM purchase_returns pr
      JOIN accounts s ON pr.supplier_account_id = s.id
@@ -110,14 +110,14 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
   );
 
   // 7. Cash & Bank Liquidity (Total cash in hand and in bank)
-  const cashAccounts = dbHelper.all(
+  const cashAccounts = await dbHelper.all(
     `SELECT a.id, a.name FROM accounts a
      JOIN account_groups ag ON a.group_id = ag.id
      WHERE LOWER(ag.name) LIKE '%cash%' OR LOWER(ag.name) LIKE '%bank%'`
   );
   let cashBankLiquidity = 0;
   for (const ca of cashAccounts) {
-    const bal = AccountingService.getAccountBalance(ca.id, fiscalYearId);
+    const bal = await AccountingService.getAccountBalance(ca.id, fiscalYearId);
     if (bal.balanceType === 'DR') {
       cashBankLiquidity += bal.balance;
     } else {
@@ -126,7 +126,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   // 8. Monthly Trends for Chart (Sales vs Purchases across the year)
-  const monthlySales = dbHelper.all(
+  const monthlySales = await dbHelper.all(
     `SELECT substr(date_bs, 1, 7) as month_bs, substr(date_ad, 1, 7) as month_ad,
        COALESCE(SUM(total_amount), 0) as sales_total
      FROM sales_invoices
@@ -136,7 +136,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
     [fiscalYearId]
   );
 
-  const monthlyPurchases = dbHelper.all(
+  const monthlyPurchases = await dbHelper.all(
     `SELECT substr(date_bs, 1, 7) as month_bs, substr(date_ad, 1, 7) as month_ad,
        COALESCE(SUM(total_amount), 0) as purchase_total
      FROM purchase_invoices
@@ -147,13 +147,13 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
   );
 
   const salesMap = new Map<string, { label: string; total: number }>();
-  monthlySales.forEach(s => {
+  monthlySales.forEach((s: any) => {
     const key = s.month_bs || s.month_ad;
     salesMap.set(key, { label: s.month_bs || s.month_ad, total: s.sales_total });
   });
 
   const purchaseMap = new Map<string, { label: string; total: number }>();
-  monthlyPurchases.forEach(p => {
+  monthlyPurchases.forEach((p: any) => {
     const key = p.month_bs || p.month_ad;
     purchaseMap.set(key, { label: p.month_bs || p.month_ad, total: p.purchase_total });
   });
@@ -175,7 +175,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   // 9. Top 5 Selling Books / Items
-  const topSellingItems = dbHelper.all(
+  const topSellingItems = await dbHelper.all(
     `SELECT i.id, i.name, i.code, u.symbol as unit_symbol,
        COALESCE(SUM(sii.quantity), 0) as total_qty,
        COALESCE(SUM(sii.line_total), 0) as total_amount
@@ -190,7 +190,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
   );
 
   // 10. Payment Mode Breakdown
-  const paymentModeBreakdown = dbHelper.all(
+  const paymentModeBreakdown = await dbHelper.all(
     `SELECT payment_mode, COUNT(*) as count, COALESCE(SUM(total_amount), 0) as total
      FROM sales_invoices
      WHERE fiscal_year_id = ? AND status = 'POSTED'
@@ -199,7 +199,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
   );
 
   // 11. Upcoming / Pending Cheque Reminders
-  const upcomingCheques = dbHelper.all(
+  const upcomingCheques = await dbHelper.all(
     `SELECT ce.*, p.name as party_name, p.phone as party_phone
      FROM calendar_events ce
      LEFT JOIN accounts p ON ce.party_account_id = p.id
@@ -210,9 +210,9 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
   // 12. Low Stock Alerts
   const lowStockItems = [];
   for (const itm of items.slice(0, 50)) {
-    const s = InventoryService.getItemStock(itm.id, fiscalYearId);
+    const s = await InventoryService.getItemStock(itm.id, fiscalYearId);
     if (s.currentQty <= 5) {
-      const itmDetail = dbHelper.get('SELECT name, code FROM items WHERE id = ?', [itm.id]);
+      const itmDetail = await dbHelper.get('SELECT name, code FROM items WHERE id = ?', [itm.id]);
       if (itmDetail) {
         lowStockItems.push({
           id: itm.id,
@@ -268,7 +268,7 @@ router.get('/overview', requireActiveAdmin, (req: Request, res: Response) => {
 // GET /api/reports/ledger
 router.get('/ledger', requireActiveAdmin, async (req: Request, res: Response) => {
   const accountId = parseInt(req.query.accountId as string, 10);
-  const fiscalYearId = getTargetFiscalYearId(req.query.fiscalYearId);
+  const fiscalYearId = await getTargetFiscalYearId(req.query.fiscalYearId);
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
   const docType = req.query.docType as string;
@@ -280,7 +280,7 @@ router.get('/ledger', requireActiveAdmin, async (req: Request, res: Response) =>
     return;
   }
 
-  const account = dbHelper.get(
+  const account = await dbHelper.get(
     `SELECT a.*, ag.name as group_name, ag.nature as group_nature 
      FROM accounts a 
      JOIN account_groups ag ON a.group_id = ag.id 
@@ -294,7 +294,7 @@ router.get('/ledger', requireActiveAdmin, async (req: Request, res: Response) =>
   }
 
   // 1. Fetch opening balance for active year
-  const obRow = dbHelper.get(
+  const obRow = await dbHelper.get(
     'SELECT opening_balance, opening_balance_type FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?',
     [accountId, fiscalYearId]
   );
@@ -331,7 +331,7 @@ router.get('/ledger', requireActiveAdmin, async (req: Request, res: Response) =>
 
   sql += ' ORDER BY je.date_ad ASC, je.id ASC, jel.id ASC';
 
-  const allLines = dbHelper.all(sql, params);
+  const allLines = await dbHelper.all(sql, params);
 
   // Compute prior movements if date filter is set (before startDate)
   let openingBalance = initialOpeningBalance;
@@ -364,18 +364,18 @@ router.get('/ledger', requireActiveAdmin, async (req: Request, res: Response) =>
     periodCredit += row.credit;
 
     // Determine counter account particulars
-    const otherLines = dbHelper.all(
+    const otherLines = await dbHelper.all(
       `SELECT a.name FROM journal_entry_lines ol 
        JOIN accounts a ON ol.account_id = a.id 
        WHERE ol.journal_entry_id = ? AND ol.account_id != ? LIMIT 2`,
       [row.journal_id, accountId]
     );
-    const counterAccountName = otherLines.map(l => l.name).join(', ') || 'Various Accounts';
+    const counterAccountName = otherLines.map((l: any) => l.name).join(', ') || 'Various Accounts';
 
     // If sales/purchase, fetch items summary
     let itemDetails = '';
     if (row.reference_type === 'SALES_INVOICE') {
-      const items = dbHelper.all(
+      const items = await dbHelper.all(
         `SELECT i.name, sii.quantity, u.symbol 
          FROM sales_invoice_items sii 
          JOIN items i ON sii.item_id = i.id 
@@ -383,9 +383,9 @@ router.get('/ledger', requireActiveAdmin, async (req: Request, res: Response) =>
          WHERE sii.sales_invoice_id = ?`,
         [row.reference_id]
       );
-      itemDetails = items.map(i => `${i.name} (${i.quantity} ${i.symbol})`).join('; ');
+      itemDetails = items.map((i: any) => `${i.name} (${i.quantity} ${i.symbol})`).join('; ');
     } else if (row.reference_type === 'PURCHASE_INVOICE') {
-      const items = dbHelper.all(
+      const items = await dbHelper.all(
         `SELECT i.name, pii.quantity, u.symbol 
          FROM purchase_invoice_items pii 
          JOIN items i ON pii.item_id = i.id 
@@ -393,7 +393,7 @@ router.get('/ledger', requireActiveAdmin, async (req: Request, res: Response) =>
          WHERE pii.purchase_invoice_id = ?`,
         [row.reference_id]
       );
-      itemDetails = items.map(i => `${i.name} (${i.quantity} ${i.symbol})`).join('; ');
+      itemDetails = items.map((i: any) => `${i.name} (${i.quantity} ${i.symbol})`).join('; ');
     }
 
     const runningBalVal = Math.abs(roundMoney(runningNet));
@@ -500,7 +500,7 @@ router.get('/ledger', requireActiveAdmin, async (req: Request, res: Response) =>
 
 // GET /api/reports/sales-register
 router.get('/sales-register', requireActiveAdmin, async (req: Request, res: Response) => {
-  const fiscalYearId = getTargetFiscalYearId(req.query.fiscalYearId);
+  const fiscalYearId = await getTargetFiscalYearId(req.query.fiscalYearId);
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
   const customerId = req.query.customerId ? parseInt(req.query.customerId as string, 10) : null;
@@ -522,11 +522,11 @@ router.get('/sales-register', requireActiveAdmin, async (req: Request, res: Resp
 
   sql += ' ORDER BY s.date_ad DESC, s.id DESC';
 
-  const rows = dbHelper.all(sql, params);
+  const rows = await dbHelper.all(sql, params);
 
   // Attach expandable items details
-  const invoicesWithItems = rows.map(inv => {
-    const items = dbHelper.all(
+  const invoicesWithItems = await Promise.all(rows.map(async (inv: any) => {
+    const items = await dbHelper.all(
       `SELECT sii.*, i.name as item_name, i.code as item_code, u.symbol as unit_symbol 
        FROM sales_invoice_items sii 
        JOIN items i ON sii.item_id = i.id 
@@ -535,14 +535,14 @@ router.get('/sales-register', requireActiveAdmin, async (req: Request, res: Resp
       [inv.id]
     );
     return { ...inv, items };
-  });
+  }));
 
   const totalBills = rows.length;
-  const totalItemRows = rows.reduce((acc, r) => acc + (r.items_count || 0), 0);
-  const totalQuantity = roundMoney(rows.reduce((acc, r) => acc + (r.total_qty || 0), 0));
-  const totalAmount = roundMoney(rows.reduce((acc, r) => acc + (r.total_amount || 0), 0));
-  const totalTaxable = roundMoney(rows.reduce((acc, r) => acc + (r.taxable_amount || 0), 0));
-  const totalVat = roundMoney(rows.reduce((acc, r) => acc + (r.vat_amount || 0), 0));
+  const totalItemRows = rows.reduce((acc: number, r: any) => acc + (r.items_count || 0), 0);
+  const totalQuantity = roundMoney(rows.reduce((acc: number, r: any) => acc + (r.total_qty || 0), 0));
+  const totalAmount = roundMoney(rows.reduce((acc: number, r: any) => acc + (r.total_amount || 0), 0));
+  const totalTaxable = roundMoney(rows.reduce((acc: number, r: any) => acc + (r.taxable_amount || 0), 0));
+  const totalVat = roundMoney(rows.reduce((acc: number, r: any) => acc + (r.vat_amount || 0), 0));
 
   if (format === 'csv') {
     const columns = [
@@ -580,7 +580,7 @@ router.get('/sales-register', requireActiveAdmin, async (req: Request, res: Resp
 
 // GET /api/reports/purchase-register
 router.get('/purchase-register', requireActiveAdmin, async (req: Request, res: Response) => {
-  const fiscalYearId = getTargetFiscalYearId(req.query.fiscalYearId);
+  const fiscalYearId = await getTargetFiscalYearId(req.query.fiscalYearId);
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
   const supplierId = req.query.supplierId ? parseInt(req.query.supplierId as string, 10) : null;
@@ -602,10 +602,10 @@ router.get('/purchase-register', requireActiveAdmin, async (req: Request, res: R
 
   sql += ' ORDER BY p.date_ad DESC, p.id DESC';
 
-  const rows = dbHelper.all(sql, params);
+  const rows = await dbHelper.all(sql, params);
 
-  const purchasesWithItems = rows.map(pur => {
-    const items = dbHelper.all(
+  const purchasesWithItems = await Promise.all(rows.map(async (pur: any) => {
+    const items = await dbHelper.all(
       `SELECT pii.*, i.name as item_name, i.code as item_code, u.symbol as unit_symbol 
        FROM purchase_invoice_items pii 
        JOIN items i ON pii.item_id = i.id 
@@ -614,12 +614,12 @@ router.get('/purchase-register', requireActiveAdmin, async (req: Request, res: R
       [pur.id]
     );
     return { ...pur, items };
-  });
+  }));
 
   const totalBills = rows.length;
-  const totalItemRows = rows.reduce((acc, r) => acc + (r.items_count || 0), 0);
-  const totalQuantity = roundMoney(rows.reduce((acc, r) => acc + (r.total_qty || 0), 0));
-  const totalAmount = roundMoney(rows.reduce((acc, r) => acc + (r.total_amount || 0), 0));
+  const totalItemRows = rows.reduce((acc: number, r: any) => acc + (r.items_count || 0), 0);
+  const totalQuantity = roundMoney(rows.reduce((acc: number, r: any) => acc + (r.total_qty || 0), 0));
+  const totalAmount = roundMoney(rows.reduce((acc: number, r: any) => acc + (r.total_amount || 0), 0));
 
   if (format === 'csv') {
     const columns = [
@@ -647,7 +647,7 @@ router.get('/purchase-register', requireActiveAdmin, async (req: Request, res: R
 
 // GET /api/reports/stock-summary
 router.get('/stock-summary', requireActiveAdmin, async (req: Request, res: Response) => {
-  const fiscalYearId = getTargetFiscalYearId(req.query.fiscalYearId);
+  const fiscalYearId = await getTargetFiscalYearId(req.query.fiscalYearId);
   const groupId = req.query.groupId ? parseInt(req.query.groupId as string, 10) : null;
   const itemType = req.query.itemType as string;
   const format = req.query.format as string;
@@ -667,7 +667,7 @@ router.get('/stock-summary', requireActiveAdmin, async (req: Request, res: Respo
 
   sql += ' ORDER BY i.name ASC';
 
-  const rows = dbHelper.all(sql, params);
+  const rows = await dbHelper.all(sql, params);
 
   let grandOpeningQty = 0;
   let grandInwardQty = 0;
@@ -675,15 +675,16 @@ router.get('/stock-summary', requireActiveAdmin, async (req: Request, res: Respo
   let grandClosingQty = 0;
   let grandClosingVal = 0;
 
-  const stockRows = rows.map(r => {
-    const s = InventoryService.getItemStock(r.id, fiscalYearId);
+  const stockRows = [];
+  for (const r of rows) {
+    const s = await InventoryService.getItemStock(r.id, fiscalYearId);
     grandOpeningQty += s.openingQty;
     grandInwardQty += s.inwardQty;
     grandOutwardQty += s.outwardQty;
     grandClosingQty += s.currentQty;
     grandClosingVal += s.currentValue;
 
-    return {
+    stockRows.push({
       itemId: r.id,
       code: r.code,
       name: r.name,
@@ -701,8 +702,8 @@ router.get('/stock-summary', requireActiveAdmin, async (req: Request, res: Respo
       closingQty: s.currentQty,
       avgCost: s.avgCost,
       closingValue: s.currentValue
-    };
-  });
+    });
+  }
 
   if (format === 'csv') {
     const columns = [

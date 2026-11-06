@@ -1,833 +1,799 @@
-import { db } from './connection';
+import { dbHelper, ensureDatabaseExists } from './connection';
 
-export function runMigrations(): void {
-  db.exec(`
-    -- Users table for administrator authentication
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      username TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      email TEXT,
-      email_verified INTEGER NOT NULL DEFAULT 1,
-      must_change_password INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
+export async function runMigrations(): Promise<void> {
+  await ensureDatabaseExists();
 
-    -- Password Reset tokens
-    CREATE TABLE IF NOT EXISTS password_resets (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      token TEXT UNIQUE NOT NULL,
-      expires_at TEXT NOT NULL,
-      used INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
-    );
+  // Create tables in dependency order
+  const tableDefinitions = [
+    // 1. Users
+    `CREATE TABLE IF NOT EXISTS users (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      username VARCHAR(100) UNIQUE NOT NULL,
+      password_hash VARCHAR(255) NOT NULL,
+      email VARCHAR(150),
+      email_verified TINYINT(1) NOT NULL DEFAULT 1,
+      must_change_password TINYINT(1) NOT NULL DEFAULT 0,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Email verification tokens
-    CREATE TABLE IF NOT EXISTS email_verifications (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      token TEXT UNIQUE NOT NULL,
-      expires_at TEXT NOT NULL,
-      used INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
-    );
+    // 2. Password Resets
+    `CREATE TABLE IF NOT EXISTS password_resets (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      token VARCHAR(255) UNIQUE NOT NULL,
+      expires_at VARCHAR(50) NOT NULL,
+      used TINYINT(1) NOT NULL DEFAULT 0,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_pr_user (user_id),
+      CONSTRAINT fk_password_resets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- User sessions
-    CREATE TABLE IF NOT EXISTS sessions (
-      id TEXT PRIMARY KEY,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at TEXT NOT NULL,
-      revoked INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
-    );
+    // 3. Email Verifications
+    `CREATE TABLE IF NOT EXISTS email_verifications (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      token VARCHAR(255) UNIQUE NOT NULL,
+      expires_at VARCHAR(50) NOT NULL,
+      used TINYINT(1) NOT NULL DEFAULT 0,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_ev_user (user_id),
+      CONSTRAINT fk_email_verif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Business settings & profiles
-    CREATE TABLE IF NOT EXISTS business_settings (
-      id INTEGER PRIMARY KEY,
-      business_name TEXT NOT NULL,
-      short_name TEXT NOT NULL,
-      pan_number TEXT,
+    // 4. Sessions
+    `CREATE TABLE IF NOT EXISTS sessions (
+      id VARCHAR(255) PRIMARY KEY,
+      user_id INT NOT NULL,
+      expires_at VARCHAR(50) NOT NULL,
+      revoked TINYINT(1) NOT NULL DEFAULT 0,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_sess_user (user_id),
+      CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 5. Business Settings
+    `CREATE TABLE IF NOT EXISTS business_settings (
+      id INT PRIMARY KEY,
+      business_name VARCHAR(255) NOT NULL,
+      short_name VARCHAR(50) NOT NULL,
+      pan_number VARCHAR(50),
       address TEXT,
-      country TEXT NOT NULL DEFAULT 'Nepal',
-      phone TEXT,
-      email TEXT,
-      currency TEXT NOT NULL DEFAULT 'NPR',
-      timezone TEXT NOT NULL DEFAULT 'Asia/Kathmandu',
-      date_preference TEXT NOT NULL DEFAULT 'BS',
-      logo_path TEXT,
-      is_onboarded INTEGER NOT NULL DEFAULT 1,
-      allow_negative_stock INTEGER NOT NULL DEFAULT 1,
-      updated_at TEXT NOT NULL
-    );
+      country VARCHAR(100) NOT NULL DEFAULT 'Nepal',
+      phone VARCHAR(50),
+      email VARCHAR(150),
+      currency VARCHAR(10) NOT NULL DEFAULT 'NPR',
+      timezone VARCHAR(50) NOT NULL DEFAULT 'Asia/Kathmandu',
+      date_preference VARCHAR(10) NOT NULL DEFAULT 'BS',
+      logo_path VARCHAR(255),
+      is_onboarded TINYINT(1) NOT NULL DEFAULT 1,
+      allow_negative_stock TINYINT(1) NOT NULL DEFAULT 1,
+      sales_invoice_start_number INT DEFAULT 1,
+      sales_invoice_prefix VARCHAR(50) DEFAULT 'INV-',
+      purchase_start_number INT DEFAULT 1,
+      purchase_prefix VARCHAR(50) DEFAULT 'PUR-',
+      print_behavior VARCHAR(20) DEFAULT 'ASK',
+      updated_at VARCHAR(50) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Fiscal Year profiles
-    CREATE TABLE IF NOT EXISTS fiscal_years (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT UNIQUE NOT NULL,
-      start_date_bs TEXT NOT NULL,
-      end_date_bs TEXT NOT NULL,
-      start_date_ad TEXT NOT NULL,
-      end_date_ad TEXT NOT NULL,
-      is_closed INTEGER NOT NULL DEFAULT 0,
-      reopened_at TEXT,
+    // 6. Fiscal Years
+    `CREATE TABLE IF NOT EXISTS fiscal_years (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(50) UNIQUE NOT NULL,
+      start_date_bs VARCHAR(20) NOT NULL,
+      end_date_bs VARCHAR(20) NOT NULL,
+      start_date_ad VARCHAR(20) NOT NULL,
+      end_date_ad VARCHAR(20) NOT NULL,
+      is_closed TINYINT(1) NOT NULL DEFAULT 0,
+      reopened_at VARCHAR(50),
       reopened_reason TEXT,
-      created_at TEXT NOT NULL
-    );
+      created_at VARCHAR(50) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Fiscal Year carry-forward tracking
-    CREATE TABLE IF NOT EXISTS fiscal_year_carry_forwards (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      from_fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id),
-      to_fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id),
-      carried_at TEXT NOT NULL,
-      carried_by INTEGER REFERENCES users(id),
-      status TEXT NOT NULL,
-      is_stale INTEGER NOT NULL DEFAULT 0,
-      summary_json TEXT
-    );
+    // 7. Fiscal Year Carry Forwards
+    `CREATE TABLE IF NOT EXISTS fiscal_year_carry_forwards (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      from_fiscal_year_id INT NOT NULL,
+      to_fiscal_year_id INT NOT NULL,
+      carried_at VARCHAR(50) NOT NULL,
+      carried_by INT,
+      status VARCHAR(50) NOT NULL,
+      is_stale TINYINT(1) NOT NULL DEFAULT 0,
+      summary_json LONGTEXT,
+      INDEX idx_fycf_from (from_fiscal_year_id),
+      INDEX idx_fycf_to (to_fiscal_year_id),
+      CONSTRAINT fk_fycf_from_fy FOREIGN KEY (from_fiscal_year_id) REFERENCES fiscal_years(id),
+      CONSTRAINT fk_fycf_to_fy FOREIGN KEY (to_fiscal_year_id) REFERENCES fiscal_years(id),
+      CONSTRAINT fk_fycf_user_id FOREIGN KEY (carried_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Account groups (hierarchical tree)
-    CREATE TABLE IF NOT EXISTS account_groups (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL UNIQUE,
-      parent_id INTEGER REFERENCES account_groups(id) ON DELETE RESTRICT,
-      nature TEXT NOT NULL CHECK(nature IN ('ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE')),
-      is_system INTEGER NOT NULL DEFAULT 0,
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL
-    );
+    // 8. Account Groups
+    `CREATE TABLE IF NOT EXISTS account_groups (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(150) NOT NULL UNIQUE,
+      parent_id INT,
+      nature VARCHAR(20) NOT NULL,
+      is_system TINYINT(1) NOT NULL DEFAULT 0,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_ag_parent (parent_id),
+      CONSTRAINT fk_acc_groups_parent FOREIGN KEY (parent_id) REFERENCES account_groups(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Accounts master
-    CREATE TABLE IF NOT EXISTS accounts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      code TEXT UNIQUE,
-      name TEXT NOT NULL UNIQUE,
-      alias TEXT,
-      print_name TEXT,
-      group_id INTEGER NOT NULL REFERENCES account_groups(id) ON DELETE RESTRICT,
+    // 9. Accounts
+    `CREATE TABLE IF NOT EXISTS accounts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      code VARCHAR(50) UNIQUE,
+      name VARCHAR(255) NOT NULL UNIQUE,
+      alias VARCHAR(255),
+      print_name VARCHAR(255),
+      group_id INT NOT NULL,
       address TEXT,
-      country TEXT NOT NULL DEFAULT 'Nepal',
-      contact_person TEXT,
-      phone TEXT,
-      whatsapp_number TEXT,
-      email TEXT,
-      pan_number TEXT,
-      bank_name TEXT,
-      bank_account_number TEXT,
+      country VARCHAR(100) NOT NULL DEFAULT 'Nepal',
+      contact_person VARCHAR(150),
+      phone VARCHAR(50),
+      whatsapp_number VARCHAR(50),
+      email VARCHAR(150),
+      pan_number VARCHAR(50),
+      bank_name VARCHAR(150),
+      bank_account_number VARCHAR(100),
       notes TEXT,
-      is_system INTEGER NOT NULL DEFAULT 0,
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
+      is_system TINYINT(1) NOT NULL DEFAULT 0,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      INDEX idx_accounts_group (group_id),
+      INDEX idx_accounts_code (code),
+      INDEX idx_accounts_name (name),
+      CONSTRAINT fk_accounts_group_id FOREIGN KEY (group_id) REFERENCES account_groups(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Account balances per fiscal year (Opening balance and Dr/Cr)
-    CREATE TABLE IF NOT EXISTS account_year_balances (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE CASCADE,
-      opening_balance REAL NOT NULL DEFAULT 0.0,
-      opening_balance_type TEXT NOT NULL DEFAULT 'DR' CHECK(opening_balance_type IN ('DR', 'CR')),
-      UNIQUE(account_id, fiscal_year_id)
-    );
+    // 10. Account Year Balances
+    `CREATE TABLE IF NOT EXISTS account_year_balances (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      account_id INT NOT NULL,
+      fiscal_year_id INT NOT NULL,
+      opening_balance DOUBLE NOT NULL DEFAULT 0.0,
+      opening_balance_type VARCHAR(10) NOT NULL DEFAULT 'DR',
+      UNIQUE KEY uq_acc_fy (account_id, fiscal_year_id),
+      INDEX idx_ayb_fy (fiscal_year_id),
+      CONSTRAINT fk_ayb_acc_id FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+      CONSTRAINT fk_ayb_fy_id FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Measurement units
-    CREATE TABLE IF NOT EXISTS units (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL UNIQUE,
-      symbol TEXT NOT NULL,
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL
-    );
+    // 11. Units
+    `CREATE TABLE IF NOT EXISTS units (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(50) NOT NULL UNIQUE,
+      symbol VARCHAR(20) NOT NULL,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at VARCHAR(50) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Item groups
-    CREATE TABLE IF NOT EXISTS item_groups (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL UNIQUE,
+    // 12. Item Groups
+    `CREATE TABLE IF NOT EXISTS item_groups (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(150) NOT NULL UNIQUE,
       description TEXT,
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL
-    );
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at VARCHAR(50) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Items master (Books and Stationery)
-    CREATE TABLE IF NOT EXISTS items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      code TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL,
-      alias TEXT,
-      print_name TEXT,
-      item_type TEXT NOT NULL DEFAULT 'book' CHECK(item_type IN ('book', 'stationery')),
-      item_group_id INTEGER NOT NULL REFERENCES item_groups(id) ON DELETE RESTRICT,
-      unit_id INTEGER NOT NULL DEFAULT 1 REFERENCES units(id) ON DELETE RESTRICT,
-      isbn TEXT,
-      author TEXT,
-      publisher TEXT,
-      edition TEXT,
-      language TEXT,
-      subject TEXT,
-      grade_class TEXT,
+    // 13. Items
+    `CREATE TABLE IF NOT EXISTS items (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      code VARCHAR(50) UNIQUE NOT NULL,
+      name VARCHAR(255) NOT NULL,
+      alias VARCHAR(255),
+      print_name VARCHAR(255),
+      item_type VARCHAR(20) NOT NULL DEFAULT 'book',
+      item_group_id INT NOT NULL,
+      unit_id INT NOT NULL DEFAULT 1,
+      isbn VARCHAR(50),
+      author VARCHAR(150),
+      publisher VARCHAR(150),
+      edition VARCHAR(50),
+      language VARCHAR(50),
+      subject VARCHAR(100),
+      grade_class VARCHAR(50),
       description TEXT,
-      purchase_price REAL NOT NULL DEFAULT 0.0,
-      selling_price REAL NOT NULL DEFAULT 0.0,
-      mrp REAL NOT NULL DEFAULT 0.0,
-      min_selling_price REAL DEFAULT 0.0,
-      default_sales_discount_pct REAL DEFAULT 0.0,
-      default_purchase_discount_pct REAL DEFAULT 0.0,
-      tax_category TEXT NOT NULL DEFAULT 'EXEMPT' CHECK(tax_category IN ('EXEMPT', 'VAT_13')),
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
+      purchase_price DOUBLE NOT NULL DEFAULT 0.0,
+      selling_price DOUBLE NOT NULL DEFAULT 0.0,
+      mrp DOUBLE NOT NULL DEFAULT 0.0,
+      min_selling_price DOUBLE DEFAULT 0.0,
+      default_sales_discount_pct DOUBLE DEFAULT 0.0,
+      default_purchase_discount_pct DOUBLE DEFAULT 0.0,
+      tax_category VARCHAR(20) NOT NULL DEFAULT 'EXEMPT',
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      INDEX idx_items_group (item_group_id),
+      INDEX idx_items_unit (unit_id),
+      INDEX idx_items_code (code),
+      INDEX idx_items_name (name),
+      CONSTRAINT fk_items_group_id FOREIGN KEY (item_group_id) REFERENCES item_groups(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_items_unit_id FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Item opening stock per fiscal year
-    CREATE TABLE IF NOT EXISTS item_year_stocks (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE CASCADE,
-      opening_qty REAL NOT NULL DEFAULT 0.0,
-      opening_value REAL NOT NULL DEFAULT 0.0,
-      opening_cost_per_unit REAL NOT NULL DEFAULT 0.0,
-      UNIQUE(item_id, fiscal_year_id)
-    );
+    // 14. Item Year Stocks
+    `CREATE TABLE IF NOT EXISTS item_year_stocks (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      item_id INT NOT NULL,
+      fiscal_year_id INT NOT NULL,
+      opening_qty DOUBLE NOT NULL DEFAULT 0.0,
+      opening_value DOUBLE NOT NULL DEFAULT 0.0,
+      opening_cost_per_unit DOUBLE NOT NULL DEFAULT 0.0,
+      UNIQUE KEY uq_item_fy (item_id, fiscal_year_id),
+      INDEX idx_iys_fy (fiscal_year_id),
+      CONSTRAINT fk_iys_item_id FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE,
+      CONSTRAINT fk_iys_fy_id FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Sales Invoices
-    CREATE TABLE IF NOT EXISTS sales_invoices (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      invoice_number TEXT NOT NULL,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      customer_account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      payment_mode TEXT NOT NULL CHECK(payment_mode IN ('CREDIT', 'CASH', 'PARTIAL', 'CHEQUE', 'BANK_TRANSFER', 'OTHER')),
-      settlement_account_id INTEGER REFERENCES accounts(id) ON DELETE RESTRICT,
+    // 15. Sales Invoices
+    `CREATE TABLE IF NOT EXISTS sales_invoices (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT NOT NULL,
+      invoice_number VARCHAR(50) NOT NULL,
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      customer_account_id INT NOT NULL,
+      payment_mode VARCHAR(30) NOT NULL,
+      settlement_account_id INT,
       narration TEXT,
-      subtotal REAL NOT NULL DEFAULT 0.0,
-      line_discount_total REAL NOT NULL DEFAULT 0.0,
-      invoice_discount_pct REAL DEFAULT 0.0,
-      invoice_discount_amount REAL DEFAULT 0.0,
-      taxable_amount REAL NOT NULL DEFAULT 0.0,
-      exempt_amount REAL NOT NULL DEFAULT 0.0,
-      vat_amount REAL NOT NULL DEFAULT 0.0,
-      rounding_adjustment REAL NOT NULL DEFAULT 0.0,
-      total_amount REAL NOT NULL DEFAULT 0.0,
-      paid_amount REAL NOT NULL DEFAULT 0.0,
-      outstanding_balance REAL NOT NULL DEFAULT 0.0,
-      status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT', 'POSTED', 'CANCELLED')),
+      subtotal DOUBLE NOT NULL DEFAULT 0.0,
+      line_discount_total DOUBLE NOT NULL DEFAULT 0.0,
+      invoice_discount_pct DOUBLE DEFAULT 0.0,
+      invoice_discount_amount DOUBLE DEFAULT 0.0,
+      taxable_amount DOUBLE NOT NULL DEFAULT 0.0,
+      exempt_amount DOUBLE NOT NULL DEFAULT 0.0,
+      vat_amount DOUBLE NOT NULL DEFAULT 0.0,
+      rounding_adjustment DOUBLE NOT NULL DEFAULT 0.0,
+      total_amount DOUBLE NOT NULL DEFAULT 0.0,
+      paid_amount DOUBLE NOT NULL DEFAULT 0.0,
+      outstanding_balance DOUBLE NOT NULL DEFAULT 0.0,
+      status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
       cancellation_reason TEXT,
-      idempotency_key TEXT UNIQUE,
-      version INTEGER NOT NULL DEFAULT 1,
-      created_by INTEGER REFERENCES users(id),
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE(fiscal_year_id, invoice_number)
-    );
+      idempotency_key VARCHAR(100) UNIQUE,
+      version INT NOT NULL DEFAULT 1,
+      created_by INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      cheque_number VARCHAR(100),
+      cheque_bank VARCHAR(150),
+      cheque_date_bs VARCHAR(20),
+      cheque_date_ad VARCHAR(20),
+      UNIQUE KEY uq_si_fy_num (fiscal_year_id, invoice_number),
+      INDEX idx_sales_fy_date (fiscal_year_id, date_ad),
+      INDEX idx_sales_customer (customer_account_id),
+      CONSTRAINT fk_sales_inv_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_inv_cust FOREIGN KEY (customer_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_inv_settle FOREIGN KEY (settlement_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_inv_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Sales Invoice Line Items
-    CREATE TABLE IF NOT EXISTS sales_invoice_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      sales_invoice_id INTEGER NOT NULL REFERENCES sales_invoices(id) ON DELETE CASCADE,
-      item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
-      quantity REAL NOT NULL,
-      returned_quantity REAL NOT NULL DEFAULT 0.0,
-      unit_id INTEGER NOT NULL DEFAULT 1 REFERENCES units(id) ON DELETE RESTRICT,
-      list_price REAL NOT NULL,
-      discount_pct REAL DEFAULT 0.0,
-      discount_amount REAL DEFAULT 0.0,
-      effective_unit_price REAL NOT NULL,
-      tax_category TEXT NOT NULL DEFAULT 'EXEMPT',
-      vat_amount REAL DEFAULT 0.0,
-      line_total REAL NOT NULL
-    );
+    // 16. Sales Invoice Items
+    `CREATE TABLE IF NOT EXISTS sales_invoice_items (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      sales_invoice_id INT NOT NULL,
+      item_id INT NOT NULL,
+      quantity DOUBLE NOT NULL,
+      returned_quantity DOUBLE NOT NULL DEFAULT 0.0,
+      unit_id INT NOT NULL DEFAULT 1,
+      list_price DOUBLE NOT NULL,
+      discount_pct DOUBLE DEFAULT 0.0,
+      discount_amount DOUBLE DEFAULT 0.0,
+      effective_unit_price DOUBLE NOT NULL,
+      tax_category VARCHAR(20) NOT NULL DEFAULT 'EXEMPT',
+      vat_amount DOUBLE DEFAULT 0.0,
+      line_total DOUBLE NOT NULL,
+      INDEX idx_sii_inv (sales_invoice_id),
+      INDEX idx_sii_item (item_id),
+      CONSTRAINT fk_sii_sales_inv FOREIGN KEY (sales_invoice_id) REFERENCES sales_invoices(id) ON DELETE CASCADE,
+      CONSTRAINT fk_sii_item_id FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sii_unit_id FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Purchase Invoices
-    CREATE TABLE IF NOT EXISTS purchase_invoices (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      purchase_number TEXT NOT NULL,
-      supplier_bill_no TEXT,
-      supplier_bill_date TEXT,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      supplier_account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      payment_mode TEXT NOT NULL CHECK(payment_mode IN ('CREDIT', 'CASH', 'PARTIAL', 'CHEQUE', 'BANK_TRANSFER', 'OTHER')),
-      settlement_account_id INTEGER REFERENCES accounts(id) ON DELETE RESTRICT,
+    // 17. Purchase Invoices
+    `CREATE TABLE IF NOT EXISTS purchase_invoices (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT NOT NULL,
+      purchase_number VARCHAR(50) NOT NULL,
+      supplier_bill_no VARCHAR(100),
+      supplier_bill_date VARCHAR(20),
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      supplier_account_id INT NOT NULL,
+      payment_mode VARCHAR(30) NOT NULL,
+      settlement_account_id INT,
       narration TEXT,
-      subtotal REAL NOT NULL DEFAULT 0.0,
-      line_discount_total REAL NOT NULL DEFAULT 0.0,
-      invoice_discount_pct REAL DEFAULT 0.0,
-      invoice_discount_amount REAL DEFAULT 0.0,
-      taxable_amount REAL NOT NULL DEFAULT 0.0,
-      exempt_amount REAL NOT NULL DEFAULT 0.0,
-      vat_amount REAL NOT NULL DEFAULT 0.0,
-      rounding_adjustment REAL NOT NULL DEFAULT 0.0,
-      total_amount REAL NOT NULL DEFAULT 0.0,
-      paid_amount REAL NOT NULL DEFAULT 0.0,
-      outstanding_balance REAL NOT NULL DEFAULT 0.0,
-      status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT', 'POSTED', 'CANCELLED')),
+      subtotal DOUBLE NOT NULL DEFAULT 0.0,
+      line_discount_total DOUBLE NOT NULL DEFAULT 0.0,
+      invoice_discount_pct DOUBLE DEFAULT 0.0,
+      invoice_discount_amount DOUBLE DEFAULT 0.0,
+      taxable_amount DOUBLE NOT NULL DEFAULT 0.0,
+      exempt_amount DOUBLE NOT NULL DEFAULT 0.0,
+      vat_amount DOUBLE NOT NULL DEFAULT 0.0,
+      rounding_adjustment DOUBLE NOT NULL DEFAULT 0.0,
+      total_amount DOUBLE NOT NULL DEFAULT 0.0,
+      paid_amount DOUBLE NOT NULL DEFAULT 0.0,
+      outstanding_balance DOUBLE NOT NULL DEFAULT 0.0,
+      status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
       cancellation_reason TEXT,
-      idempotency_key TEXT UNIQUE,
-      version INTEGER NOT NULL DEFAULT 1,
-      created_by INTEGER REFERENCES users(id),
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE(fiscal_year_id, purchase_number)
-    );
+      idempotency_key VARCHAR(100) UNIQUE,
+      version INT NOT NULL DEFAULT 1,
+      created_by INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      cheque_number VARCHAR(100),
+      cheque_bank VARCHAR(150),
+      cheque_date_bs VARCHAR(20),
+      cheque_date_ad VARCHAR(20),
+      UNIQUE KEY uq_pi_fy_num (fiscal_year_id, purchase_number),
+      INDEX idx_purchase_fy_date (fiscal_year_id, date_ad),
+      INDEX idx_purchase_supplier (supplier_account_id),
+      CONSTRAINT fk_purch_inv_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_purch_inv_supp FOREIGN KEY (supplier_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_purch_inv_settle FOREIGN KEY (settlement_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_purch_inv_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Purchase Invoice Line Items
-    CREATE TABLE IF NOT EXISTS purchase_invoice_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      purchase_invoice_id INTEGER NOT NULL REFERENCES purchase_invoices(id) ON DELETE CASCADE,
-      item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
-      quantity REAL NOT NULL,
-      returned_quantity REAL NOT NULL DEFAULT 0.0,
-      unit_id INTEGER NOT NULL DEFAULT 1 REFERENCES units(id) ON DELETE RESTRICT,
-      list_price REAL NOT NULL,
-      discount_pct REAL DEFAULT 0.0,
-      discount_amount REAL DEFAULT 0.0,
-      effective_unit_price REAL NOT NULL,
-      tax_category TEXT NOT NULL DEFAULT 'EXEMPT',
-      vat_amount REAL DEFAULT 0.0,
-      line_total REAL NOT NULL
-    );
+    // 18. Purchase Invoice Items
+    `CREATE TABLE IF NOT EXISTS purchase_invoice_items (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      purchase_invoice_id INT NOT NULL,
+      item_id INT NOT NULL,
+      quantity DOUBLE NOT NULL,
+      returned_quantity DOUBLE NOT NULL DEFAULT 0.0,
+      unit_id INT NOT NULL DEFAULT 1,
+      list_price DOUBLE NOT NULL,
+      discount_pct DOUBLE DEFAULT 0.0,
+      discount_amount DOUBLE DEFAULT 0.0,
+      effective_unit_price DOUBLE NOT NULL,
+      tax_category VARCHAR(20) NOT NULL DEFAULT 'EXEMPT',
+      vat_amount DOUBLE DEFAULT 0.0,
+      line_total DOUBLE NOT NULL,
+      INDEX idx_pii_inv (purchase_invoice_id),
+      INDEX idx_pii_item (item_id),
+      CONSTRAINT fk_pii_purch_inv FOREIGN KEY (purchase_invoice_id) REFERENCES purchase_invoices(id) ON DELETE CASCADE,
+      CONSTRAINT fk_pii_item_id FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_pii_unit_id FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Sales Returns
-    CREATE TABLE IF NOT EXISTS sales_returns (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      return_number TEXT NOT NULL,
-      original_invoice_id INTEGER REFERENCES sales_invoices(id) ON DELETE RESTRICT,
-      is_manual_reference INTEGER NOT NULL DEFAULT 0,
+    // 19. Sales Returns
+    `CREATE TABLE IF NOT EXISTS sales_returns (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT NOT NULL,
+      return_number VARCHAR(50) NOT NULL,
+      original_invoice_id INT,
+      is_manual_reference TINYINT(1) NOT NULL DEFAULT 0,
       manual_reference_reason TEXT,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      customer_account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      settlement_mode TEXT NOT NULL CHECK(settlement_mode IN ('CREDIT_NOTE', 'REFUND')),
-      refund_account_id INTEGER REFERENCES accounts(id) ON DELETE RESTRICT,
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      customer_account_id INT NOT NULL,
+      settlement_mode VARCHAR(20) NOT NULL,
+      refund_account_id INT,
       reason TEXT NOT NULL,
-      total_amount REAL NOT NULL,
-      status TEXT NOT NULL DEFAULT 'POSTED' CHECK(status IN ('DRAFT', 'POSTED', 'CANCELLED')),
+      total_amount DOUBLE NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'POSTED',
       cancellation_reason TEXT,
-      created_by INTEGER REFERENCES users(id),
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE(fiscal_year_id, return_number)
-    );
+      created_by INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      UNIQUE KEY uq_sr_fy_num (fiscal_year_id, return_number),
+      INDEX idx_sr_cust (customer_account_id),
+      INDEX idx_sr_fy_date (fiscal_year_id, date_ad),
+      CONSTRAINT fk_sales_ret_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_ret_orig FOREIGN KEY (original_invoice_id) REFERENCES sales_invoices(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_ret_cust FOREIGN KEY (customer_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_ret_refacc FOREIGN KEY (refund_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_ret_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Sales Return Items
-    CREATE TABLE IF NOT EXISTS sales_return_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      sales_return_id INTEGER NOT NULL REFERENCES sales_returns(id) ON DELETE CASCADE,
-      original_item_id INTEGER REFERENCES sales_invoice_items(id) ON DELETE RESTRICT,
-      item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
-      quantity REAL NOT NULL,
-      unit_id INTEGER NOT NULL DEFAULT 1 REFERENCES units(id) ON DELETE RESTRICT,
-      unit_price REAL NOT NULL,
-      discount_amount REAL DEFAULT 0.0,
-      vat_amount REAL DEFAULT 0.0,
-      line_total REAL NOT NULL
-    );
+    // 20. Sales Return Items
+    `CREATE TABLE IF NOT EXISTS sales_return_items (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      sales_return_id INT NOT NULL,
+      original_item_id INT,
+      item_id INT NOT NULL,
+      quantity DOUBLE NOT NULL,
+      unit_id INT NOT NULL DEFAULT 1,
+      unit_price DOUBLE NOT NULL,
+      discount_amount DOUBLE DEFAULT 0.0,
+      vat_amount DOUBLE DEFAULT 0.0,
+      line_total DOUBLE NOT NULL,
+      INDEX idx_sri_return (sales_return_id),
+      INDEX idx_sri_item (item_id),
+      CONSTRAINT fk_sri_sales_ret FOREIGN KEY (sales_return_id) REFERENCES sales_returns(id) ON DELETE CASCADE,
+      CONSTRAINT fk_sri_orig_sii FOREIGN KEY (original_item_id) REFERENCES sales_invoice_items(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sri_item_id FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sri_unit_id FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Purchase Returns
-    CREATE TABLE IF NOT EXISTS purchase_returns (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      return_number TEXT NOT NULL,
-      original_invoice_id INTEGER REFERENCES purchase_invoices(id) ON DELETE RESTRICT,
-      is_manual_reference INTEGER NOT NULL DEFAULT 0,
+    // 21. Purchase Returns
+    `CREATE TABLE IF NOT EXISTS purchase_returns (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT NOT NULL,
+      return_number VARCHAR(50) NOT NULL,
+      original_invoice_id INT,
+      is_manual_reference TINYINT(1) NOT NULL DEFAULT 0,
       manual_reference_reason TEXT,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      supplier_account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      settlement_mode TEXT NOT NULL CHECK(settlement_mode IN ('DEBIT_NOTE', 'REFUND')),
-      refund_account_id INTEGER REFERENCES accounts(id) ON DELETE RESTRICT,
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      supplier_account_id INT NOT NULL,
+      settlement_mode VARCHAR(20) NOT NULL,
+      refund_account_id INT,
       reason TEXT NOT NULL,
-      total_amount REAL NOT NULL,
-      status TEXT NOT NULL DEFAULT 'POSTED' CHECK(status IN ('DRAFT', 'POSTED', 'CANCELLED')),
+      total_amount DOUBLE NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'POSTED',
       cancellation_reason TEXT,
-      created_by INTEGER REFERENCES users(id),
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE(fiscal_year_id, return_number)
-    );
+      created_by INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      UNIQUE KEY uq_pr_fy_num (fiscal_year_id, return_number),
+      INDEX idx_pr_supp (supplier_account_id),
+      INDEX idx_pr_fy_date (fiscal_year_id, date_ad),
+      CONSTRAINT fk_purch_ret_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_purch_ret_orig FOREIGN KEY (original_invoice_id) REFERENCES purchase_invoices(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_purch_ret_supp FOREIGN KEY (supplier_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_purch_ret_refacc FOREIGN KEY (refund_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_purch_ret_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Purchase Return Items
-    CREATE TABLE IF NOT EXISTS purchase_return_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      purchase_return_id INTEGER NOT NULL REFERENCES purchase_returns(id) ON DELETE CASCADE,
-      original_item_id INTEGER REFERENCES purchase_invoice_items(id) ON DELETE RESTRICT,
-      item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
-      quantity REAL NOT NULL,
-      unit_id INTEGER NOT NULL DEFAULT 1 REFERENCES units(id) ON DELETE RESTRICT,
-      unit_price REAL NOT NULL,
-      discount_amount REAL DEFAULT 0.0,
-      vat_amount REAL DEFAULT 0.0,
-      line_total REAL NOT NULL
-    );
+    // 22. Purchase Return Items
+    `CREATE TABLE IF NOT EXISTS purchase_return_items (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      purchase_return_id INT NOT NULL,
+      original_item_id INT,
+      item_id INT NOT NULL,
+      quantity DOUBLE NOT NULL,
+      unit_id INT NOT NULL DEFAULT 1,
+      unit_price DOUBLE NOT NULL,
+      discount_amount DOUBLE DEFAULT 0.0,
+      vat_amount DOUBLE DEFAULT 0.0,
+      line_total DOUBLE NOT NULL,
+      INDEX idx_pri_return (purchase_return_id),
+      INDEX idx_pri_item (item_id),
+      CONSTRAINT fk_pri_purch_ret FOREIGN KEY (purchase_return_id) REFERENCES purchase_returns(id) ON DELETE CASCADE,
+      CONSTRAINT fk_pri_orig_pii FOREIGN KEY (original_item_id) REFERENCES purchase_invoice_items(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_pri_item_id FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_pri_unit_id FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Payments & Receipts Vouchers
-    CREATE TABLE IF NOT EXISTS vouchers (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      voucher_type TEXT NOT NULL CHECK(voucher_type IN ('PAYMENT', 'RECEIPT')),
-      voucher_number TEXT NOT NULL,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      party_account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      cash_bank_account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      amount REAL NOT NULL,
-      payment_method TEXT NOT NULL CHECK(payment_method IN ('CASH', 'BANK_TRANSFER', 'CHEQUE', 'MOBILE_BANKING', 'OTHER')),
-      reference_number TEXT,
+    // 23. Vouchers
+    `CREATE TABLE IF NOT EXISTS vouchers (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT NOT NULL,
+      voucher_type VARCHAR(20) NOT NULL,
+      voucher_number VARCHAR(50) NOT NULL,
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      party_account_id INT NOT NULL,
+      cash_bank_account_id INT NOT NULL,
+      amount DOUBLE NOT NULL,
+      payment_method VARCHAR(30) NOT NULL,
+      reference_number VARCHAR(100),
       short_narration TEXT,
       long_narration TEXT,
-      status TEXT NOT NULL DEFAULT 'POSTED' CHECK(status IN ('POSTED', 'CANCELLED')),
+      status VARCHAR(20) NOT NULL DEFAULT 'POSTED',
       cancellation_reason TEXT,
-      idempotency_key TEXT UNIQUE,
-      created_by INTEGER REFERENCES users(id),
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE(fiscal_year_id, voucher_type, voucher_number)
-    );
+      idempotency_key VARCHAR(100) UNIQUE,
+      created_by INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      UNIQUE KEY uq_vouch_fy_type_num (fiscal_year_id, voucher_type, voucher_number),
+      INDEX idx_vouchers_fy_type (fiscal_year_id, voucher_type),
+      INDEX idx_vouchers_party (party_account_id),
+      INDEX idx_vouchers_cash_bank (cash_bank_account_id),
+      CONSTRAINT fk_vouchers_fy_id FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_vouchers_party_id FOREIGN KEY (party_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_vouchers_cb_id FOREIGN KEY (cash_bank_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_vouchers_user_id FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Voucher Invoice Allocations
-    CREATE TABLE IF NOT EXISTS voucher_allocations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      voucher_id INTEGER NOT NULL REFERENCES vouchers(id) ON DELETE CASCADE,
-      document_type TEXT NOT NULL CHECK(document_type IN ('SALES_INVOICE', 'PURCHASE_INVOICE')),
-      document_id INTEGER NOT NULL,
-      allocated_amount REAL NOT NULL
-    );
+    // 24. Voucher Allocations
+    `CREATE TABLE IF NOT EXISTS voucher_allocations (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      voucher_id INT NOT NULL,
+      document_type VARCHAR(30) NOT NULL,
+      document_id INT NOT NULL,
+      allocated_amount DOUBLE NOT NULL,
+      INDEX idx_va_vouch (voucher_id),
+      CONSTRAINT fk_va_voucher_id FOREIGN KEY (voucher_id) REFERENCES vouchers(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Inventory Stock Movements (Perpetual Weighted Average Cost)
-    CREATE TABLE IF NOT EXISTS stock_movements (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      movement_type TEXT NOT NULL CHECK(movement_type IN ('OPENING', 'PURCHASE', 'PURCHASE_RETURN', 'SALE', 'SALE_RETURN', 'CORRECTION', 'CANCELLATION')),
-      reference_type TEXT NOT NULL CHECK(reference_type IN ('SALES_INVOICE', 'PURCHASE_INVOICE', 'SALES_RETURN', 'PURCHASE_RETURN', 'OPENING_STOCK')),
-      reference_id INTEGER,
-      quantity_change REAL NOT NULL, -- Positive for inward, negative for outward
-      unit_cost REAL NOT NULL,
-      total_cost REAL NOT NULL,
-      balance_qty_after REAL NOT NULL,
-      avg_cost_after REAL NOT NULL,
-      created_at TEXT NOT NULL
-    );
+    // 25. Stock Movements
+    `CREATE TABLE IF NOT EXISTS stock_movements (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT NOT NULL,
+      item_id INT NOT NULL,
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      movement_type VARCHAR(30) NOT NULL,
+      reference_type VARCHAR(30) NOT NULL,
+      reference_id INT,
+      quantity_change DOUBLE NOT NULL,
+      unit_cost DOUBLE NOT NULL,
+      total_cost DOUBLE NOT NULL,
+      balance_qty_after DOUBLE NOT NULL,
+      avg_cost_after DOUBLE NOT NULL,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_sm_fy_item_date (fiscal_year_id, item_id, date_ad),
+      CONSTRAINT fk_stock_movements_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_stock_movements_item FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Double-entry Journal Entries
-    CREATE TABLE IF NOT EXISTS journal_entries (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      entry_number TEXT NOT NULL,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      reference_type TEXT NOT NULL CHECK(reference_type IN ('SALES_INVOICE', 'PURCHASE_INVOICE', 'SALES_RETURN', 'PURCHASE_RETURN', 'PAYMENT', 'RECEIPT', 'OPENING_BALANCE', 'CORRECTION')),
-      reference_id INTEGER,
+    // 26. Journal Entries
+    `CREATE TABLE IF NOT EXISTS journal_entries (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT NOT NULL,
+      entry_number VARCHAR(50) NOT NULL,
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      reference_type VARCHAR(30) NOT NULL,
+      reference_id INT,
       narration TEXT,
-      total_debit REAL NOT NULL,
-      total_credit REAL NOT NULL,
-      is_cancelled INTEGER NOT NULL DEFAULT 0,
+      total_debit DOUBLE NOT NULL,
+      total_credit DOUBLE NOT NULL,
+      is_cancelled TINYINT(1) NOT NULL DEFAULT 0,
       cancellation_reason TEXT,
-      created_at TEXT NOT NULL
-    );
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_je_fy_date (fiscal_year_id, date_ad),
+      CONSTRAINT fk_journal_entries_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Double-entry Journal Entry Lines
-    CREATE TABLE IF NOT EXISTS journal_entry_lines (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      journal_entry_id INTEGER NOT NULL REFERENCES journal_entries(id) ON DELETE CASCADE,
-      account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      debit REAL NOT NULL DEFAULT 0.0,
-      credit REAL NOT NULL DEFAULT 0.0,
-      narration TEXT
-    );
+    // 27. Journal Entry Lines
+    `CREATE TABLE IF NOT EXISTS journal_entry_lines (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      journal_entry_id INT NOT NULL,
+      account_id INT NOT NULL,
+      debit DOUBLE NOT NULL DEFAULT 0.0,
+      credit DOUBLE NOT NULL DEFAULT 0.0,
+      narration TEXT,
+      INDEX idx_jel_entry (journal_entry_id),
+      INDEX idx_jel_account (account_id),
+      CONSTRAINT fk_jel_journal_entry FOREIGN KEY (journal_entry_id) REFERENCES journal_entries(id) ON DELETE CASCADE,
+      CONSTRAINT fk_jel_account_id FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Audit Logs
-    CREATE TABLE IF NOT EXISTS audit_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER REFERENCES users(id),
-      action TEXT NOT NULL,
-      entity_type TEXT NOT NULL,
-      entity_id TEXT,
+    // 28. Audit Logs
+    `CREATE TABLE IF NOT EXISTS audit_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT,
+      action VARCHAR(50) NOT NULL,
+      entity_type VARCHAR(50) NOT NULL,
+      entity_id VARCHAR(100),
       details TEXT,
-      ip_address TEXT,
-      created_at TEXT NOT NULL
-    );
+      ip_address VARCHAR(50),
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_al_user (user_id),
+      INDEX idx_al_created (created_at),
+      CONSTRAINT fk_audit_logs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Email Dispatch Logs
-    CREATE TABLE IF NOT EXISTS email_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER REFERENCES users(id),
-      recipient TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      document_type TEXT,
-      document_id INTEGER,
-      status TEXT NOT NULL CHECK(status IN ('SENT', 'FAILED', 'QUEUED_PREVIEW')),
+    // 29. Email Logs
+    `CREATE TABLE IF NOT EXISTS email_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT,
+      recipient VARCHAR(255) NOT NULL,
+      subject VARCHAR(255) NOT NULL,
+      document_type VARCHAR(50),
+      document_id INT,
+      status VARCHAR(30) NOT NULL,
       error_message TEXT,
-      sent_at TEXT NOT NULL
-    );
+      sent_at VARCHAR(50) NOT NULL,
+      INDEX idx_el_user (user_id),
+      CONSTRAINT fk_email_logs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Calendar events & cheque clearance reminders
-    CREATE TABLE IF NOT EXISTS calendar_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER REFERENCES fiscal_years(id),
-      event_type TEXT NOT NULL CHECK(event_type IN ('CHEQUE_REMINDER', 'CUSTOM_EVENT', 'PAYMENT_DUE', 'TASK')),
-      title TEXT NOT NULL,
+    // 30. Calendar Events
+    `CREATE TABLE IF NOT EXISTS calendar_events (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT,
+      event_type VARCHAR(30) NOT NULL,
+      title VARCHAR(255) NOT NULL,
       description TEXT,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      amount REAL DEFAULT 0.0,
-      cheque_number TEXT,
-      bank_name TEXT,
-      party_account_id INTEGER REFERENCES accounts(id),
-      status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING', 'CLEARED', 'CANCELLED', 'BOUNCED')),
-      related_document_type TEXT,
-      related_document_id INTEGER,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      amount DOUBLE DEFAULT 0.0,
+      cheque_number VARCHAR(100),
+      bank_name VARCHAR(150),
+      party_account_id INT,
+      status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+      related_document_type VARCHAR(50),
+      related_document_id INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      INDEX idx_ce_date_status (date_ad, status),
+      INDEX idx_ce_fy (fiscal_year_id),
+      INDEX idx_ce_party (party_account_id),
+      CONSTRAINT fk_calendar_events_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE SET NULL,
+      CONSTRAINT fk_calendar_events_party FOREIGN KEY (party_account_id) REFERENCES accounts(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Indexes for high speed querying
-    CREATE INDEX IF NOT EXISTS idx_accounts_group ON accounts(group_id);
-    CREATE INDEX IF NOT EXISTS idx_items_group ON items(item_group_id);
-    CREATE INDEX IF NOT EXISTS idx_items_code ON items(code);
-    CREATE INDEX IF NOT EXISTS idx_sales_fy_date ON sales_invoices(fiscal_year_id, date_ad);
-    CREATE INDEX IF NOT EXISTS idx_sales_customer ON sales_invoices(customer_account_id);
-    CREATE INDEX IF NOT EXISTS idx_purchase_fy_date ON purchase_invoices(fiscal_year_id, date_ad);
-    CREATE INDEX IF NOT EXISTS idx_purchase_supplier ON purchase_invoices(supplier_account_id);
-    CREATE INDEX IF NOT EXISTS idx_vouchers_fy_type ON vouchers(fiscal_year_id, voucher_type);
-    CREATE INDEX IF NOT EXISTS idx_vouchers_party ON vouchers(party_account_id);
-    CREATE INDEX IF NOT EXISTS idx_journal_fy_date ON journal_entries(fiscal_year_id, date_ad);
-    CREATE INDEX IF NOT EXISTS idx_journal_lines_account ON journal_entry_lines(account_id);
-    CREATE INDEX IF NOT EXISTS idx_stock_movements_item ON stock_movements(fiscal_year_id, item_id, date_ad);
-    CREATE INDEX IF NOT EXISTS idx_calendar_events_date ON calendar_events(date_ad, status);
-
-    -- Business Documents Repository
-    CREATE TABLE IF NOT EXISTS business_documents (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
-      category TEXT NOT NULL DEFAULT 'GENERAL',
-      document_number TEXT,
-      file_name TEXT NOT NULL,
-      file_path TEXT NOT NULL,
-      file_size INTEGER NOT NULL,
-      mime_type TEXT NOT NULL,
+    // 31. Business Documents
+    `CREATE TABLE IF NOT EXISTS business_documents (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      title VARCHAR(255) NOT NULL,
+      category VARCHAR(50) NOT NULL DEFAULT 'GENERAL',
+      document_number VARCHAR(100),
+      file_name VARCHAR(255) NOT NULL,
+      file_path VARCHAR(255) NOT NULL,
+      file_size INT NOT NULL,
+      mime_type VARCHAR(100) NOT NULL,
       notes TEXT,
-      created_by INTEGER REFERENCES users(id),
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_business_docs_cat ON business_documents(category);
+      created_by INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      INDEX idx_bd_cat (category),
+      CONSTRAINT fk_business_docs_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Financial Adjustment Notes (Debit Note & Credit Note without items)
-    CREATE TABLE IF NOT EXISTS financial_notes (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      note_type TEXT NOT NULL CHECK(note_type IN ('CREDIT_NOTE', 'DEBIT_NOTE')),
-      series TEXT NOT NULL DEFAULT 'Main',
-      voucher_number TEXT NOT NULL,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      party_account_id INTEGER REFERENCES accounts(id) ON DELETE SET NULL,
-      total_amount REAL NOT NULL,
-      related_document_type TEXT CHECK(related_document_type IN ('SALES_INVOICE', 'PURCHASE_INVOICE', 'NONE')),
-      related_document_id INTEGER,
+    // 32. Financial Notes
+    `CREATE TABLE IF NOT EXISTS financial_notes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      fiscal_year_id INT NOT NULL,
+      note_type VARCHAR(30) NOT NULL,
+      series VARCHAR(50) NOT NULL DEFAULT 'Main',
+      voucher_number VARCHAR(50) NOT NULL,
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      party_account_id INT,
+      total_amount DOUBLE NOT NULL,
+      related_document_type VARCHAR(30),
+      related_document_id INT,
       narration TEXT,
-      status TEXT NOT NULL DEFAULT 'POSTED' CHECK(status IN ('POSTED', 'CANCELLED')),
+      status VARCHAR(20) NOT NULL DEFAULT 'POSTED',
       cancellation_reason TEXT,
-      idempotency_key TEXT UNIQUE,
-      created_by INTEGER REFERENCES users(id),
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE(fiscal_year_id, note_type, voucher_number)
-    );
+      idempotency_key VARCHAR(100) UNIQUE,
+      created_by INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      UNIQUE KEY uq_fn_fy_type_num (fiscal_year_id, note_type, voucher_number),
+      INDEX idx_fn_fy_date (fiscal_year_id, date_ad),
+      INDEX idx_fn_party (party_account_id),
+      CONSTRAINT fk_financial_notes_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_financial_notes_party FOREIGN KEY (party_account_id) REFERENCES accounts(id) ON DELETE SET NULL,
+      CONSTRAINT fk_financial_notes_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    CREATE TABLE IF NOT EXISTS financial_note_lines (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      note_id INTEGER NOT NULL REFERENCES financial_notes(id) ON DELETE CASCADE,
-      line_number INTEGER NOT NULL,
-      dc_type TEXT NOT NULL CHECK(dc_type IN ('DR', 'CR')),
-      account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      debit_amount REAL NOT NULL DEFAULT 0.0,
-      credit_amount REAL NOT NULL DEFAULT 0.0,
-      short_narration TEXT
-    );
+    // 33. Financial Note Lines
+    `CREATE TABLE IF NOT EXISTS financial_note_lines (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      note_id INT NOT NULL,
+      line_number INT NOT NULL,
+      dc_type VARCHAR(5) NOT NULL,
+      account_id INT NOT NULL,
+      debit_amount DOUBLE NOT NULL DEFAULT 0.0,
+      credit_amount DOUBLE NOT NULL DEFAULT 0.0,
+      short_narration TEXT,
+      INDEX idx_fnl_note (note_id),
+      INDEX idx_fnl_acc (account_id),
+      CONSTRAINT fk_fnl_note_id FOREIGN KEY (note_id) REFERENCES financial_notes(id) ON DELETE CASCADE,
+      CONSTRAINT fk_fnl_account_id FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    CREATE TABLE IF NOT EXISTS financial_note_history (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      note_id INTEGER NOT NULL REFERENCES financial_notes(id) ON DELETE CASCADE,
-      action TEXT NOT NULL,
-      changed_by INTEGER REFERENCES users(id),
+    // 34. Financial Note History
+    `CREATE TABLE IF NOT EXISTS financial_note_history (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      note_id INT NOT NULL,
+      action VARCHAR(50) NOT NULL,
+      changed_by INT,
       changes_summary TEXT,
-      created_at TEXT NOT NULL
-    );
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_fnh_note (note_id),
+      CONSTRAINT fk_fnh_note_id FOREIGN KEY (note_id) REFERENCES financial_notes(id) ON DELETE CASCADE,
+      CONSTRAINT fk_fnh_user_id FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    CREATE INDEX IF NOT EXISTS idx_fn_fy_date ON financial_notes(fiscal_year_id, date_ad);
-    CREATE INDEX IF NOT EXISTS idx_fn_party ON financial_notes(party_account_id);
-    CREATE INDEX IF NOT EXISTS idx_fn_lines_note ON financial_note_lines(note_id);
-    CREATE INDEX IF NOT EXISTS idx_fn_lines_account ON financial_note_lines(account_id);
-
-    -- Sales Confirmation Templates
-    CREATE TABLE IF NOT EXISTS sales_confirmation_templates (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      language TEXT NOT NULL DEFAULT 'en' CHECK(language IN ('en', 'np', 'mixed')),
-      is_default INTEGER NOT NULL DEFAULT 0,
-      title TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      greeting TEXT NOT NULL,
-      body_paragraphs TEXT NOT NULL,
-      table_labels TEXT NOT NULL,
+    // 35. Sales Confirmation Templates
+    `CREATE TABLE IF NOT EXISTS sales_confirmation_templates (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(150) NOT NULL,
+      language VARCHAR(20) NOT NULL DEFAULT 'en',
+      is_default TINYINT(1) NOT NULL DEFAULT 0,
+      title VARCHAR(255) NOT NULL,
+      subject VARCHAR(255) NOT NULL,
+      greeting VARCHAR(255) NOT NULL,
+      body_paragraphs LONGTEXT NOT NULL,
+      table_labels LONGTEXT NOT NULL,
       closing_message TEXT NOT NULL,
-      signoff_text TEXT NOT NULL,
-      signatory_label TEXT NOT NULL,
-      seal_label TEXT NOT NULL,
+      signoff_text VARCHAR(255) NOT NULL,
+      signatory_label VARCHAR(255) NOT NULL,
+      seal_label VARCHAR(255) NOT NULL,
       confirmation_footer_text TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
-    -- Sales Confirmations Records
-    CREATE TABLE IF NOT EXISTS sales_confirmations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      confirmation_number TEXT UNIQUE NOT NULL,
-      fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-      account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-      date_ad TEXT NOT NULL,
-      date_bs TEXT NOT NULL,
-      customer_name TEXT NOT NULL,
+    // 36. Sales Confirmations
+    `CREATE TABLE IF NOT EXISTS sales_confirmations (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      confirmation_number VARCHAR(100) UNIQUE NOT NULL,
+      fiscal_year_id INT NOT NULL,
+      account_id INT NOT NULL,
+      date_ad VARCHAR(20) NOT NULL,
+      date_bs VARCHAR(20) NOT NULL,
+      customer_name VARCHAR(255) NOT NULL,
       customer_address TEXT,
-      customer_pan TEXT,
-      customer_phone TEXT,
-      opening_balance REAL NOT NULL DEFAULT 0.0,
-      opening_balance_type TEXT NOT NULL DEFAULT 'DR' CHECK(opening_balance_type IN ('DR', 'CR')),
-      net_sales REAL NOT NULL DEFAULT 0.0,
-      closing_balance REAL NOT NULL DEFAULT 0.0,
-      closing_balance_type TEXT NOT NULL DEFAULT 'DR' CHECK(closing_balance_type IN ('DR', 'CR')),
-      ledger_opening_balance REAL NOT NULL DEFAULT 0.0,
-      ledger_opening_balance_type TEXT NOT NULL DEFAULT 'DR',
-      ledger_net_sales REAL NOT NULL DEFAULT 0.0,
-      ledger_closing_balance REAL NOT NULL DEFAULT 0.0,
-      ledger_closing_balance_type TEXT NOT NULL DEFAULT 'DR',
-      is_manual_override INTEGER NOT NULL DEFAULT 0,
-      template_snapshot TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'SAVED' CHECK(status IN ('DRAFT', 'SAVED', 'SENT', 'CONFIRMED', 'DISPUTED')),
+      customer_pan VARCHAR(50),
+      customer_phone VARCHAR(50),
+      opening_balance DOUBLE NOT NULL DEFAULT 0.0,
+      opening_balance_type VARCHAR(10) NOT NULL DEFAULT 'DR',
+      net_sales DOUBLE NOT NULL DEFAULT 0.0,
+      closing_balance DOUBLE NOT NULL DEFAULT 0.0,
+      closing_balance_type VARCHAR(10) NOT NULL DEFAULT 'DR',
+      ledger_opening_balance DOUBLE NOT NULL DEFAULT 0.0,
+      ledger_opening_balance_type VARCHAR(10) NOT NULL DEFAULT 'DR',
+      ledger_net_sales DOUBLE NOT NULL DEFAULT 0.0,
+      ledger_closing_balance DOUBLE NOT NULL DEFAULT 0.0,
+      ledger_closing_balance_type VARCHAR(10) NOT NULL DEFAULT 'DR',
+      is_manual_override TINYINT(1) NOT NULL DEFAULT 0,
+      template_snapshot LONGTEXT NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'SAVED',
       notes TEXT,
-      created_by INTEGER REFERENCES users(id),
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
+      created_by INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      INDEX idx_sc_account_fy (account_id, fiscal_year_id),
+      INDEX idx_sc_fy_date (fiscal_year_id, date_ad),
+      INDEX idx_sc_created (created_at),
+      CONSTRAINT fk_sales_conf_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_conf_acc FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_sales_conf_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
+  ];
 
-    CREATE INDEX IF NOT EXISTS idx_sc_account_fy ON sales_confirmations(account_id, fiscal_year_id);
-    CREATE INDEX IF NOT EXISTS idx_sc_fy_date ON sales_confirmations(fiscal_year_id, date_ad);
-    CREATE INDEX IF NOT EXISTS idx_sc_created ON sales_confirmations(created_at);
-  `);
+  for (const ddl of tableDefinitions) {
+    await dbHelper.exec(ddl);
+  }
 
-  // Safe additive migrations for existing databases
-  const safeAlter = (table: string, col: string, def: string) => {
+  // Safe additive migrations for existing tables
+  const safeAddColumn = async (table: string, column: string, definition: string) => {
     try {
-      db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def};`);
-    } catch {}
+      const colCheck = await dbHelper.get<{ c: number }>(`
+        SELECT COUNT(*) as c FROM information_schema.COLUMNS 
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?
+      `, [table, column]);
+
+      if (!colCheck || colCheck.c === 0) {
+        await dbHelper.exec(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition};`);
+      }
+    } catch (err: any) {
+      console.warn(`[RSM Migration Notice] safeAddColumn ${table}.${column}: ${err.message}`);
+    }
   };
 
-  safeAlter('business_settings', 'sales_invoice_start_number', 'INTEGER DEFAULT 1');
-  safeAlter('business_settings', 'sales_invoice_prefix', "TEXT DEFAULT 'INV-'");
-  safeAlter('business_settings', 'purchase_start_number', 'INTEGER DEFAULT 1');
-  safeAlter('business_settings', 'purchase_prefix', "TEXT DEFAULT 'PUR-'");
-  safeAlter('business_settings', 'print_behavior', "TEXT DEFAULT 'ASK'");
+  await safeAddColumn('business_settings', 'sales_invoice_start_number', 'INT DEFAULT 1');
+  await safeAddColumn('business_settings', 'sales_invoice_prefix', "VARCHAR(50) DEFAULT 'INV-'");
+  await safeAddColumn('business_settings', 'purchase_start_number', 'INT DEFAULT 1');
+  await safeAddColumn('business_settings', 'purchase_prefix', "VARCHAR(50) DEFAULT 'PUR-'");
+  await safeAddColumn('business_settings', 'print_behavior', "VARCHAR(20) DEFAULT 'ASK'");
 
-  safeAlter('sales_invoices', 'cheque_number', 'TEXT');
-  safeAlter('sales_invoices', 'cheque_bank', 'TEXT');
-  safeAlter('sales_invoices', 'cheque_date_bs', 'TEXT');
-  safeAlter('sales_invoices', 'cheque_date_ad', 'TEXT');
+  await safeAddColumn('sales_invoices', 'cheque_number', 'VARCHAR(100)');
+  await safeAddColumn('sales_invoices', 'cheque_bank', 'VARCHAR(150)');
+  await safeAddColumn('sales_invoices', 'cheque_date_bs', 'VARCHAR(20)');
+  await safeAddColumn('sales_invoices', 'cheque_date_ad', 'VARCHAR(20)');
 
-  safeAlter('purchase_invoices', 'cheque_number', 'TEXT');
-  safeAlter('purchase_invoices', 'cheque_bank', 'TEXT');
-  safeAlter('purchase_invoices', 'cheque_date_bs', 'TEXT');
-  safeAlter('purchase_invoices', 'cheque_date_ad', 'TEXT');
-
-  // Upgrade check constraints for payment_mode if old constraint exists
-  try {
-    const sInvSql = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'sales_invoices'").get() as any;
-    if (sInvSql && sInvSql.sql && sInvSql.sql.includes("CHECK(payment_mode IN ('CREDIT', 'CASH'))")) {
-      db.exec("PRAGMA foreign_keys = OFF;");
-      db.exec(`
-        CREATE TABLE sales_invoices_new (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-          invoice_number TEXT NOT NULL,
-          date_ad TEXT NOT NULL,
-          date_bs TEXT NOT NULL,
-          customer_account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-          payment_mode TEXT NOT NULL CHECK(payment_mode IN ('CREDIT', 'CASH', 'PARTIAL', 'CHEQUE', 'BANK_TRANSFER', 'OTHER')),
-          settlement_account_id INTEGER REFERENCES accounts(id) ON DELETE RESTRICT,
-          narration TEXT,
-          subtotal REAL NOT NULL DEFAULT 0.0,
-          line_discount_total REAL NOT NULL DEFAULT 0.0,
-          invoice_discount_pct REAL DEFAULT 0.0,
-          invoice_discount_amount REAL DEFAULT 0.0,
-          taxable_amount REAL NOT NULL DEFAULT 0.0,
-          exempt_amount REAL NOT NULL DEFAULT 0.0,
-          vat_amount REAL NOT NULL DEFAULT 0.0,
-          rounding_adjustment REAL NOT NULL DEFAULT 0.0,
-          total_amount REAL NOT NULL DEFAULT 0.0,
-          paid_amount REAL NOT NULL DEFAULT 0.0,
-          outstanding_balance REAL NOT NULL DEFAULT 0.0,
-          status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT', 'POSTED', 'CANCELLED')),
-          cancellation_reason TEXT,
-          idempotency_key TEXT UNIQUE,
-          version INTEGER NOT NULL DEFAULT 1,
-          created_by INTEGER REFERENCES users(id),
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL,
-          cheque_number TEXT,
-          cheque_bank TEXT,
-          cheque_date_bs TEXT,
-          cheque_date_ad TEXT,
-          UNIQUE(fiscal_year_id, invoice_number)
-        );
-        INSERT INTO sales_invoices_new (
-          id, fiscal_year_id, invoice_number, date_ad, date_bs, customer_account_id, payment_mode,
-          settlement_account_id, narration, subtotal, line_discount_total, invoice_discount_pct,
-          invoice_discount_amount, taxable_amount, exempt_amount, vat_amount, rounding_adjustment,
-          total_amount, paid_amount, outstanding_balance, status, cancellation_reason, idempotency_key,
-          version, created_by, created_at, updated_at, cheque_number, cheque_bank, cheque_date_bs, cheque_date_ad
-        )
-        SELECT 
-          id, fiscal_year_id, invoice_number, date_ad, date_bs, customer_account_id, payment_mode,
-          settlement_account_id, narration, subtotal, line_discount_total, invoice_discount_pct,
-          invoice_discount_amount, taxable_amount, exempt_amount, vat_amount, rounding_adjustment,
-          total_amount, paid_amount, outstanding_balance, status, cancellation_reason, idempotency_key,
-          version, created_by, created_at, updated_at, cheque_number, cheque_bank, cheque_date_bs, cheque_date_ad
-        FROM sales_invoices;
-        DROP TABLE sales_invoices;
-        ALTER TABLE sales_invoices_new RENAME TO sales_invoices;
-        CREATE INDEX IF NOT EXISTS idx_sales_fy_date ON sales_invoices(fiscal_year_id, date_ad);
-        CREATE INDEX IF NOT EXISTS idx_sales_customer ON sales_invoices(customer_account_id);
-      `);
-      db.exec("PRAGMA foreign_keys = ON;");
-    }
-  } catch (err) {
-    console.error('Migration sales_invoices check constraint notice:', err);
-  }
-
-  try {
-    const pInvSql = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'purchase_invoices'").get() as any;
-    if (pInvSql && pInvSql.sql && pInvSql.sql.includes("CHECK(payment_mode IN ('CREDIT', 'CASH'))")) {
-      db.exec("PRAGMA foreign_keys = OFF;");
-      db.exec(`
-        CREATE TABLE purchase_invoices_new (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-          purchase_number TEXT NOT NULL,
-          supplier_bill_no TEXT,
-          supplier_bill_date TEXT,
-          date_ad TEXT NOT NULL,
-          date_bs TEXT NOT NULL,
-          supplier_account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-          payment_mode TEXT NOT NULL CHECK(payment_mode IN ('CREDIT', 'CASH', 'PARTIAL', 'CHEQUE', 'BANK_TRANSFER', 'OTHER')),
-          settlement_account_id INTEGER REFERENCES accounts(id) ON DELETE RESTRICT,
-          narration TEXT,
-          subtotal REAL NOT NULL DEFAULT 0.0,
-          line_discount_total REAL NOT NULL DEFAULT 0.0,
-          invoice_discount_pct REAL DEFAULT 0.0,
-          invoice_discount_amount REAL DEFAULT 0.0,
-          taxable_amount REAL NOT NULL DEFAULT 0.0,
-          exempt_amount REAL NOT NULL DEFAULT 0.0,
-          vat_amount REAL NOT NULL DEFAULT 0.0,
-          rounding_adjustment REAL NOT NULL DEFAULT 0.0,
-          total_amount REAL NOT NULL DEFAULT 0.0,
-          paid_amount REAL NOT NULL DEFAULT 0.0,
-          outstanding_balance REAL NOT NULL DEFAULT 0.0,
-          status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT', 'POSTED', 'CANCELLED')),
-          cancellation_reason TEXT,
-          idempotency_key TEXT UNIQUE,
-          version INTEGER NOT NULL DEFAULT 1,
-          created_by INTEGER REFERENCES users(id),
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL,
-          cheque_number TEXT,
-          cheque_bank TEXT,
-          cheque_date_bs TEXT,
-          cheque_date_ad TEXT,
-          UNIQUE(fiscal_year_id, purchase_number)
-        );
-        INSERT INTO purchase_invoices_new (
-          id, fiscal_year_id, purchase_number, supplier_bill_no, supplier_bill_date, date_ad, date_bs,
-          supplier_account_id, payment_mode, settlement_account_id, narration, subtotal, line_discount_total,
-          invoice_discount_pct, invoice_discount_amount, taxable_amount, exempt_amount, vat_amount,
-          rounding_adjustment, total_amount, paid_amount, outstanding_balance, status, cancellation_reason,
-          idempotency_key, version, created_by, created_at, updated_at, cheque_number, cheque_bank,
-          cheque_date_bs, cheque_date_ad
-        )
-        SELECT 
-          id, fiscal_year_id, purchase_number, supplier_bill_no, supplier_bill_date, date_ad, date_bs,
-          supplier_account_id, payment_mode, settlement_account_id, narration, subtotal, line_discount_total,
-          invoice_discount_pct, invoice_discount_amount, taxable_amount, exempt_amount, vat_amount,
-          rounding_adjustment, total_amount, paid_amount, outstanding_balance, status, cancellation_reason,
-          idempotency_key, version, created_by, created_at, updated_at, cheque_number, cheque_bank,
-          cheque_date_bs, cheque_date_ad
-        FROM purchase_invoices;
-        DROP TABLE purchase_invoices;
-        ALTER TABLE purchase_invoices_new RENAME TO purchase_invoices;
-        CREATE INDEX IF NOT EXISTS idx_purchase_fy_date ON purchase_invoices(fiscal_year_id, date_ad);
-        CREATE INDEX IF NOT EXISTS idx_purchase_supplier ON purchase_invoices(supplier_account_id);
-      `);
-      db.exec("PRAGMA foreign_keys = ON;");
-    }
-  } catch (err) {
-    console.error('Migration purchase_invoices check constraint notice:', err);
-  }
-
-  // Upgrade check constraints for journal_entries to allow CREDIT_NOTE and DEBIT_NOTE
-  try {
-    const jrnSql = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'journal_entries'").get() as any;
-    if (jrnSql && jrnSql.sql && !jrnSql.sql.includes("'CREDIT_NOTE'")) {
-      db.exec("PRAGMA foreign_keys = OFF;");
-      db.exec(`
-        CREATE TABLE journal_entries_new (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id) ON DELETE RESTRICT,
-          entry_number TEXT NOT NULL,
-          date_ad TEXT NOT NULL,
-          date_bs TEXT NOT NULL,
-          reference_type TEXT NOT NULL CHECK(reference_type IN ('SALES_INVOICE', 'PURCHASE_INVOICE', 'SALES_RETURN', 'PURCHASE_RETURN', 'PAYMENT', 'RECEIPT', 'OPENING_BALANCE', 'CORRECTION', 'CREDIT_NOTE', 'DEBIT_NOTE')),
-          reference_id INTEGER,
-          narration TEXT,
-          total_debit REAL NOT NULL,
-          total_credit REAL NOT NULL,
-          is_cancelled INTEGER NOT NULL DEFAULT 0,
-          cancellation_reason TEXT,
-          created_at TEXT NOT NULL
-        );
-        INSERT INTO journal_entries_new SELECT * FROM journal_entries;
-        DROP TABLE journal_entries;
-        ALTER TABLE journal_entries_new RENAME TO journal_entries;
-        CREATE INDEX IF NOT EXISTS idx_journal_fy_date ON journal_entries(fiscal_year_id, date_ad);
-      `);
-      db.exec("PRAGMA foreign_keys = ON;");
-    }
-  } catch (err) {
-    console.error('Migration journal_entries check constraint notice:', err);
-  }
+  await safeAddColumn('purchase_invoices', 'cheque_number', 'VARCHAR(100)');
+  await safeAddColumn('purchase_invoices', 'cheque_bank', 'VARCHAR(150)');
+  await safeAddColumn('purchase_invoices', 'cheque_date_bs', 'VARCHAR(20)');
+  await safeAddColumn('purchase_invoices', 'cheque_date_ad', 'VARCHAR(20)');
 
   // Seed default Sales Confirmation templates if not present
   try {
-    const tmplCount = db.prepare("SELECT COUNT(*) as count FROM sales_confirmation_templates").get() as any;
+    const tmplCount = await dbHelper.get<{ count: number }>('SELECT COUNT(*) as count FROM sales_confirmation_templates');
     if (!tmplCount || tmplCount.count === 0) {
       const now = new Date().toISOString();
-      const insertTmpl = db.prepare(`
+      const insertSql = `
         INSERT INTO sales_confirmation_templates (
           name, language, is_default, title, subject, greeting, body_paragraphs,
           table_labels, closing_message, signoff_text, signatory_label, seal_label,
           confirmation_footer_text, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
+      `;
 
       // 1. English Standard
-      insertTmpl.run(
+      await dbHelper.run(insertSql, [
         'Standard Audit & Balance Confirmation (English)',
         'en',
         1,
@@ -851,10 +817,10 @@ export function runMigrations(): void {
         'CUSTOMER\'S CONFIRMATION & VERIFICATION\nWe hereby confirm that the above stated transactions and closing balance for the F/Y {fiscal_year} agree with our records.\n(Discrepancy, if any: ____________________________________________________________________)\n\nCustomer Signature & Seal: __________________________     Date: _________________________',
         now,
         now
-      );
+      ]);
 
       // 2. Nepali Standard
-      insertTmpl.run(
+      await dbHelper.run(insertSql, [
         'कारोबार तथा बाँकी हिसाब प्रमाणीकरण पत्र (Nepali)',
         'np',
         0,
@@ -878,9 +844,9 @@ export function runMigrations(): void {
         'ग्राहकको प्रमाणीकरण (Customer\'s Confirmation)\nमाथि उल्लिखित आर्थिक वर्ष {fiscal_year} को कारोबार तथा बाँकी हिसाब हाम्रो अभिलेख अनुसार दुरुस्त रहेको प्रमाणित गर्दछौं ।\n(फरक देखिएको व्यहोरा, भएमा: ______________________________________________________________)\n\nग्राहकको हस्ताक्षर तथा छाप: __________________________     मिति: _________________________',
         now,
         now
-      );
+      ]);
     }
-  } catch (err) {
-    console.error('Migration sales_confirmation_templates notice:', err);
+  } catch (err: any) {
+    console.error('Migration sales_confirmation_templates notice:', err.message);
   }
 }

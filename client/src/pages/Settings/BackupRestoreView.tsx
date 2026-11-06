@@ -27,9 +27,9 @@ export const BackupRestoreView: React.FC = () => {
   const handleDownloadSqlite = async () => {
     setDownloadingDb(true);
     try {
-      await api.download('/settings/backup/sqlite', `rsm_database_${new Date().toISOString().slice(0, 10)}.db`);
+      await api.download('/settings/backup/sql', `rsm_mysql_dump_${new Date().toISOString().slice(0, 10)}.sql`);
     } catch {
-      alert('Failed to download raw database file.');
+      alert('Failed to download SQL dump file.');
     } finally {
       setDownloadingDb(false);
     }
@@ -122,7 +122,7 @@ export const BackupRestoreView: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-md transition-colors disabled:opacity-50"
             >
               <Download className="w-4 h-4 text-slate-500" />
-              <span>{downloadingDb ? 'Exporting Database...' : 'Download Raw SQLite (.db)'}</span>
+              <span>{downloadingDb ? 'Exporting SQL...' : 'Download SQL Dump (.sql)'}</span>
             </button>
           </div>
         </div>

@@ -39,10 +39,16 @@ if (!fs.existsSync(uploadsDir)) {
 app.use('/uploads', express.static(uploadsDir));
 
 // Initialize database schema and seeds
-runMigrations();
-seedInitialData().catch(err => {
-  console.error('Failed to run bootstrap seed:', err);
-});
+export async function initializeDatabase(): Promise<void> {
+  try {
+    await runMigrations();
+    await seedInitialData();
+  } catch (err) {
+    console.error('Failed to run database migrations and seed:', err);
+  }
+}
+
+initializeDatabase();
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -65,23 +71,25 @@ app.get('/api/health', (req: Request, res: Response) => {
     status: 'ok',
     app: 'Rupandehi Smart Management (RSM)',
     company: 'New Rupandehi Books and Stationers',
+    database: 'MySQL / MariaDB',
     timestamp: new Date().toISOString()
   });
 });
 
 // Database health and master counts diagnostic endpoint
-app.get('/api/health/db', (req: Request, res: Response) => {
+app.get('/api/health/db', async (req: Request, res: Response) => {
   try {
-    const userCount = dbHelper.get('SELECT COUNT(*) as c FROM users')?.c ?? 0;
-    const itemCount = dbHelper.get('SELECT COUNT(*) as c FROM items')?.c ?? 0;
-    const accountCount = dbHelper.get('SELECT COUNT(*) as c FROM accounts')?.c ?? 0;
-    const itemGroupCount = dbHelper.get('SELECT COUNT(*) as c FROM item_groups')?.c ?? 0;
-    const accountGroupCount = dbHelper.get('SELECT COUNT(*) as c FROM account_groups')?.c ?? 0;
-    const unitCount = dbHelper.get('SELECT COUNT(*) as c FROM units')?.c ?? 0;
-    const fiscalYears = dbHelper.all('SELECT id, name FROM fiscal_years');
+    const userCount = (await dbHelper.get('SELECT COUNT(*) as c FROM users'))?.c ?? 0;
+    const itemCount = (await dbHelper.get('SELECT COUNT(*) as c FROM items'))?.c ?? 0;
+    const accountCount = (await dbHelper.get('SELECT COUNT(*) as c FROM accounts'))?.c ?? 0;
+    const itemGroupCount = (await dbHelper.get('SELECT COUNT(*) as c FROM item_groups'))?.c ?? 0;
+    const accountGroupCount = (await dbHelper.get('SELECT COUNT(*) as c FROM account_groups'))?.c ?? 0;
+    const unitCount = (await dbHelper.get('SELECT COUNT(*) as c FROM units'))?.c ?? 0;
+    const fiscalYears = await dbHelper.all('SELECT id, name FROM fiscal_years');
 
     res.json({
       status: 'ok',
+      engine: 'MySQL',
       counts: {
         items: itemCount,
         accounts: accountCount,
@@ -127,7 +135,7 @@ export function startServer(port = PORT) {
     console.log(` Rupandehi Smart Management (RSM) Server`);
     console.log(` Business: New Rupandehi Books and Stationers`);
     console.log(` Port: ${port}`);
-    console.log(` Database: SQLite (WAL mode, Foreign Keys Active)`);
+    console.log(` Database: MySQL / MariaDB (Connection Pooled, UTF8MB4 Unicode)`);
     console.log(` Timezone: Asia/Kathmandu`);
     console.log(`=======================================================`);
   });

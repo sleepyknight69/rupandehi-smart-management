@@ -45,45 +45,45 @@ export function validateIsbn(isbnStr: string): { valid: boolean; reason?: string
 // ==========================================
 
 // GET /api/items/units
-router.get('/units', requireActiveAdmin, (req: Request, res: Response) => {
-  const units = dbHelper.all('SELECT * FROM units ORDER BY name ASC');
+router.get('/units', requireActiveAdmin, async (req: Request, res: Response) => {
+  const units = await dbHelper.all('SELECT * FROM units ORDER BY name ASC');
   res.json({ success: true, units });
 });
 
 // POST /api/items/units
-router.post('/units', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/units', requireActiveAdmin, async (req: Request, res: Response) => {
   const { name, symbol } = req.body;
   if (!name || !symbol) {
     res.status(400).json({ success: false, error: 'Unit name and symbol are required.' });
     return;
   }
-  const existing = dbHelper.get('SELECT id FROM units WHERE LOWER(name) = LOWER(?)', [name.trim()]);
+  const existing = await dbHelper.get('SELECT id FROM units WHERE LOWER(name) = LOWER(?)', [name.trim()]);
   if (existing) {
     res.status(400).json({ success: false, error: `Unit '${name}' already exists.` });
     return;
   }
-  const result = dbHelper.run(
+  const result = await dbHelper.run(
     'INSERT INTO units (name, symbol, is_active, created_at) VALUES (?, ?, 1, CURRENT_TIMESTAMP)',
     [name.trim(), symbol.trim()]
   );
-  const created = dbHelper.get('SELECT * FROM units WHERE id = ?', [result.lastInsertRowid]);
+  const created = await dbHelper.get('SELECT * FROM units WHERE id = ?', [result.lastInsertRowid]);
   res.json({ success: true, unit: created, message: 'Unit created.' });
 });
 
 // PUT /api/items/units/:id
-router.put('/units/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/units/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const { name, symbol, is_active } = req.body;
-  const unit = dbHelper.get('SELECT * FROM units WHERE id = ?', [id]);
+  const unit = await dbHelper.get('SELECT * FROM units WHERE id = ?', [id]);
   if (!unit) {
     res.status(404).json({ success: false, error: 'Unit not found.' });
     return;
   }
-  dbHelper.run(
+  await dbHelper.run(
     'UPDATE units SET name = ?, symbol = ?, is_active = ? WHERE id = ?',
     [name ? name.trim() : unit.name, symbol ? symbol.trim() : unit.symbol, is_active !== undefined ? (is_active ? 1 : 0) : unit.is_active, id]
   );
-  const updated = dbHelper.get('SELECT * FROM units WHERE id = ?', [id]);
+  const updated = await dbHelper.get('SELECT * FROM units WHERE id = ?', [id]);
   res.json({ success: true, unit: updated, message: 'Unit updated.' });
 });
 
@@ -92,8 +92,8 @@ router.put('/units/:id', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 
 // GET /api/items/groups
-router.get('/groups', requireActiveAdmin, (req: Request, res: Response) => {
-  const groups = dbHelper.all(`
+router.get('/groups', requireActiveAdmin, async (req: Request, res: Response) => {
+  const groups = await dbHelper.all(`
     SELECT ig.*, 
       (SELECT COUNT(*) FROM items WHERE item_group_id = ig.id) as items_count 
     FROM item_groups ig 
@@ -103,39 +103,39 @@ router.get('/groups', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // POST /api/items/groups
-router.post('/groups', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/groups', requireActiveAdmin, async (req: Request, res: Response) => {
   const { name, description } = req.body;
   if (!name) {
     res.status(400).json({ success: false, error: 'Group name is required.' });
     return;
   }
-  const existing = dbHelper.get('SELECT id FROM item_groups WHERE LOWER(name) = LOWER(?)', [name.trim()]);
+  const existing = await dbHelper.get('SELECT id FROM item_groups WHERE LOWER(name) = LOWER(?)', [name.trim()]);
   if (existing) {
     res.status(400).json({ success: false, error: `Item group '${name}' already exists.` });
     return;
   }
-  const result = dbHelper.run(
+  const result = await dbHelper.run(
     'INSERT INTO item_groups (name, description, is_active, created_at) VALUES (?, ?, 1, CURRENT_TIMESTAMP)',
     [name.trim(), description || null]
   );
-  const created = dbHelper.get('SELECT * FROM item_groups WHERE id = ?', [result.lastInsertRowid]);
+  const created = await dbHelper.get('SELECT * FROM item_groups WHERE id = ?', [result.lastInsertRowid]);
   res.json({ success: true, group: created, message: 'Item group created.' });
 });
 
 // PUT /api/items/groups/:id
-router.put('/groups/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/groups/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const { name, description, is_active } = req.body;
-  const group = dbHelper.get('SELECT * FROM item_groups WHERE id = ?', [id]);
+  const group = await dbHelper.get('SELECT * FROM item_groups WHERE id = ?', [id]);
   if (!group) {
     res.status(404).json({ success: false, error: 'Item group not found.' });
     return;
   }
-  dbHelper.run(
+  await dbHelper.run(
     'UPDATE item_groups SET name = ?, description = ?, is_active = ? WHERE id = ?',
     [name ? name.trim() : group.name, description !== undefined ? description : group.description, is_active !== undefined ? (is_active ? 1 : 0) : group.is_active, id]
   );
-  const updated = dbHelper.get('SELECT * FROM item_groups WHERE id = ?', [id]);
+  const updated = await dbHelper.get('SELECT * FROM item_groups WHERE id = ?', [id]);
   res.json({ success: true, group: updated, message: 'Item group updated.' });
 });
 
@@ -144,7 +144,7 @@ router.put('/groups/:id', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 
 // GET /api/items
-router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10) || 1;
   const search = (req.query.search as string || '').trim().toLowerCase();
   const itemType = req.query.itemType as string;
@@ -192,28 +192,28 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
 
   sql += ' ORDER BY i.name ASC';
 
-  const rows = dbHelper.all(sql, params);
+  const rows = await dbHelper.all(sql, params);
 
   // Compute live available stock and WAC valuation for each item in this fiscal year
-  const itemsWithStock = rows.map(item => {
-    const stock = InventoryService.getItemStock(item.id, fiscalYearId);
+  const itemsWithStock = await Promise.all(rows.map(async (item) => {
+    const stock = await InventoryService.getItemStock(item.id, fiscalYearId);
     return {
       ...item,
       currentStock: stock.currentQty,
       stockValue: stock.currentValue,
       avgCost: stock.avgCost
     };
-  });
+  }));
 
   res.json({ success: true, items: itemsWithStock });
 });
 
 // GET /api/items/:id
-router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10) || 1;
 
-  const item = dbHelper.get(
+  const item = await dbHelper.get(
     `SELECT i.*, ig.name as group_name, u.name as unit_name, u.symbol as unit_symbol,
        iys.opening_qty, iys.opening_value, iys.opening_cost_per_unit
      FROM items i
@@ -229,10 +229,10 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     return;
   }
 
-  const stock = InventoryService.getItemStock(id, fiscalYearId);
+  const stock = await InventoryService.getItemStock(id, fiscalYearId);
 
   // Stock movement history
-  const movements = dbHelper.all(
+  const movements = await dbHelper.all(
     `SELECT * FROM stock_movements 
      WHERE item_id = ? AND fiscal_year_id = ? 
      ORDER BY date_ad DESC, id DESC LIMIT 50`,
@@ -258,7 +258,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // POST /api/items
-router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const {
     code,
     name,
@@ -305,7 +305,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   const itemCode = code ? code.trim() : `ITM-${Date.now().toString().slice(-6)}`;
-  const existing = dbHelper.get('SELECT id FROM items WHERE code = ?', [itemCode]);
+  const existing = await dbHelper.get('SELECT id FROM items WHERE code = ?', [itemCode]);
   if (existing) {
     res.status(400).json({ success: false, error: `Item code '${itemCode}' already exists.` });
     return;
@@ -331,8 +331,8 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
     ? parseFloat((req.body as any).default_purchase_discount_percent)
     : (parseFloat(default_purchase_discount_pct) || 0);
 
-  dbHelper.transaction(() => {
-    const resRun = dbHelper.run(
+  const createdItem = await dbHelper.transaction(async () => {
+    const resRun = await dbHelper.run(
       `INSERT INTO items 
        (code, name, alias, print_name, item_type, item_group_id, unit_id, isbn, author, publisher, edition, language, subject, grade_class, description, purchase_price, selling_price, mrp, min_selling_price, default_sales_discount_pct, default_purchase_discount_pct, tax_category, is_active, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
@@ -367,21 +367,22 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
     const itemId = Number(resRun.lastInsertRowid);
 
     // Opening stock record for active fiscal year
-    dbHelper.run(
+    await dbHelper.run(
       `INSERT INTO item_year_stocks (item_id, fiscal_year_id, opening_qty, opening_value, opening_cost_per_unit)
        VALUES (?, ?, ?, ?, ?)`,
       [itemId, fyId, opQty, opVal, opUnitCost]
     );
 
-    dbHelper.logAudit(req.user!.id, 'CREATE', 'ITEM', itemId, JSON.stringify({ name, code: itemCode, opQty, opVal }));
+    await dbHelper.logAudit(req.user!.id, 'CREATE', 'ITEM', itemId, JSON.stringify({ name, code: itemCode, opQty, opVal }));
 
-    const created = dbHelper.get('SELECT * FROM items WHERE id = ?', [itemId]);
-    res.json({ success: true, item: created, message: 'Item created successfully.' });
+    return await dbHelper.get('SELECT * FROM items WHERE id = ?', [itemId]);
   });
+
+  res.json({ success: true, item: createdItem, message: 'Item created successfully.' });
 });
 
 // PUT /api/items/:id
-router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const {
     code,
@@ -412,7 +413,7 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     fiscalYearId
   } = req.body;
 
-  const existing = dbHelper.get('SELECT * FROM items WHERE id = ?', [id]);
+  const existing = await dbHelper.get('SELECT * FROM items WHERE id = ?', [id]);
   if (!existing) {
     res.status(404).json({ success: false, error: 'Item not found.' });
     return;
@@ -454,8 +455,8 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   const resolvedGroupId = item_group_id || (req.body as any).itemGroupId || existing.item_group_id;
   const resolvedUnitId = unit_id || (req.body as any).unitId || existing.unit_id;
 
-  dbHelper.transaction(() => {
-    dbHelper.run(
+  const updatedItem = await dbHelper.transaction(async () => {
+    await dbHelper.run(
       `UPDATE items 
        SET code = ?, name = ?, alias = ?, print_name = ?, item_type = ?, item_group_id = ?, unit_id = ?, 
            isbn = ?, author = ?, publisher = ?, edition = ?, language = ?, subject = ?, grade_class = ?, 
@@ -498,43 +499,43 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
       const opVal = parseFloat(opening_value) || 0;
       const opUnitCost = opQty > 0 ? roundMoney(opVal / opQty) : (parseFloat(purchase_price) || 0);
 
-      const oRow = dbHelper.get('SELECT id FROM item_year_stocks WHERE item_id = ? AND fiscal_year_id = ?', [id, fyId]);
+      const oRow = await dbHelper.get('SELECT id FROM item_year_stocks WHERE item_id = ? AND fiscal_year_id = ?', [id, fyId]);
       if (oRow) {
-        dbHelper.run(
+        await dbHelper.run(
           'UPDATE item_year_stocks SET opening_qty = ?, opening_value = ?, opening_cost_per_unit = ? WHERE id = ?',
           [opQty, opVal, opUnitCost, oRow.id]
         );
       } else {
-        dbHelper.run(
+        await dbHelper.run(
           'INSERT INTO item_year_stocks (item_id, fiscal_year_id, opening_qty, opening_value, opening_cost_per_unit) VALUES (?, ?, ?, ?, ?)',
           [id, fyId, opQty, opVal, opUnitCost]
         );
       }
     }
 
-    dbHelper.logAudit(req.user!.id, 'UPDATE', 'ITEM', id, JSON.stringify({ name: name || existing.name }));
+    await dbHelper.logAudit(req.user!.id, 'UPDATE', 'ITEM', id, JSON.stringify({ name: name || existing.name }));
+    return await dbHelper.get('SELECT * FROM items WHERE id = ?', [id]);
   });
 
-  const updated = dbHelper.get('SELECT * FROM items WHERE id = ?', [id]);
-  res.json({ success: true, item: updated, message: 'Item updated successfully.' });
+  res.json({ success: true, item: updatedItem, message: 'Item updated successfully.' });
 });
 
 // DELETE /api/items/:id
-router.delete('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.delete('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const item = dbHelper.get('SELECT * FROM items WHERE id = ?', [id]);
+  const item = await dbHelper.get('SELECT * FROM items WHERE id = ?', [id]);
   if (!item) {
     res.status(404).json({ success: false, error: 'Item not found.' });
     return;
   }
 
   // Check references: sales_invoice_items, purchase_invoice_items, stock_movements
-  const hasSales = dbHelper.get('SELECT id FROM sales_invoice_items WHERE item_id = ? LIMIT 1', [id]);
-  const hasPurchases = dbHelper.get('SELECT id FROM purchase_invoice_items WHERE item_id = ? LIMIT 1', [id]);
-  const hasMovements = dbHelper.get('SELECT id FROM stock_movements WHERE item_id = ? LIMIT 1', [id]);
+  const hasSales = await dbHelper.get('SELECT id FROM sales_invoice_items WHERE item_id = ? LIMIT 1', [id]);
+  const hasPurchases = await dbHelper.get('SELECT id FROM purchase_invoice_items WHERE item_id = ? LIMIT 1', [id]);
+  const hasMovements = await dbHelper.get('SELECT id FROM stock_movements WHERE item_id = ? LIMIT 1', [id]);
 
   if (hasSales || hasPurchases || hasMovements) {
-    dbHelper.run('UPDATE items SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id]);
+    await dbHelper.run('UPDATE items SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id]);
     res.json({
       success: true,
       deactivated: true,
@@ -543,12 +544,9 @@ router.delete('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     return;
   }
 
-  dbHelper.run('DELETE FROM item_year_stocks WHERE item_id = ?', [id]);
-  dbHelper.run('DELETE FROM items WHERE id = ?', [id]);
+  await dbHelper.run('DELETE FROM item_year_stocks WHERE item_id = ?', [id]);
+  await dbHelper.run('DELETE FROM items WHERE id = ?', [id]);
   res.json({ success: true, message: 'Item deleted successfully.' });
 });
 
 export default router;
-
-
-

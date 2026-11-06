@@ -17,7 +17,7 @@ export class InventoryService {
   /**
    * Get current stock and weighted average cost for an item in a fiscal year
    */
-  static getItemStock(itemId: number, fiscalYearId: number): {
+  static async getItemStock(itemId: number, fiscalYearId: number): Promise<{
     openingQty: number;
     openingValue: number;
     openingCostPerUnit: number;
@@ -28,9 +28,9 @@ export class InventoryService {
     currentQty: number;
     currentValue: number;
     avgCost: number;
-  } {
+  }> {
     // 1. Get Opening stock from item_year_stocks
-    const op = dbHelper.get(
+    const op = await dbHelper.get(
       'SELECT opening_qty, opening_value, opening_cost_per_unit FROM item_year_stocks WHERE item_id = ? AND fiscal_year_id = ?',
       [itemId, fiscalYearId]
     );
@@ -40,7 +40,7 @@ export class InventoryService {
     const openingCostPerUnit = op ? op.opening_cost_per_unit : 0;
 
     // 2. Fetch movements in chronological order
-    const movements = dbHelper.all(
+    const movements = await dbHelper.all(
       `SELECT quantity_change, unit_cost, total_cost 
        FROM stock_movements 
        WHERE item_id = ? AND fiscal_year_id = ?
@@ -95,17 +95,17 @@ export class InventoryService {
   /**
    * Record a stock movement atomically with perpetual weighted average costing
    */
-  static recordMovement(input: RecordMovementInput): number {
-    const item = dbHelper.get('SELECT id, name, code, purchase_price FROM items WHERE id = ?', [input.itemId]);
+  static async recordMovement(input: RecordMovementInput): Promise<number> {
+    const item = await dbHelper.get('SELECT id, name, code, purchase_price FROM items WHERE id = ?', [input.itemId]);
     if (!item) {
       throw new Error(`Item ID ${input.itemId} not found.`);
     }
 
     // Check negative stock setting
-    const settings = dbHelper.get('SELECT allow_negative_stock FROM business_settings WHERE id = 1');
+    const settings = await dbHelper.get('SELECT allow_negative_stock FROM business_settings WHERE id = 1');
     const allowNegative = Boolean(settings?.allow_negative_stock);
 
-    const currentStock = this.getItemStock(input.itemId, input.fiscalYearId);
+    const currentStock = await this.getItemStock(input.itemId, input.fiscalYearId);
 
     let balanceQtyAfter = 0;
     let avgCostAfter = 0;
@@ -132,7 +132,7 @@ export class InventoryService {
       totalCost = roundMoney(outQty * avgCostAfter);
     }
 
-    const res = dbHelper.run(
+    const res = await dbHelper.run(
       `INSERT INTO stock_movements 
        (fiscal_year_id, item_id, date_ad, date_bs, movement_type, reference_type, reference_id, quantity_change, unit_cost, total_cost, balance_qty_after, avg_cost_after, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
@@ -158,11 +158,10 @@ export class InventoryService {
   /**
    * Cancel / delete movements associated with a document (when reversing/cancelling)
    */
-  static deleteMovementsForDocument(referenceType: string, referenceId: number): void {
-    dbHelper.run(
+  static async deleteMovementsForDocument(referenceType: string, referenceId: number): Promise<void> {
+    await dbHelper.run(
       'DELETE FROM stock_movements WHERE reference_type = ? AND reference_id = ?',
       [referenceType, referenceId]
     );
   }
 }
-

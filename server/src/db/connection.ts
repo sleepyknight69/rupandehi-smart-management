@@ -1,67 +1,188 @@
-// @ts-ignore
-const { DatabaseSync } = (process as any).getBuiltinModule ? (process as any).getBuiltinModule('node:sqlite') : require('node:sqlite');
-import path from 'path';
-import fs from 'fs';
+import mysql from 'mysql2/promise';
+import { AsyncLocalStorage } from 'node:async_hooks';
 
-const DB_DIR = path.resolve(__dirname, '../../data');
-if (!fs.existsSync(DB_DIR)) {
-  fs.mkdirSync(DB_DIR, { recursive: true });
+// Environment / Config
+export const MYSQL_CONFIG = {
+  host: process.env.MYSQL_HOST || '127.0.0.1',
+  port: parseInt(process.env.MYSQL_PORT || '3306', 10),
+  user: process.env.MYSQL_USER || 'root',
+  password: process.env.MYSQL_PASSWORD || '',
+  database: process.env.MYSQL_DATABASE || 'rsm_db',
+  waitForConnections: true,
+  connectionLimit: 25,
+  queueLimit: 0,
+  dateStrings: true,
+  decimalNumbers: true,
+  multipleStatements: true,
+  typeCast: function (field: any, next: any) {
+    if (field.type === 'TINY' && field.length === 1) {
+      const val = field.string();
+      return val === null ? null : Number(val);
+    }
+    return next();
+  }
+};
+
+// Check if a connection string is provided (e.g. DATABASE_URL or MYSQL_URL)
+export function getPoolConfig(): mysql.PoolOptions {
+  const url = process.env.DATABASE_URL || process.env.MYSQL_URL;
+  if (url && (url.startsWith('mysql://') || url.startsWith('mysqls://'))) {
+    const parsed = new URL(url);
+    return {
+      host: parsed.hostname || '127.0.0.1',
+      port: parseInt(parsed.port || '3306', 10),
+      user: decodeURIComponent(parsed.username || 'root'),
+      password: decodeURIComponent(parsed.password || ''),
+      database: parsed.pathname.replace(/^\//, '') || 'rsm_db',
+      waitForConnections: true,
+      connectionLimit: 25,
+      queueLimit: 0,
+      dateStrings: true,
+      decimalNumbers: true,
+      multipleStatements: true,
+      typeCast: MYSQL_CONFIG.typeCast
+    };
+  }
+  return MYSQL_CONFIG;
 }
 
-const DB_PATH = process.env.SQLITE_DB_PATH || path.join(DB_DIR, 'rsm.db');
+// Bootstrap: Ensure database exists on server
+let poolInstance: mysql.Pool | null = null;
+let isInitialized = false;
 
-export const db = new DatabaseSync(DB_PATH);
+export async function ensureDatabaseExists(): Promise<void> {
+  const config = getPoolConfig();
+  const dbName = config.database as string;
 
-// Configure SQLite for high performance and integrity
-db.exec('PRAGMA foreign_keys = ON;');
-db.exec('PRAGMA journal_mode = WAL;');
-db.exec('PRAGMA synchronous = NORMAL;');
-db.exec('PRAGMA busy_timeout = 5000;');
+  try {
+    const adminConn = await mysql.createConnection({
+      host: config.host,
+      port: config.port,
+      user: config.user,
+      password: config.password
+    });
+
+    await adminConn.query(
+      `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
+    );
+    await adminConn.end();
+  } catch (err: any) {
+    console.warn(`[RSM Database Notice] Could not run bootstrap CREATE DATABASE: ${err.message}. Assuming database exists.`);
+  }
+}
+
+export function getPool(): mysql.Pool {
+  if (!poolInstance) {
+    poolInstance = mysql.createPool(getPoolConfig());
+  }
+  return poolInstance;
+}
+
+// AsyncLocalStorage tracks the connection participating in an active transaction
+const txStorage = new AsyncLocalStorage<mysql.PoolConnection>();
 
 export interface RunResult {
   changes: number | bigint;
   lastInsertRowid: number | bigint;
 }
 
+function getActiveExecutor(): mysql.Pool | mysql.PoolConnection {
+  const activeTxConn = txStorage.getStore();
+  if (activeTxConn) {
+    return activeTxConn;
+  }
+  return getPool();
+}
+
 export const dbHelper = {
-  get<T = any>(sql: string, params: any[] = []): T | undefined {
-    const stmt = db.prepare(sql);
-    return stmt.get(...params) as T | undefined;
+  async get<T = any>(sql: string, params: any[] = []): Promise<T | undefined> {
+    const executor = getActiveExecutor();
+    const [rows] = await executor.query(sql, params);
+    const list = rows as any[];
+    return list && list.length > 0 ? (list[0] as T) : undefined;
   },
 
-  all<T = any>(sql: string, params: any[] = []): T[] {
-    const stmt = db.prepare(sql);
-    return stmt.all(...params) as T[];
+  async all<T = any>(sql: string, params: any[] = []): Promise<T[]> {
+    const executor = getActiveExecutor();
+    const [rows] = await executor.query(sql, params);
+    return (rows as T[]) || [];
   },
 
-  run(sql: string, params: any[] = []): RunResult {
-    const stmt = db.prepare(sql);
-    return stmt.run(...params);
+  async run(sql: string, params: any[] = []): Promise<RunResult> {
+    const executor = getActiveExecutor();
+    const [result] = await executor.query(sql, params);
+    const header = result as mysql.ResultSetHeader;
+    return {
+      changes: header.affectedRows || 0,
+      lastInsertRowid: header.insertId || 0
+    };
   },
 
-  logAudit(
+  async exec(sql: string): Promise<void> {
+    const executor = getActiveExecutor();
+    await executor.query(sql);
+  },
+
+  async logAudit(
     userId: number | null,
     action: string,
     entityType: string,
     entityId: string | number | null = null,
     details: string | null = null,
     ip: string | null = null
-  ): void {
-    const stmt = db.prepare(
-      'INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details, ip_address, created_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)'
-    );
-    stmt.run(userId, action, entityType, entityId !== null ? String(entityId) : null, details, ip);
+  ): Promise<void> {
+    const executor = getActiveExecutor();
+    const sql = `
+      INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details, ip_address, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    `;
+    await executor.query(sql, [
+      userId,
+      action,
+      entityType,
+      entityId !== null ? String(entityId) : null,
+      details,
+      ip
+    ]);
   },
 
-  transaction<T>(fn: () => T): T {
-    db.exec('BEGIN TRANSACTION;');
+  async transaction<T>(fn: () => Promise<T>): Promise<T> {
+    const activeTxConn = txStorage.getStore();
+    // If already inside a transaction, reuse the same transaction connection
+    if (activeTxConn) {
+      return await fn();
+    }
+
+    const pool = getPool();
+    const connection = await pool.getConnection();
+    await connection.beginTransaction();
+
     try {
-      const result = fn();
-      db.exec('COMMIT;');
+      const result = await txStorage.run(connection, () => fn());
+      await connection.commit();
       return result;
     } catch (err) {
-      db.exec('ROLLBACK;');
+      await connection.rollback();
       throw err;
+    } finally {
+      connection.release();
     }
   }
 };
+
+// Direct DB compatibility facade
+export const db = {
+  async exec(sql: string): Promise<void> {
+    await dbHelper.exec(sql);
+  },
+  async query<T = any>(sql: string, params: any[] = []): Promise<T[]> {
+    return await dbHelper.all<T>(sql, params);
+  }
+};
+
+export async function closeDatabase(): Promise<void> {
+  if (poolInstance) {
+    await poolInstance.end();
+    poolInstance = null;
+  }
+}

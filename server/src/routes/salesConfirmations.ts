@@ -6,26 +6,26 @@ import { isValidBsDate, bsToAd, adToBs } from '../services/nepaliDate';
 
 const router = Router();
 
-function resolveFiscalYearId(fiscalYearId?: any): number {
+async function resolveFiscalYearId(fiscalYearId?: any): Promise<number> {
   if (fiscalYearId && !isNaN(parseInt(String(fiscalYearId), 10))) {
     return parseInt(String(fiscalYearId), 10);
   }
-  const activeFy = dbHelper.get('SELECT id FROM fiscal_years WHERE is_closed = 0 ORDER BY id DESC LIMIT 1');
+  const activeFy = await dbHelper.get('SELECT id FROM fiscal_years WHERE is_closed = 0 ORDER BY id DESC LIMIT 1');
   if (activeFy) return activeFy.id;
-  const anyFy = dbHelper.get('SELECT id FROM fiscal_years ORDER BY id DESC LIMIT 1');
+  const anyFy = await dbHelper.get('SELECT id FROM fiscal_years ORDER BY id DESC LIMIT 1');
   return anyFy ? anyFy.id : 1;
 }
 
 // Helper to compute ledger sales metrics for an account & fiscal year
-export function calculateAccountSalesMetrics(accountId: number, fiscalYearId: number) {
-  const fy = dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [fiscalYearId]);
+export async function calculateAccountSalesMetrics(accountId: number, fiscalYearId: number) {
+  const fy = await dbHelper.get('SELECT * FROM fiscal_years WHERE id = ?', [fiscalYearId]);
   if (!fy) throw new Error('Fiscal year not found');
 
-  const account = dbHelper.get('SELECT * FROM accounts WHERE id = ?', [accountId]);
+  const account = await dbHelper.get('SELECT * FROM accounts WHERE id = ?', [accountId]);
   if (!account) throw new Error('Account not found');
 
   // 1. Opening balance from account_year_balances
-  const obRow = dbHelper.get(
+  const obRow = await dbHelper.get(
     'SELECT opening_balance, opening_balance_type FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?',
     [accountId, fiscalYearId]
   );
@@ -33,7 +33,7 @@ export function calculateAccountSalesMetrics(accountId: number, fiscalYearId: nu
   const openingBalanceType = (obRow ? obRow.opening_balance_type : 'DR') as 'DR' | 'CR';
 
   // 2. Gross Sales for this customer in this fiscal year
-  const grossSalesRow = dbHelper.get(
+  const grossSalesRow = await dbHelper.get(
     `SELECT COALESCE(SUM(total_amount), 0) as total
      FROM sales_invoices
      WHERE customer_account_id = ? AND fiscal_year_id = ? AND status = 'POSTED'`,
@@ -42,7 +42,7 @@ export function calculateAccountSalesMetrics(accountId: number, fiscalYearId: nu
   const grossSales = roundMoney(grossSalesRow?.total || 0);
 
   // 3. Sales Returns for this customer in this fiscal year
-  const returnsRow = dbHelper.get(
+  const returnsRow = await dbHelper.get(
     `SELECT COALESCE(SUM(total_amount), 0) as total
      FROM sales_returns
      WHERE customer_account_id = ? AND fiscal_year_id = ? AND status = 'POSTED'`,
@@ -51,7 +51,7 @@ export function calculateAccountSalesMetrics(accountId: number, fiscalYearId: nu
   const salesReturns = roundMoney(returnsRow?.total || 0);
 
   // 4. Sales Adjustments (Credit notes linked directly to sales invoices)
-  const cnAdjustmentsRow = dbHelper.get(
+  const cnAdjustmentsRow = await dbHelper.get(
     `SELECT COALESCE(SUM(total_amount), 0) as total
      FROM financial_notes
      WHERE party_account_id = ? AND fiscal_year_id = ? AND note_type = 'CREDIT_NOTE' 
@@ -64,7 +64,7 @@ export function calculateAccountSalesMetrics(accountId: number, fiscalYearId: nu
   const netSales = Math.max(0, roundMoney(grossSales - salesReturns - salesAdjustments));
 
   // 5. Closing balance from double-entry ledger
-  const bal = AccountingService.getAccountBalance(accountId, fiscalYearId);
+  const bal = await AccountingService.getAccountBalance(accountId, fiscalYearId);
   const closingBalance = roundMoney(bal.balance);
   const closingBalanceType = bal.balanceType;
 
@@ -124,7 +124,7 @@ export const FACTORY_DEFAULT_TEMPLATE = {
 // ==========================================
 // 1. GET /api/sales-confirmations (List & History)
 // ==========================================
-router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const fiscalYearId = req.query.fiscalYearId ? parseInt(req.query.fiscalYearId as string, 10) : null;
   const search = (req.query.search as string || '').trim().toLowerCase();
   const status = req.query.status as string;
@@ -178,7 +178,8 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
 
   sql += ' ORDER BY sc.date_ad DESC, sc.id DESC';
 
-  const confirmations = dbHelper.all(sql, params).map(row => {
+  const rows = await dbHelper.all(sql, params);
+  const confirmations = rows.map((row: any) => {
     let parsedTemplate = null;
     try {
       parsedTemplate = JSON.parse(row.template_snapshot);
@@ -195,9 +196,9 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 2. GET /api/sales-confirmations/defaults
 // ==========================================
-router.get('/defaults', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/defaults', requireActiveAdmin, async (req: Request, res: Response) => {
   // Last used fiscal year in sales_confirmations, or active fiscal year
-  const lastConf = dbHelper.get(
+  const lastConf = await dbHelper.get(
     'SELECT fiscal_year_id FROM sales_confirmations ORDER BY id DESC LIMIT 1'
   );
 
@@ -205,15 +206,15 @@ router.get('/defaults', requireActiveAdmin, (req: Request, res: Response) => {
   if (lastConf && lastConf.fiscal_year_id) {
     defaultFiscalYearId = lastConf.fiscal_year_id;
   } else {
-    defaultFiscalYearId = resolveFiscalYearId();
+    defaultFiscalYearId = await resolveFiscalYearId();
   }
 
   // Get active default template
-  let tmplRow = dbHelper.get(
+  let tmplRow = await dbHelper.get(
     'SELECT * FROM sales_confirmation_templates WHERE is_default = 1 LIMIT 1'
   );
   if (!tmplRow) {
-    tmplRow = dbHelper.get(
+    tmplRow = await dbHelper.get(
       'SELECT * FROM sales_confirmation_templates ORDER BY id ASC LIMIT 1'
     );
   }
@@ -234,7 +235,7 @@ router.get('/defaults', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   // Business settings
-  const settings = dbHelper.get(
+  const settings = await dbHelper.get(
     'SELECT business_name, short_name, address, pan_number, phone, email FROM business_settings WHERE id = 1'
   );
 
@@ -254,9 +255,9 @@ router.get('/defaults', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 3. GET /api/sales-confirmations/account-summary
 // ==========================================
-router.get('/account-summary', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/account-summary', requireActiveAdmin, async (req: Request, res: Response) => {
   const accountId = parseInt(req.query.accountId as string, 10);
-  const fiscalYearId = resolveFiscalYearId(req.query.fiscalYearId);
+  const fiscalYearId = await resolveFiscalYearId(req.query.fiscalYearId);
 
   if (!accountId || isNaN(accountId)) {
     res.status(400).json({ success: false, error: 'A valid accountId is required.' });
@@ -264,7 +265,7 @@ router.get('/account-summary', requireActiveAdmin, (req: Request, res: Response)
   }
 
   try {
-    const summary = calculateAccountSalesMetrics(accountId, fiscalYearId);
+    const summary = await calculateAccountSalesMetrics(accountId, fiscalYearId);
     res.json({ success: true, summary });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err.message || 'Unable to compute account metrics.' });
@@ -274,9 +275,9 @@ router.get('/account-summary', requireActiveAdmin, (req: Request, res: Response)
 // ==========================================
 // 4. GET /api/sales-confirmations/next-number
 // ==========================================
-router.get('/next-number', requireActiveAdmin, (req: Request, res: Response) => {
-  const fiscalYearId = resolveFiscalYearId(req.query.fiscalYearId);
-  const nextNumber = AccountingService.generateDocumentNumber(
+router.get('/next-number', requireActiveAdmin, async (req: Request, res: Response) => {
+  const fiscalYearId = await resolveFiscalYearId(req.query.fiscalYearId);
+  const nextNumber = await AccountingService.generateDocumentNumber(
     'SC',
     fiscalYearId,
     'sales_confirmations',
@@ -289,19 +290,19 @@ router.get('/next-number', requireActiveAdmin, (req: Request, res: Response) => 
 // ==========================================
 // 5. GET /api/sales-confirmations/templates
 // ==========================================
-router.get('/templates', requireActiveAdmin, (req: Request, res: Response) => {
-  const templates = dbHelper.all('SELECT * FROM sales_confirmation_templates ORDER BY is_default DESC, id ASC')
-    .map(tmpl => {
-      try {
-        return {
-          ...tmpl,
-          body_paragraphs: JSON.parse(tmpl.body_paragraphs),
-          table_labels: JSON.parse(tmpl.table_labels)
-        };
-      } catch {
-        return tmpl;
-      }
-    });
+router.get('/templates', requireActiveAdmin, async (req: Request, res: Response) => {
+  const rows = await dbHelper.all('SELECT * FROM sales_confirmation_templates ORDER BY is_default DESC, id ASC');
+  const templates = rows.map((tmpl: any) => {
+    try {
+      return {
+        ...tmpl,
+        body_paragraphs: JSON.parse(tmpl.body_paragraphs),
+        table_labels: JSON.parse(tmpl.table_labels)
+      };
+    } catch {
+      return tmpl;
+    }
+  });
 
   res.json({ success: true, templates });
 });
@@ -309,7 +310,7 @@ router.get('/templates', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 6. POST /api/sales-confirmations/templates
 // ==========================================
-router.post('/templates', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/templates', requireActiveAdmin, async (req: Request, res: Response) => {
   const {
     id,
     name,
@@ -332,19 +333,19 @@ router.post('/templates', requireActiveAdmin, (req: Request, res: Response) => {
     return;
   }
 
-  const now = new Date().toISOString();
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
   const bodyJson = typeof body_paragraphs === 'string' ? body_paragraphs : JSON.stringify(body_paragraphs);
   const tableJson = typeof table_labels === 'string' ? table_labels : JSON.stringify(table_labels);
 
   try {
-    dbHelper.transaction(() => {
+    await dbHelper.transaction(async () => {
       if (is_default) {
-        dbHelper.run('UPDATE sales_confirmation_templates SET is_default = 0');
+        await dbHelper.run('UPDATE sales_confirmation_templates SET is_default = 0');
       }
 
       if (id && !isNaN(parseInt(String(id), 10))) {
         // Update existing template
-        dbHelper.run(
+        await dbHelper.run(
           `UPDATE sales_confirmation_templates SET
              name = ?, language = ?, is_default = ?, title = ?, subject = ?, greeting = ?,
              body_paragraphs = ?, table_labels = ?, closing_message = ?, signoff_text = ?,
@@ -370,7 +371,7 @@ router.post('/templates', requireActiveAdmin, (req: Request, res: Response) => {
         );
       } else {
         // Create new template
-        dbHelper.run(
+        await dbHelper.run(
           `INSERT INTO sales_confirmation_templates (
              name, language, is_default, title, subject, greeting,
              body_paragraphs, table_labels, closing_message, signoff_text,
@@ -406,18 +407,18 @@ router.post('/templates', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 7. POST /api/sales-confirmations/templates/restore-default
 // ==========================================
-router.post('/templates/restore-default', requireActiveAdmin, (req: Request, res: Response) => {
-  const now = new Date().toISOString();
+router.post('/templates/restore-default', requireActiveAdmin, async (req: Request, res: Response) => {
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
   try {
-    dbHelper.transaction(() => {
-      dbHelper.run('UPDATE sales_confirmation_templates SET is_default = 0');
+    await dbHelper.transaction(async () => {
+      await dbHelper.run('UPDATE sales_confirmation_templates SET is_default = 0');
       
-      const existing = dbHelper.get(
+      const existing = await dbHelper.get(
         "SELECT id FROM sales_confirmation_templates WHERE name LIKE '%Standard Audit%' LIMIT 1"
       );
 
       if (existing) {
-        dbHelper.run(
+        await dbHelper.run(
           `UPDATE sales_confirmation_templates SET
              is_default = 1,
              title = ?, subject = ?, greeting = ?, body_paragraphs = ?, table_labels = ?,
@@ -440,7 +441,7 @@ router.post('/templates/restore-default', requireActiveAdmin, (req: Request, res
           ]
         );
       } else {
-        dbHelper.run(
+        await dbHelper.run(
           `INSERT INTO sales_confirmation_templates (
              name, language, is_default, title, subject, greeting,
              body_paragraphs, table_labels, closing_message, signoff_text,
@@ -479,9 +480,9 @@ router.post('/templates/restore-default', requireActiveAdmin, (req: Request, res
 // ==========================================
 // 8. GET /api/sales-confirmations/:id
 // ==========================================
-router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const conf = dbHelper.get(
+  const conf = await dbHelper.get(
     `SELECT sc.*, fy.name as fiscal_year_name, a.code as account_code, u.username as created_by_name
      FROM sales_confirmations sc
      JOIN fiscal_years fy ON sc.fiscal_year_id = fy.id
@@ -506,7 +507,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   // Get current live ledger values for comparison
   let liveSummary = null;
   try {
-    liveSummary = calculateAccountSalesMetrics(conf.account_id, conf.fiscal_year_id);
+    liveSummary = await calculateAccountSalesMetrics(conf.account_id, conf.fiscal_year_id);
   } catch {}
 
   res.json({
@@ -522,7 +523,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 9. POST /api/sales-confirmations (Create & Save)
 // ==========================================
-router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const {
     confirmationNumber,
     fiscalYearId,
@@ -543,7 +544,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
     status = 'SAVED'
   } = req.body;
 
-  const resolvedFyId = resolveFiscalYearId(fiscalYearId);
+  const resolvedFyId = await resolveFiscalYearId(fiscalYearId);
   const accId = parseInt(String(accountId), 10);
 
   if (!accId || isNaN(accId) || !customerName) {
@@ -567,10 +568,10 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 
   // Voucher / Confirmation number
   const finalConfNumber = (confirmationNumber && confirmationNumber.trim())
-    || AccountingService.generateDocumentNumber('SC', resolvedFyId, 'sales_confirmations', 'confirmation_number');
+    || await AccountingService.generateDocumentNumber('SC', resolvedFyId, 'sales_confirmations', 'confirmation_number');
 
   // Prevent duplicate confirmation number in the same fiscal year
-  const existingNum = dbHelper.get(
+  const existingNum = await dbHelper.get(
     'SELECT id FROM sales_confirmations WHERE fiscal_year_id = ? AND confirmation_number = ?',
     [resolvedFyId, finalConfNumber]
   );
@@ -585,7 +586,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   // Compute live ledger metrics for audit & comparison
   let ledgerMetrics: any = null;
   try {
-    ledgerMetrics = calculateAccountSalesMetrics(accId, resolvedFyId);
+    ledgerMetrics = await calculateAccountSalesMetrics(accId, resolvedFyId);
   } catch {}
 
   const ledgerOp = ledgerMetrics?.openingBalance || 0;
@@ -610,12 +611,12 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
     ? template
     : JSON.stringify(template || FACTORY_DEFAULT_TEMPLATE);
 
-  const now = new Date().toISOString();
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
   try {
     let createdId = 0;
-    dbHelper.transaction(() => {
-      const resRun = dbHelper.run(
+    await dbHelper.transaction(async () => {
+      const resRun = await dbHelper.run(
         `INSERT INTO sales_confirmations (
            confirmation_number, fiscal_year_id, account_id, date_ad, date_bs,
            customer_name, customer_address, customer_pan, customer_phone,
@@ -656,7 +657,7 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 
       createdId = Number(resRun.lastInsertRowid);
 
-      dbHelper.logAudit(
+      await dbHelper.logAudit(
         req.user!.id,
         'CREATE',
         'SALES_CONFIRMATION',
@@ -685,9 +686,9 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 10. PUT /api/sales-confirmations/:id (Edit & Update)
 // ==========================================
-router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const existing = dbHelper.get('SELECT * FROM sales_confirmations WHERE id = ?', [id]);
+  const existing = await dbHelper.get('SELECT * FROM sales_confirmations WHERE id = ?', [id]);
 
   if (!existing) {
     res.status(404).json({ success: false, error: 'Sales confirmation not found.' });
@@ -727,10 +728,10 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     ? (typeof template === 'string' ? template : JSON.stringify(template))
     : existing.template_snapshot;
 
-  const now = new Date().toISOString();
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
   try {
-    dbHelper.run(
+    await dbHelper.run(
       `UPDATE sales_confirmations SET
          date_ad = ?, date_bs = ?, customer_name = ?, customer_address = ?, customer_pan = ?, customer_phone = ?,
          opening_balance = ?, opening_balance_type = ?, net_sales = ?, closing_balance = ?, closing_balance_type = ?,
@@ -757,7 +758,7 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
       ]
     );
 
-    dbHelper.logAudit(
+    await dbHelper.logAudit(
       req.user!.id,
       'UPDATE',
       'SALES_CONFIRMATION',
@@ -775,9 +776,9 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 // 11. DELETE /api/sales-confirmations/:id
 // ==========================================
-router.delete('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.delete('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const existing = dbHelper.get('SELECT id, confirmation_number FROM sales_confirmations WHERE id = ?', [id]);
+  const existing = await dbHelper.get('SELECT id, confirmation_number FROM sales_confirmations WHERE id = ?', [id]);
 
   if (!existing) {
     res.status(404).json({ success: false, error: 'Sales confirmation not found.' });
@@ -785,8 +786,8 @@ router.delete('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   try {
-    dbHelper.run('DELETE FROM sales_confirmations WHERE id = ?', [id]);
-    dbHelper.logAudit(
+    await dbHelper.run('DELETE FROM sales_confirmations WHERE id = ?', [id]);
+    await dbHelper.logAudit(
       req.user!.id,
       'DELETE',
       'SALES_CONFIRMATION',

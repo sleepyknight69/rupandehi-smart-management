@@ -10,8 +10,8 @@ const router = Router();
 // ==========================================
 
 // GET /api/accounts/groups
-router.get('/groups', requireActiveAdmin, (req: Request, res: Response) => {
-  const groups = dbHelper.all(`
+router.get('/groups', requireActiveAdmin, async (req: Request, res: Response) => {
+  const groups = await dbHelper.all(`
     SELECT ag.*, parent.name as parent_name,
       (SELECT COUNT(*) FROM accounts WHERE group_id = ag.id) as accounts_count
     FROM account_groups ag
@@ -22,7 +22,7 @@ router.get('/groups', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // POST /api/accounts/groups
-router.post('/groups', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/groups', requireActiveAdmin, async (req: Request, res: Response) => {
   const { name, parent_id, nature } = req.body;
 
   if (!name || !nature) {
@@ -30,27 +30,27 @@ router.post('/groups', requireActiveAdmin, (req: Request, res: Response) => {
     return;
   }
 
-  const existing = dbHelper.get('SELECT id FROM account_groups WHERE LOWER(name) = LOWER(?)', [name.trim()]);
+  const existing = await dbHelper.get('SELECT id FROM account_groups WHERE LOWER(name) = LOWER(?)', [name.trim()]);
   if (existing) {
     res.status(400).json({ success: false, error: `Account group '${name}' already exists.` });
     return;
   }
 
-  const result = dbHelper.run(
+  const result = await dbHelper.run(
     'INSERT INTO account_groups (name, parent_id, nature, is_system, is_active, created_at) VALUES (?, ?, ?, 0, 1, CURRENT_TIMESTAMP)',
     [name.trim(), parent_id || null, nature]
   );
 
-  const created = dbHelper.get('SELECT * FROM account_groups WHERE id = ?', [result.lastInsertRowid]);
+  const created = await dbHelper.get('SELECT * FROM account_groups WHERE id = ?', [result.lastInsertRowid]);
   res.json({ success: true, group: created, message: 'Account group created.' });
 });
 
 // PUT /api/accounts/groups/:id
-router.put('/groups/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/groups/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const { name, parent_id, nature, is_active } = req.body;
 
-  const group = dbHelper.get('SELECT * FROM account_groups WHERE id = ?', [id]);
+  const group = await dbHelper.get('SELECT * FROM account_groups WHERE id = ?', [id]);
   if (!group) {
     res.status(404).json({ success: false, error: 'Account group not found.' });
     return;
@@ -70,17 +70,17 @@ router.put('/groups/:id', requireActiveAdmin, (req: Request, res: Response) => {
         res.status(400).json({ success: false, error: 'Circular group hierarchy detected: Cannot set descendant as parent.' });
         return;
       }
-      const parentRow = dbHelper.get('SELECT parent_id FROM account_groups WHERE id = ?', [currentParentId]);
+      const parentRow = await dbHelper.get('SELECT parent_id FROM account_groups WHERE id = ?', [currentParentId]);
       currentParentId = parentRow ? parentRow.parent_id : null;
     }
   }
 
-  dbHelper.run(
+  await dbHelper.run(
     'UPDATE account_groups SET name = ?, parent_id = ?, nature = ?, is_active = ? WHERE id = ?',
     [name.trim(), parent_id || null, nature || group.nature, is_active !== undefined ? (is_active ? 1 : 0) : group.is_active, id]
   );
 
-  const updated = dbHelper.get('SELECT * FROM account_groups WHERE id = ?', [id]);
+  const updated = await dbHelper.get('SELECT * FROM account_groups WHERE id = ?', [id]);
   res.json({ success: true, group: updated, message: 'Account group updated.' });
 });
 
@@ -89,7 +89,7 @@ router.put('/groups/:id', requireActiveAdmin, (req: Request, res: Response) => {
 // ==========================================
 
 // GET /api/accounts
-router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10) || 1;
   const search = (req.query.search as string || '').trim().toLowerCase();
   const groupId = req.query.groupId ? parseInt(req.query.groupId as string, 10) : null;
@@ -129,11 +129,11 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
 
   sql += ' ORDER BY a.name ASC';
 
-  const rows = dbHelper.all(sql, params);
+  const rows = await dbHelper.all(sql, params);
 
   // Compute live current balance for each account in this fiscal year
-  const accountsWithBalance = rows.map(acc => {
-    const bal = AccountingService.getAccountBalance(acc.id, fiscalYearId);
+  const accountsWithBalance = await Promise.all(rows.map(async (acc) => {
+    const bal = await AccountingService.getAccountBalance(acc.id, fiscalYearId);
     return {
       ...acc,
       currentBalance: bal.balance,
@@ -141,17 +141,17 @@ router.get('/', requireActiveAdmin, (req: Request, res: Response) => {
       openingBalance: bal.openingBalance,
       openingBalanceType: bal.openingBalanceType
     };
-  });
+  }));
 
   res.json({ success: true, accounts: accountsWithBalance });
 });
 
 // GET /api/accounts/:id
-router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.get('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10) || 1;
 
-  const account = dbHelper.get(
+  const account = await dbHelper.get(
     `SELECT a.*, ag.name as group_name, ag.nature as group_nature,
        ayb.opening_balance, ayb.opening_balance_type
      FROM accounts a
@@ -166,10 +166,10 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     return;
   }
 
-  const balance = AccountingService.getAccountBalance(id, fiscalYearId);
+  const balance = await AccountingService.getAccountBalance(id, fiscalYearId);
 
   // Outstanding sales invoices (if debtor)
-  const outstandingSales = dbHelper.all(
+  const outstandingSales = await dbHelper.all(
     `SELECT id, invoice_number, date_bs, total_amount, paid_amount, outstanding_balance, status 
      FROM sales_invoices 
      WHERE customer_account_id = ? AND fiscal_year_id = ? AND status = 'POSTED' AND outstanding_balance > 0
@@ -178,7 +178,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   );
 
   // Outstanding purchase invoices (if creditor)
-  const outstandingPurchases = dbHelper.all(
+  const outstandingPurchases = await dbHelper.all(
     `SELECT id, purchase_number, date_bs, total_amount, paid_amount, outstanding_balance, status 
      FROM purchase_invoices 
      WHERE supplier_account_id = ? AND fiscal_year_id = ? AND status = 'POSTED' AND outstanding_balance > 0
@@ -187,7 +187,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   );
 
   // Recent vouchers
-  const recentVouchers = dbHelper.all(
+  const recentVouchers = await dbHelper.all(
     `SELECT v.*, cash.name as cash_bank_name 
      FROM vouchers v 
      JOIN accounts cash ON v.cash_bank_account_id = cash.id 
@@ -212,7 +212,7 @@ router.get('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 });
 
 // POST /api/accounts
-router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
+router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const {
     code,
     name,
@@ -243,12 +243,12 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   if (!resolvedGroupId) {
     const isSupp = (code && code.includes('SUPP')) || (name && /publish|station|supplier/i.test(name));
     const fallbackGrp = isSupp
-      ? dbHelper.get("SELECT id FROM account_groups WHERE LOWER(name) LIKE '%creditor%' OR nature = 'LIABILITY' LIMIT 1")
-      : dbHelper.get("SELECT id FROM account_groups WHERE LOWER(name) LIKE '%debtor%' OR nature = 'ASSET' LIMIT 1");
+      ? await dbHelper.get("SELECT id FROM account_groups WHERE LOWER(name) LIKE '%creditor%' OR nature = 'LIABILITY' LIMIT 1")
+      : await dbHelper.get("SELECT id FROM account_groups WHERE LOWER(name) LIKE '%debtor%' OR nature = 'ASSET' LIMIT 1");
     resolvedGroupId = fallbackGrp?.id || 1;
   }
 
-  const existing = dbHelper.get('SELECT id FROM accounts WHERE LOWER(name) = LOWER(?)', [name.trim()]);
+  const existing = await dbHelper.get('SELECT id FROM accounts WHERE LOWER(name) = LOWER(?)', [name.trim()]);
   if (existing) {
     res.status(400).json({ success: false, error: `An account named '${name}' already exists.` });
     return;
@@ -260,8 +260,8 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
   const opType = opening_balance_type === 'CR' ? 'CR' : 'DR';
   const fyId = parseInt(fiscalYearId, 10) || 1;
 
-  dbHelper.transaction(() => {
-    const resRun = dbHelper.run(
+  const resultAcc = await dbHelper.transaction(async () => {
+    const resRun = await dbHelper.run(
       `INSERT INTO accounts 
        (code, name, alias, print_name, group_id, address, country, contact_person, phone, whatsapp_number, email, pan_number, bank_name, bank_account_number, notes, is_active, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
@@ -289,21 +289,22 @@ router.post('/', requireActiveAdmin, (req: Request, res: Response) => {
     const accountId = Number(resRun.lastInsertRowid);
 
     // Opening balance record for selected fiscal year
-    dbHelper.run(
+    await dbHelper.run(
       `INSERT INTO account_year_balances (account_id, fiscal_year_id, opening_balance, opening_balance_type)
        VALUES (?, ?, ?, ?)`,
       [accountId, fyId, opBal, opType]
     );
 
-    dbHelper.logAudit(req.user!.id, 'CREATE', 'ACCOUNT', accountId, JSON.stringify({ name, group_id, opBal, opType }));
+    await dbHelper.logAudit(req.user!.id, 'CREATE', 'ACCOUNT', accountId, JSON.stringify({ name, group_id, opBal, opType }));
 
-    const created = dbHelper.get('SELECT * FROM accounts WHERE id = ?', [accountId]);
-    res.json({ success: true, account: created, message: 'Account created successfully.' });
+    return await dbHelper.get('SELECT * FROM accounts WHERE id = ?', [accountId]);
   });
+
+  res.json({ success: true, account: resultAcc, message: 'Account created successfully.' });
 });
 
 // PUT /api/accounts/:id
-router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.put('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
   const {
     code,
@@ -327,7 +328,7 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
     fiscalYearId
   } = req.body;
 
-  const existing = dbHelper.get('SELECT * FROM accounts WHERE id = ?', [id]);
+  const existing = await dbHelper.get('SELECT * FROM accounts WHERE id = ?', [id]);
   if (!existing) {
     res.status(404).json({ success: false, error: 'Account not found.' });
     return;
@@ -335,7 +336,7 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
 
   // Check duplicate name
   if (name && name.trim().toLowerCase() !== existing.name.toLowerCase()) {
-    const dup = dbHelper.get('SELECT id FROM accounts WHERE LOWER(name) = LOWER(?) AND id != ?', [name.trim(), id]);
+    const dup = await dbHelper.get('SELECT id FROM accounts WHERE LOWER(name) = LOWER(?) AND id != ?', [name.trim(), id]);
     if (dup) {
       res.status(400).json({ success: false, error: `An account named '${name}' already exists.` });
       return;
@@ -345,8 +346,8 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   const now = new Date().toISOString();
   const fyId = parseInt(fiscalYearId, 10) || 1;
 
-  dbHelper.transaction(() => {
-    dbHelper.run(
+  const updatedAcc = await dbHelper.transaction(async () => {
+    await dbHelper.run(
       `UPDATE accounts 
        SET code = ?, name = ?, alias = ?, print_name = ?, group_id = ?, address = ?, country = ?, 
            contact_person = ?, phone = ?, whatsapp_number = ?, email = ?, pan_number = ?, 
@@ -379,31 +380,31 @@ router.put('/:id', requireActiveAdmin, (req: Request, res: Response) => {
       const opBal = parseFloat(opening_balance) || 0;
       const opType = opening_balance_type === 'CR' ? 'CR' : 'DR';
 
-      const obRow = dbHelper.get('SELECT id FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?', [id, fyId]);
+      const obRow = await dbHelper.get('SELECT id FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?', [id, fyId]);
       if (obRow) {
-        dbHelper.run(
+        await dbHelper.run(
           'UPDATE account_year_balances SET opening_balance = ?, opening_balance_type = ? WHERE id = ?',
           [opBal, opType, obRow.id]
         );
       } else {
-        dbHelper.run(
+        await dbHelper.run(
           'INSERT INTO account_year_balances (account_id, fiscal_year_id, opening_balance, opening_balance_type) VALUES (?, ?, ?, ?)',
           [id, fyId, opBal, opType]
         );
       }
     }
 
-    dbHelper.logAudit(req.user!.id, 'UPDATE', 'ACCOUNT', id, JSON.stringify({ name: name || existing.name }));
+    await dbHelper.logAudit(req.user!.id, 'UPDATE', 'ACCOUNT', id, JSON.stringify({ name: name || existing.name }));
+    return await dbHelper.get('SELECT * FROM accounts WHERE id = ?', [id]);
   });
 
-  const updated = dbHelper.get('SELECT * FROM accounts WHERE id = ?', [id]);
-  res.json({ success: true, account: updated, message: 'Account updated successfully.' });
+  res.json({ success: true, account: updatedAcc, message: 'Account updated successfully.' });
 });
 
 // DELETE /api/accounts/:id
-router.delete('/:id', requireActiveAdmin, (req: Request, res: Response) => {
+router.delete('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const account = dbHelper.get('SELECT * FROM accounts WHERE id = ?', [id]);
+  const account = await dbHelper.get('SELECT * FROM accounts WHERE id = ?', [id]);
   if (!account) {
     res.status(404).json({ success: false, error: 'Account not found.' });
     return;
@@ -415,14 +416,13 @@ router.delete('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   // Check references: sales_invoices, purchase_invoices, vouchers, journal_entry_lines
-  const hasSales = dbHelper.get('SELECT id FROM sales_invoices WHERE customer_account_id = ? LIMIT 1', [id]);
-  const hasPurchases = dbHelper.get('SELECT id FROM purchase_invoices WHERE supplier_account_id = ? LIMIT 1', [id]);
-  const hasVouchers = dbHelper.get('SELECT id FROM vouchers WHERE party_account_id = ? OR cash_bank_account_id = ? LIMIT 1', [id, id]);
-  const hasJournals = dbHelper.get('SELECT id FROM journal_entry_lines WHERE account_id = ? LIMIT 1', [id]);
+  const hasSales = await dbHelper.get('SELECT id FROM sales_invoices WHERE customer_account_id = ? LIMIT 1', [id]);
+  const hasPurchases = await dbHelper.get('SELECT id FROM purchase_invoices WHERE supplier_account_id = ? LIMIT 1', [id]);
+  const hasVouchers = await dbHelper.get('SELECT id FROM vouchers WHERE party_account_id = ? OR cash_bank_account_id = ? LIMIT 1', [id, id]);
+  const hasJournals = await dbHelper.get('SELECT id FROM journal_entry_lines WHERE account_id = ? LIMIT 1', [id]);
 
   if (hasSales || hasPurchases || hasVouchers || hasJournals) {
-    // Soft deactivation as required: "Do not allow deletion of accounts or groups referenced by records. Allow deactivation instead."
-    dbHelper.run('UPDATE accounts SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id]);
+    await dbHelper.run('UPDATE accounts SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id]);
     res.json({
       success: true,
       deactivated: true,
@@ -432,12 +432,9 @@ router.delete('/:id', requireActiveAdmin, (req: Request, res: Response) => {
   }
 
   // Clean delete if completely unreferenced
-  dbHelper.run('DELETE FROM account_year_balances WHERE account_id = ?', [id]);
-  dbHelper.run('DELETE FROM accounts WHERE id = ?', [id]);
+  await dbHelper.run('DELETE FROM account_year_balances WHERE account_id = ?', [id]);
+  await dbHelper.run('DELETE FROM accounts WHERE id = ?', [id]);
   res.json({ success: true, message: 'Account deleted successfully.' });
 });
 
 export default router;
-
-
-

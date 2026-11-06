@@ -1,9 +1,9 @@
 process.env.NODE_ENV = 'test';
-import { describe, it, before } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert';
 import request from 'supertest';
 import * as serverModule from '../index';
-import { dbHelper } from '../db/connection';
+import { dbHelper, closeDatabase } from '../db/connection';
 import { runMigrations } from '../db/schema';
 import { seedInitialData } from '../db/seed';
 
@@ -11,11 +11,15 @@ const app = (serverModule as any).default?.default || (serverModule as any).defa
 
 describe('RSM Authentication & API Security Tests', () => {
   before(async () => {
-    runMigrations();
+    await runMigrations();
     await seedInitialData();
     const bcrypt = await import('bcryptjs');
     const hash = await bcrypt.default.hash('Shriamsh', 10);
-    dbHelper.run('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE username = ?', [hash, 'Rupandehi']);
+    await dbHelper.run('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE username = ?', [hash, 'Rupandehi']);
+  });
+
+  after(async () => {
+    await closeDatabase();
   });
 
   it('blocks unauthenticated access to protected business endpoints', async () => {
