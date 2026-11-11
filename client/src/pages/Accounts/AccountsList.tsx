@@ -34,6 +34,7 @@ export const AccountsList: React.FC<AccountsListProps> = ({
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [groups, setGroups] = useState<AccountGroup[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -49,6 +50,7 @@ export const AccountsList: React.FC<AccountsListProps> = ({
   const fetchAccounts = async () => {
     if (!activeFiscalYear) return;
     setLoading(true);
+    setFetchError(null);
     try {
       let query = `/accounts?fiscalYearId=${activeFiscalYear.id}`;
       if (search) query += `&search=${encodeURIComponent(search)}`;
@@ -58,9 +60,12 @@ export const AccountsList: React.FC<AccountsListProps> = ({
       const res = await api.get(query);
       if (res.success) {
         setAccounts(res.accounts || []);
+      } else {
+        setFetchError(res.error || 'Server error loading accounts');
       }
-    } catch {
-      // handled
+    } catch (err: any) {
+      console.error('[RSM Accounts Fetch Error]', err);
+      setFetchError(err.message || 'Failed to load accounts');
     } finally {
       setLoading(false);
     }
@@ -332,7 +337,9 @@ export const AccountsList: React.FC<AccountsListProps> = ({
                   ) : (
                     <tr>
                       <td colSpan={8} className="px-4 py-8 text-center text-slate-400 italic">
-                        {loading ? 'Loading accounts...' : 'No accounts matching current criteria.'}
+                        {loading ? 'Loading accounts...' : fetchError ? (
+                          <span className="text-rose-500 font-medium not-italic">{fetchError}</span>
+                        ) : 'No accounts matching current criteria.'}
                       </td>
                     </tr>
                   )}

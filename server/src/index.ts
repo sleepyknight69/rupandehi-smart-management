@@ -109,6 +109,95 @@ app.get('/api/health/db', async (req: Request, res: Response) => {
   }
 });
 
+// Diagnostic check endpoints to inspect accounts and items queries directly
+app.get('/api/debug/accounts-check', async (req: Request, res: Response) => {
+  try {
+    const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10) || 2;
+    const { AccountingService } = await import('./services/accounting');
+    
+    let sql = `
+      SELECT a.*, ag.name as group_name, ag.nature as group_nature,
+        ayb.opening_balance, ayb.opening_balance_type
+      FROM accounts a
+      LEFT JOIN account_groups ag ON a.group_id = ag.id
+      LEFT JOIN account_year_balances ayb ON ayb.account_id = a.id AND ayb.fiscal_year_id = ?
+      WHERE 1=1
+      ORDER BY a.name ASC
+    `;
+    const rows = await dbHelper.all(sql, [fiscalYearId]);
+    const balanceMap = await AccountingService.getAllAccountsBalance(fiscalYearId);
+
+    const accountsWithBalance = rows.map((acc) => {
+      const bal = balanceMap.get(acc.id) || {
+        balance: acc.opening_balance ? Number(acc.opening_balance) : 0,
+        balanceType: (acc.opening_balance_type || 'DR') as 'DR' | 'CR',
+        openingBalance: acc.opening_balance ? Number(acc.opening_balance) : 0,
+        openingBalanceType: (acc.opening_balance_type || 'DR') as 'DR' | 'CR'
+      };
+      return {
+        ...acc,
+        currentBalance: bal.balance,
+        currentBalanceType: bal.balanceType,
+        openingBalance: bal.openingBalance,
+        openingBalanceType: bal.openingBalanceType
+      };
+    });
+
+    res.json({
+      success: true,
+      totalCount: accountsWithBalance.length,
+      sampleAccounts: accountsWithBalance.slice(0, 3)
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message, stack: err.stack });
+  }
+});
+
+app.get('/api/debug/items-check', async (req: Request, res: Response) => {
+  try {
+    const fiscalYearId = parseInt(req.query.fiscalYearId as string, 10) || 2;
+    const { InventoryService } = await import('./services/inventory');
+    
+    let sql = `
+      SELECT i.*, ig.name as group_name, u.name as unit_name, u.symbol as unit_symbol,
+        iys.opening_qty, iys.opening_value, iys.opening_cost_per_unit
+      FROM items i
+      LEFT JOIN item_groups ig ON i.item_group_id = ig.id
+      LEFT JOIN units u ON i.unit_id = u.id
+      LEFT JOIN item_year_stocks iys ON iys.item_id = i.id AND iys.fiscal_year_id = ?
+      WHERE 1=1
+      ORDER BY i.name ASC
+    `;
+    const rows = await dbHelper.all(sql, [fiscalYearId]);
+    const stockMap = await InventoryService.getAllItemsStock(fiscalYearId);
+
+    const itemsWithStock = rows.map((item) => {
+      const stock = stockMap.get(item.id) || {
+        currentQty: Number(item.opening_qty) || 0,
+        currentValue: Number(item.opening_value) || 0,
+        avgCost: Number(item.opening_cost_per_unit) || 0
+      };
+      return {
+        ...item,
+        purchase_price: Number(item.purchase_price) || 0,
+        selling_price: Number(item.selling_price) || 0,
+        mrp: Number(item.mrp) || 0,
+        currentStock: Number(stock.currentQty) || 0,
+        stockValue: Number(stock.currentValue) || 0,
+        avgCost: Number(stock.avgCost) || 0
+      };
+    });
+
+    res.json({
+      success: true,
+      totalCount: itemsWithStock.length,
+      sampleItems: itemsWithStock.slice(0, 3)
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message, stack: err.stack });
+  }
+});
+
 // Serve frontend in production
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {

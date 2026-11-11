@@ -33,6 +33,7 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
   const [groups, setGroups] = useState<ItemGroup[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -47,6 +48,7 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
   const fetchItems = async () => {
     if (!activeFiscalYear) return;
     setLoading(true);
+    setFetchError(null);
     try {
       let query = `/items?fiscalYearId=${activeFiscalYear.id}`;
       if (search) query += `&search=${encodeURIComponent(search)}`;
@@ -56,8 +58,13 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
       const res = await api.get(query);
       if (res.success) {
         setItems(res.items || []);
+      } else {
+        setFetchError(res.error || 'Server error loading items');
       }
-    } catch {} finally {
+    } catch (err: any) {
+      console.error('[RSM Items Fetch Error]', err);
+      setFetchError(err.message || 'Failed to load items');
+    } finally {
       setLoading(false);
     }
   };
@@ -374,7 +381,9 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
                   ) : (
                     <tr>
                       <td colSpan={11} className="px-4 py-8 text-center text-slate-400 italic">
-                        {loading ? 'Loading catalog...' : 'No items found matching the selected filter.'}
+                        {loading ? 'Loading catalog...' : fetchError ? (
+                          <span className="text-rose-500 font-medium not-italic">{fetchError}</span>
+                        ) : 'No items found matching the selected filter.'}
                       </td>
                     </tr>
                   )}
