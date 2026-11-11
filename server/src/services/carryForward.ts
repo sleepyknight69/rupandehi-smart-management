@@ -73,8 +73,9 @@ export class CarryForwardService {
     );
 
     const itemPreviews = [];
+    const stockMap = await InventoryService.getAllItemsStock(fromFyId);
     for (const item of allItems) {
-      const stock = await InventoryService.getItemStock(item.id, fromFyId);
+      const stock = stockMap.get(item.id) || { currentQty: 0, currentValue: 0, avgCost: 0 };
       if (stock.currentQty !== 0 || stock.currentValue !== 0) {
         itemPreviews.push({
           itemId: item.id,

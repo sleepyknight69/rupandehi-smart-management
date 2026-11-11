@@ -93,6 +93,115 @@ export class InventoryService {
   }
 
   /**
+   * High-performance batch method: Fetch current stock and WAC for ALL items in a fiscal year
+   * in just 2 queries instead of 2N queries.
+   */
+  static async getAllItemsStock(fiscalYearId: number): Promise<Map<number, {
+    openingQty: number;
+    openingValue: number;
+    openingCostPerUnit: number;
+    inwardQty: number;
+    inwardValue: number;
+    outwardQty: number;
+    outwardValue: number;
+    currentQty: number;
+    currentValue: number;
+    avgCost: number;
+  }>> {
+    const yearStocks = await dbHelper.all(
+      'SELECT item_id, opening_qty, opening_value, opening_cost_per_unit FROM item_year_stocks WHERE fiscal_year_id = ?',
+      [fiscalYearId]
+    );
+
+    const movements = await dbHelper.all(
+      `SELECT item_id, quantity_change, unit_cost, total_cost 
+       FROM stock_movements 
+       WHERE fiscal_year_id = ?
+       ORDER BY date_ad ASC, id ASC`,
+      [fiscalYearId]
+    );
+
+    const resultMap = new Map<number, {
+      openingQty: number;
+      openingValue: number;
+      openingCostPerUnit: number;
+      inwardQty: number;
+      inwardValue: number;
+      outwardQty: number;
+      outwardValue: number;
+      currentQty: number;
+      currentValue: number;
+      avgCost: number;
+    }>();
+
+    for (const op of yearStocks) {
+      const opQty = op.opening_qty || 0;
+      const opVal = roundMoney(op.opening_value || 0);
+      const opCost = op.opening_cost_per_unit || 0;
+      const avg = opQty > 0 ? opVal / opQty : opCost;
+
+      resultMap.set(op.item_id, {
+        openingQty: opQty,
+        openingValue: opVal,
+        openingCostPerUnit: opCost,
+        inwardQty: 0,
+        inwardValue: 0,
+        outwardQty: 0,
+        outwardValue: 0,
+        currentQty: opQty,
+        currentValue: Math.max(0, opVal),
+        avgCost: avg
+      });
+    }
+
+    for (const m of movements) {
+      let s = resultMap.get(m.item_id);
+      if (!s) {
+        s = {
+          openingQty: 0,
+          openingValue: 0,
+          openingCostPerUnit: 0,
+          inwardQty: 0,
+          inwardValue: 0,
+          outwardQty: 0,
+          outwardValue: 0,
+          currentQty: 0,
+          currentValue: 0,
+          avgCost: 0
+        };
+        resultMap.set(m.item_id, s);
+      }
+
+      if (m.quantity_change > 0) {
+        s.inwardQty += m.quantity_change;
+        s.inwardValue += m.total_cost;
+        const newQty = s.currentQty + m.quantity_change;
+        const newVal = (s.currentQty * s.avgCost) + m.total_cost;
+        s.currentQty = newQty;
+        s.currentValue = newVal;
+        s.avgCost = s.currentQty > 0 ? s.currentValue / s.currentQty : m.unit_cost;
+      } else {
+        const outQty = Math.abs(m.quantity_change);
+        s.outwardQty += outQty;
+        const outCost = outQty * s.avgCost;
+        s.outwardValue += outCost;
+        s.currentQty = s.currentQty - outQty;
+        s.currentValue = s.currentQty * s.avgCost;
+      }
+    }
+
+    for (const [, v] of resultMap.entries()) {
+      v.inwardValue = roundMoney(v.inwardValue);
+      v.outwardValue = roundMoney(v.outwardValue);
+      v.currentQty = roundMoney(v.currentQty);
+      v.currentValue = roundMoney(Math.max(0, v.currentValue));
+      v.avgCost = roundMoney(v.avgCost);
+    }
+
+    return resultMap;
+  }
+
+  /**
    * Record a stock movement atomically with perpetual weighted average costing
    */
   static async recordMovement(input: RecordMovementInput): Promise<number> {

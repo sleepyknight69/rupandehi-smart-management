@@ -54,11 +54,12 @@ router.get('/overview', requireActiveAdmin, async (req: Request, res: Response) 
   );
 
   // 5. Total Stock Quantity & Valuation across all active items
-  const items = await dbHelper.all('SELECT id FROM items WHERE is_active = 1');
+  const stockMap = await InventoryService.getAllItemsStock(fiscalYearId);
+  const items = await dbHelper.all('SELECT id, name, code FROM items WHERE is_active = 1');
   let totalStockQty = 0;
   let totalStockValue = 0;
   for (const itm of items) {
-    const s = await InventoryService.getItemStock(itm.id, fiscalYearId);
+    const s = stockMap.get(itm.id) || { currentQty: 0, currentValue: 0 };
     totalStockQty += s.currentQty;
     totalStockValue += s.currentValue;
   }
@@ -209,18 +210,16 @@ router.get('/overview', requireActiveAdmin, async (req: Request, res: Response) 
 
   // 12. Low Stock Alerts
   const lowStockItems = [];
-  for (const itm of items.slice(0, 50)) {
-    const s = await InventoryService.getItemStock(itm.id, fiscalYearId);
+  for (const itm of items) {
+    const s = stockMap.get(itm.id) || { currentQty: 0 };
     if (s.currentQty <= 5) {
-      const itmDetail = await dbHelper.get('SELECT name, code FROM items WHERE id = ?', [itm.id]);
-      if (itmDetail) {
-        lowStockItems.push({
-          id: itm.id,
-          name: itmDetail.name,
-          code: itmDetail.code,
-          currentQty: s.currentQty
-        });
-      }
+      lowStockItems.push({
+        id: itm.id,
+        name: itm.name,
+        code: itm.code,
+        currentQty: s.currentQty
+      });
+      if (lowStockItems.length >= 5) break;
     }
   }
 
@@ -675,9 +674,20 @@ router.get('/stock-summary', requireActiveAdmin, async (req: Request, res: Respo
   let grandClosingQty = 0;
   let grandClosingVal = 0;
 
+  const stockMap = await InventoryService.getAllItemsStock(fiscalYearId);
   const stockRows = [];
   for (const r of rows) {
-    const s = await InventoryService.getItemStock(r.id, fiscalYearId);
+    const s = stockMap.get(r.id) || {
+      openingQty: 0,
+      openingValue: 0,
+      inwardQty: 0,
+      inwardValue: 0,
+      outwardQty: 0,
+      outwardValue: 0,
+      currentQty: 0,
+      currentValue: 0,
+      avgCost: 0
+    };
     grandOpeningQty += s.openingQty;
     grandInwardQty += s.inwardQty;
     grandOutwardQty += s.outwardQty;
