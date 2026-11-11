@@ -28,6 +28,16 @@ export function getPoolConfig(): mysql.PoolOptions {
   const url = process.env.DATABASE_URL || process.env.MYSQL_URL;
   if (url && (url.startsWith('mysql://') || url.startsWith('mysqls://'))) {
     const parsed = new URL(url);
+    const isRemote = parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost';
+    const useSsl =
+      process.env.MYSQL_SSL === 'true' ||
+      url.includes('ssl=') ||
+      url.includes('sslMode=') ||
+      parsed.protocol === 'mysqls:' ||
+      parsed.hostname.includes('tidbcloud.com') ||
+      parsed.hostname.includes('aivencloud.com') ||
+      (isRemote && process.env.MYSQL_SSL !== 'false');
+
     return {
       host: parsed.hostname || '127.0.0.1',
       port: parseInt(parsed.port || '3306', 10),
@@ -40,10 +50,23 @@ export function getPoolConfig(): mysql.PoolOptions {
       dateStrings: true,
       decimalNumbers: true,
       multipleStatements: true,
+      ssl: useSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
       typeCast: MYSQL_CONFIG.typeCast
     };
   }
-  return MYSQL_CONFIG;
+
+  const host = process.env.MYSQL_HOST || '127.0.0.1';
+  const isRemote = host !== '127.0.0.1' && host !== 'localhost';
+  const useSsl =
+    process.env.MYSQL_SSL === 'true' ||
+    host.includes('tidbcloud.com') ||
+    host.includes('aivencloud.com') ||
+    (isRemote && process.env.MYSQL_SSL !== 'false');
+
+  return {
+    ...MYSQL_CONFIG,
+    ssl: useSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined
+  };
 }
 
 // Bootstrap: Ensure database exists on server
@@ -59,7 +82,8 @@ export async function ensureDatabaseExists(): Promise<void> {
       host: config.host,
       port: config.port,
       user: config.user,
-      password: config.password
+      password: config.password,
+      ssl: config.ssl
     });
 
     await adminConn.query(
