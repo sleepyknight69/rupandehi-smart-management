@@ -102,46 +102,8 @@ export async function importBusyMasters(): Promise<void> {
   console.log(`Configuring across ${fiscalYears.length} fiscal years...`);
 
   await dbHelper.transaction(async () => {
-    // 0. Remove any old test transactions & non-busy dummy records
-    console.log('Clearing old test transaction vouchers and invoices...');
-    await db.exec('DELETE FROM stock_movements;');
-    await db.exec('DELETE FROM sales_return_items;');
-    await db.exec('DELETE FROM sales_returns;');
-    await db.exec('DELETE FROM purchase_return_items;');
-    await db.exec('DELETE FROM purchase_returns;');
-    await db.exec('DELETE FROM sales_invoice_items;');
-    await db.exec('DELETE FROM purchase_invoice_items;');
-    await db.exec('DELETE FROM sales_invoices;');
-    await db.exec('DELETE FROM purchase_invoices;');
-    await db.exec('DELETE FROM voucher_allocations;');
-    await db.exec('DELETE FROM vouchers;');
-    await db.exec('DELETE FROM journal_entry_lines;');
-    await db.exec('DELETE FROM journal_entries;');
-    await db.exec('DELETE FROM financial_note_history;');
-    await db.exec('DELETE FROM financial_note_lines;');
-    await db.exec('DELETE FROM financial_notes;');
-    await db.exec('DELETE FROM sales_confirmations;');
-    await db.exec('DELETE FROM calendar_events;');
-
-    // Remove old test items that are not in items.json
-    const busyItemCodes = new Set(itemsData.map(i => i.code));
-    const allDbItems = await dbHelper.all('SELECT id, code FROM items');
-    for (const dbi of allDbItems) {
-      if (!busyItemCodes.has(dbi.code)) {
-        await db.exec(`DELETE FROM item_year_stocks WHERE item_id = ${dbi.id};`);
-        await db.exec(`DELETE FROM items WHERE id = ${dbi.id};`);
-      }
-    }
-
-    // Remove old dummy accounts that are not in accounts.json and not system
-    const busyAccountCodes = new Set(accountsData.map(a => a.code));
-    const allDbAccounts = await dbHelper.all('SELECT id, code, is_system FROM accounts');
-    for (const dba of allDbAccounts) {
-      if (!dba.is_system && !busyAccountCodes.has(dba.code)) {
-        await db.exec(`DELETE FROM account_year_balances WHERE account_id = ${dba.id};`);
-        await db.exec(`DELETE FROM accounts WHERE id = ${dba.id};`);
-      }
-    }
+    // Non-destructive synchronization: Preserve existing transactions, vouchers, and accounts
+    console.log('Ensuring master records are synchronized (non-destructive mode)...');
 
     // 1. Units
     console.log(`Importing ${unitsData.length} units...`);
@@ -273,18 +235,18 @@ export async function importBusyMasters(): Promise<void> {
         accountsInserted++;
       }
 
-      // Fresh opening balance: 0.00 across all fiscal years
+      // Ensure account year balances exist without overwriting user-entered balances
       for (const fy of fiscalYears) {
-        const existingBal = await dbHelper.get('SELECT id FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?', [accId, fy.id]);
+        const existingBal = await dbHelper.get('SELECT id, opening_balance FROM account_year_balances WHERE account_id = ? AND fiscal_year_id = ?', [accId, fy.id]);
         if (!existingBal) {
           await dbHelper.run(
-            "INSERT INTO account_year_balances (account_id, fiscal_year_id, opening_balance, opening_balance_type) VALUES (?, ?, 0.0, 'DR')",
-            [accId, fy.id]
+            "INSERT INTO account_year_balances (account_id, fiscal_year_id, opening_balance, opening_balance_type) VALUES (?, ?, ?, ?)",
+            [accId, fy.id, a.opening_balance || 0.0, a.opening_balance_type || 'DR']
           );
-        } else {
+        } else if (a.opening_balance && a.opening_balance > 0 && Number(existingBal.opening_balance) === 0) {
           await dbHelper.run(
-            "UPDATE account_year_balances SET opening_balance = 0.0, opening_balance_type = 'DR' WHERE id = ?",
-            [existingBal.id]
+            "UPDATE account_year_balances SET opening_balance = ?, opening_balance_type = ? WHERE id = ?",
+            [a.opening_balance, a.opening_balance_type || 'DR', existingBal.id]
           );
         }
       }
@@ -374,27 +336,26 @@ export async function importBusyMasters(): Promise<void> {
         itemsInserted++;
       }
 
-      // Fresh opening stock: 0.00 across all fiscal years
+      // Ensure opening stock exists without overwriting user-entered stocks
       for (const fy of fiscalYears) {
-        const existingStock = await dbHelper.get('SELECT id FROM item_year_stocks WHERE item_id = ? AND fiscal_year_id = ?', [itmDbId, fy.id]);
+        const existingStock = await dbHelper.get('SELECT id, opening_qty FROM item_year_stocks WHERE item_id = ? AND fiscal_year_id = ?', [itmDbId, fy.id]);
+        const opQty = itm.opening_qty || 0.0;
+        const opVal = itm.opening_value || 0.0;
+        const opCost = opQty > 0 ? (opVal / opQty) : (itm.purchase_price || 0.0);
         if (!existingStock) {
           await dbHelper.run(
-            'INSERT INTO item_year_stocks (item_id, fiscal_year_id, opening_qty, opening_value, opening_cost_per_unit) VALUES (?, ?, 0.0, 0.0, 0.0)',
-            [itmDbId, fy.id]
+            'INSERT INTO item_year_stocks (item_id, fiscal_year_id, opening_qty, opening_value, opening_cost_per_unit) VALUES (?, ?, ?, ?, ?)',
+            [itmDbId, fy.id, opQty, opVal, opCost]
           );
-        } else {
+        } else if (opQty > 0 && Number(existingStock.opening_qty) === 0) {
           await dbHelper.run(
-            'UPDATE item_year_stocks SET opening_qty = 0.0, opening_value = 0.0, opening_cost_per_unit = 0.0 WHERE id = ?',
-            [existingStock.id]
+            'UPDATE item_year_stocks SET opening_qty = ?, opening_value = ?, opening_cost_per_unit = ? WHERE id = ?',
+            [opQty, opVal, opCost, existingStock.id]
           );
         }
       }
     }
     console.log(`Items: ${itemsInserted} inserted, ${itemsUpdated} updated.`);
-
-    // Zero out any remaining balances on system accounts
-    await dbHelper.run("UPDATE account_year_balances SET opening_balance = 0.0, opening_balance_type = 'DR'");
-    await dbHelper.run('UPDATE item_year_stocks SET opening_qty = 0.0, opening_value = 0.0, opening_cost_per_unit = 0.0');
   });
 
   console.log('--- BUSY Masters Import Completed Successfully! ---');

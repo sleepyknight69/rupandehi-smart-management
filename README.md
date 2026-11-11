@@ -1,0 +1,47 @@
+# Rupandehi Smart Management (RSM)
+**Smart Accounting & Inventory Management Platform for New Rupandehi Books and Stationers**
+
+---
+
+## 📂 Master Lists & Historical Data Location
+
+All accounts, items, customer bookstores, publishers, groups, and units are located in the repository at:
+
+### 1. Master Files Directory: [`/data/imported_masters/`](./data/imported_masters/)
+- **Accounts Master (454 Accounts)**:
+  - 📄 **JSON format**: [`data/imported_masters/accounts.json`](./data/imported_masters/accounts.json)
+  - 📊 **CSV format**: [`data/imported_masters/accounts.csv`](./data/imported_masters/accounts.csv)
+  - *Contains*: 400+ Sundry Debtors (Customer Bookstores & Schools across Rupandehi, Butwal, Bhairahawa, Kapilvastu, Palpa, Gulmi, Arghakhanchi), Sundry Creditors (Publishers), Bank & Cash ledgers, plus restored custom party accounts (`Lumbini Pustak Pasal`, `Tilottama Books`, `Bahumukhi Pustak Pasal`, `Dreamland Publication`, `Nepal Bank`, `Everest Bank`).
+- **Items Master (586 Items)**:
+  - 📄 **JSON format**: [`data/imported_masters/items.json`](./data/imported_masters/items.json)
+  - 📊 **CSV format**: [`data/imported_masters/items.csv`](./data/imported_masters/items.csv)
+  - *Contains*: 580+ school textbooks, curriculum publications, and reference titles (Dreamland, Ashish Book House, Airawati, Sikshya Sewa, Heritage, Pioneer), along with restored titles (`Physics Grade 11`, `Pioneer Chemistry`, `pio bio`, `Pioneer Biology - 11`).
+- **Account Groups (29 Groups)**: [`account_groups.json`](./data/imported_masters/account_groups.json) | [`account_groups.csv`](./data/imported_masters/account_groups.csv)
+- **Item Groups (26 Groups)**: [`item_groups.json`](./data/imported_masters/item_groups.json) | [`item_groups.csv`](./data/imported_masters/item_groups.csv)
+- **Units of Measure (8 Units)**: [`units.json`](./data/imported_masters/units.json) | [`units.csv`](./data/imported_masters/units.csv)
+
+### 2. Standalone Database: [`server/data/rsm.db`](./server/data/rsm.db)
+The physical SQLite database holding:
+- **465 Total Accounts**
+- **599 Total Items**
+- **Sales Invoices**: 6 posted invoices (`INV-3820`, `INV-2083-0001`, `001`, `INV-2083-0002`, `INV-2083-0003`, `INV-2083-0004`)
+- **Purchase Invoices**: `PUR-2082-0001`
+- **Vouchers**: Cheque payment voucher `PAY-2083-0001` (Rs. 79,000 to Dreamland Publication via Nepal Bank)
+- **Opening Balances**: Cash in Hand (Rs. 70,000), Sales Account (Rs. 70,000), Lumbini Pustak Pasal (Rs. 25,000 DR), Bahumukhi Pustak Pasal (Rs. 26,001 DR), Dreamland Publication (Rs. 790,000 CR).
+
+---
+
+## 🛠 System Architecture & Quick Start
+
+### Prerequisites
+- Node.js 20+
+- MySQL / MariaDB (or SQLite via `server/data/rsm.db`)
+
+### Starting RSM Locally
+Double-click `start-rsm.bat` or run:
+```bash
+npm run build
+npm start
+```
+
+Access the system at `http://localhost:5000` (or your local network IP).

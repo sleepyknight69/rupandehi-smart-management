@@ -581,3 +581,7 @@ busy_code,code,name,print_name,item_group_code,item_group_name,publisher,item_ty
 2173,2173,Solution Critical Thinking,Solution Critical Thinking,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
 2174,2174,Solution Com Eng Bed 1st,Solution Com Eng Bed 1st,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
 2175,2175,Solution Reading Writing,Solution Reading Writing,1200,Ashish Book House,Ashish Book House,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+9001,TEST-BOOK-1,Physics Grade 11,Physics Grade 11,1185,School Textbooks,Heritage,book,1093,Pcs.,200,300,320,0,EXEMPT,15,2250
+57286,ITM-57286,Pioneer Chemistry,Pioneer Chemistry,1185,School Textbooks,Pioneer,book,1093,Pcs.,0,0,0,0,EXEMPT,0,0
+61516,ITM-61516,pio bio,pio bio,1185,School Textbooks,Pioneer,book,1093,Pcs.,813,813,813,0,EXEMPT,0,0
+70567,ITM-70567,Pioneer Biology - 11,Pioneer Biology - 11,1185,School Textbooks,Pioneer,book,1093,Pcs.,845,845,845,0,EXEMPT,0,0

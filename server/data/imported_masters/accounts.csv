@@ -446,3 +446,10 @@ busy_code,code,name,print_name,group_code,group_name,nature,address,station,phon
 2144,CUST-2144,"Bhattarai Stationery, Bardaghat","Bhattarai Stationery, Bardaghat",116,Sundry Debtors,ASSET,Nawalparasi,,,,,,,,Nepal,0,DR
 2145,CUST-2145,"Bishesh Pustak Pasal, Pharsatikar","Bishesh Pustak Pasal, Pharsatikar",116,Sundry Debtors,ASSET,Pharsatikar,,,,,,,,Nepal,0,DR
 2147,CUST-2147,"Everest Boarding School, Sukkhanagar","Everest Boarding School, Sukkhanagar",116,Sundry Debtors,ASSET,Butwal,,,,,,,,Nepal,0,DR
+2145,ACC-2145,Lumbini Pustak Pasal,Lumbini Pustak Pasal,116,Sundry Debtors,ASSET,Butwal,Butwal,,,,,,,Nepal,25000,DR
+3742,ACC-3742,Tilottama Books,Tillottama books,116,Sundry Debtors,ASSET,"Tilottama, Rupandehi",Tilottama,,,,,,,Nepal,0,DR
+474,CUST-0474,"Bahumukhi Pustak Pasal , Bhairahawa","Bahumukhi Pustak Pasal , Bhairahawa",116,Sundry Debtors,ASSET,Bhairahawa,Bhairahawa,,,,,,,Nepal,0,DR
+993460,ACC-993460,"Bahumukhi Pustak Pasal, Bhairahawa","Bahumukhi Pustak Pasal, Bhairahawa",116,Sundry Debtors,ASSET,Bhairahawa,Bhairahawa,,,,,,,Nepal,26001,DR
+86374,ACC-86374,Dreamland Publication,Dreamland Publication,117,Sundry Creditors,LIABILITY,Kathmandu,Kathmandu,,,,,,,Nepal,790000,CR
+60959,ACC-60959,Nepal Bank,Nepal Bank,112,Bank Accounts,ASSET,Butwal,Butwal,,,,,,,Nepal,0,DR
+22946,ACC-22946,Everest Bank,Everest Bank,112,Bank Accounts,ASSET,Butwal,Butwal,,,,,,,Nepal,0,DR
