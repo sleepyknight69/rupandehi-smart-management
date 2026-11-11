@@ -36,7 +36,7 @@ export async function seedInitialData(): Promise<void> {
 
   // Always ensure production readiness: never force onboarding or block negative stock
   await dbHelper.run('UPDATE business_settings SET is_onboarded = 1, allow_negative_stock = 1 WHERE id = 1');
-  await dbHelper.run('UPDATE users SET must_change_password = 0, email_verified = 1 WHERE username = ?', ['Rupandehi']);
+  await dbHelper.run('UPDATE users SET must_change_password = 0, email_verified = 1');
 
   // 3. Default Fiscal Year (2082/83 BS)
   const existingFY = await dbHelper.get('SELECT * FROM fiscal_years WHERE name = ?', ['2082/83 BS']);

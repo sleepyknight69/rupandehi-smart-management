@@ -86,6 +86,7 @@ app.get('/api/health/db', async (req: Request, res: Response) => {
     const accountGroupCount = (await dbHelper.get('SELECT COUNT(*) as c FROM account_groups'))?.c ?? 0;
     const unitCount = (await dbHelper.get('SELECT COUNT(*) as c FROM units'))?.c ?? 0;
     const fiscalYears = await dbHelper.all('SELECT id, name FROM fiscal_years');
+    const users = await dbHelper.all('SELECT id, username, email, email_verified, must_change_password FROM users');
 
     res.json({
       status: 'ok',
@@ -98,6 +99,7 @@ app.get('/api/health/db', async (req: Request, res: Response) => {
         units: unitCount,
         users: userCount
       },
+      users,
       fiscalYears,
       timestamp: new Date().toISOString()
     });
