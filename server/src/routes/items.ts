@@ -155,8 +155,8 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
     SELECT i.*, ig.name as group_name, u.name as unit_name, u.symbol as unit_symbol,
       iys.opening_qty, iys.opening_value, iys.opening_cost_per_unit
     FROM items i
-    JOIN item_groups ig ON i.item_group_id = ig.id
-    JOIN units u ON i.unit_id = u.id
+    LEFT JOIN item_groups ig ON i.item_group_id = ig.id
+    LEFT JOIN units u ON i.unit_id = u.id
     LEFT JOIN item_year_stocks iys ON iys.item_id = i.id AND iys.fiscal_year_id = ?
     WHERE 1=1
   `;
@@ -175,7 +175,7 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
     params.push(t, t, t, t, t, t);
   }
 
-  if (itemType) {
+  if (itemType && itemType.toUpperCase() !== 'ALL') {
     sql += ' AND LOWER(i.item_type) = LOWER(?)';
     params.push(itemType);
   }

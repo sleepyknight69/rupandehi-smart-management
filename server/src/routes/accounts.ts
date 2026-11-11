@@ -100,7 +100,7 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
     SELECT a.*, ag.name as group_name, ag.nature as group_nature,
       ayb.opening_balance, ayb.opening_balance_type
     FROM accounts a
-    JOIN account_groups ag ON a.group_id = ag.id
+    LEFT JOIN account_groups ag ON a.group_id = ag.id
     LEFT JOIN account_year_balances ayb ON ayb.account_id = a.id AND ayb.fiscal_year_id = ?
     WHERE 1=1
   `;
