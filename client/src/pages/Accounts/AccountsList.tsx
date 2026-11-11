@@ -267,7 +267,7 @@ export const AccountsList: React.FC<AccountsListProps> = ({
                                 : 'text-emerald-700'
                             }
                           >
-                            {(acc.currentBalance || 0).toLocaleString('en-US', {
+                            {Number(acc.currentBalance || 0).toLocaleString('en-US', {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2
                             })}

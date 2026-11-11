@@ -192,26 +192,34 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
 
   sql += ' ORDER BY i.name ASC';
 
-  const rows = await dbHelper.all(sql, params);
+  try {
+    const rows = await dbHelper.all(sql, params);
 
-  // High-performance batch stock valuation (2 queries total instead of 2N queries)
-  const stockMap = await InventoryService.getAllItemsStock(fiscalYearId);
+    // High-performance batch stock valuation (2 queries total instead of 2N queries)
+    const stockMap = await InventoryService.getAllItemsStock(fiscalYearId);
 
-  const itemsWithStock = rows.map((item) => {
-    const stock = stockMap.get(item.id) || {
-      currentQty: item.opening_qty || 0,
-      currentValue: item.opening_value || 0,
-      avgCost: item.opening_cost_per_unit || 0
-    };
-    return {
-      ...item,
-      currentStock: stock.currentQty,
-      stockValue: stock.currentValue,
-      avgCost: stock.avgCost
-    };
-  });
+    const itemsWithStock = rows.map((item) => {
+      const stock = stockMap.get(item.id) || {
+        currentQty: Number(item.opening_qty) || 0,
+        currentValue: Number(item.opening_value) || 0,
+        avgCost: Number(item.opening_cost_per_unit) || 0
+      };
+      return {
+        ...item,
+        purchase_price: Number(item.purchase_price) || 0,
+        selling_price: Number(item.selling_price) || 0,
+        mrp: Number(item.mrp) || 0,
+        currentStock: Number(stock.currentQty) || 0,
+        stockValue: Number(stock.currentValue) || 0,
+        avgCost: Number(stock.avgCost) || 0
+      };
+    });
 
-  res.json({ success: true, items: itemsWithStock });
+    res.json({ success: true, items: itemsWithStock });
+  } catch (err: any) {
+    console.error('[RSM Items Query Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // GET /api/items/:id

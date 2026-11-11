@@ -129,21 +129,33 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
 
   sql += ' ORDER BY a.name ASC';
 
-  const rows = await dbHelper.all(sql, params);
+  try {
+    const rows = await dbHelper.all(sql, params);
 
-  // Compute live current balance for each account in this fiscal year
-  const accountsWithBalance = await Promise.all(rows.map(async (acc) => {
-    const bal = await AccountingService.getAccountBalance(acc.id, fiscalYearId);
-    return {
-      ...acc,
-      currentBalance: bal.balance,
-      currentBalanceType: bal.balanceType,
-      openingBalance: bal.openingBalance,
-      openingBalanceType: bal.openingBalanceType
-    };
-  }));
+    // High-performance batch balance computation (2 queries total instead of 2N queries)
+    const balanceMap = await AccountingService.getAllAccountsBalance(fiscalYearId);
 
-  res.json({ success: true, accounts: accountsWithBalance });
+    const accountsWithBalance = rows.map((acc) => {
+      const bal = balanceMap.get(acc.id) || {
+        balance: acc.opening_balance ? roundMoney(Number(acc.opening_balance)) : 0,
+        balanceType: (acc.opening_balance_type || 'DR') as 'DR' | 'CR',
+        openingBalance: acc.opening_balance ? roundMoney(Number(acc.opening_balance)) : 0,
+        openingBalanceType: (acc.opening_balance_type || 'DR') as 'DR' | 'CR'
+      };
+      return {
+        ...acc,
+        currentBalance: bal.balance,
+        currentBalanceType: bal.balanceType,
+        openingBalance: bal.openingBalance,
+        openingBalanceType: bal.openingBalanceType
+      };
+    });
+
+    res.json({ success: true, accounts: accountsWithBalance });
+  } catch (err: any) {
+    console.error('[RSM Accounts Query Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // GET /api/accounts/:id

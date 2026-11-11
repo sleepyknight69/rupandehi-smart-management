@@ -135,9 +135,9 @@ export class InventoryService {
     }>();
 
     for (const op of yearStocks) {
-      const opQty = op.opening_qty || 0;
-      const opVal = roundMoney(op.opening_value || 0);
-      const opCost = op.opening_cost_per_unit || 0;
+      const opQty = Number(op.opening_qty) || 0;
+      const opVal = roundMoney(Number(op.opening_value) || 0);
+      const opCost = Number(op.opening_cost_per_unit) || 0;
       const avg = opQty > 0 ? opVal / opQty : opCost;
 
       resultMap.set(op.item_id, {
@@ -172,16 +172,20 @@ export class InventoryService {
         resultMap.set(m.item_id, s);
       }
 
-      if (m.quantity_change > 0) {
-        s.inwardQty += m.quantity_change;
-        s.inwardValue += m.total_cost;
-        const newQty = s.currentQty + m.quantity_change;
-        const newVal = (s.currentQty * s.avgCost) + m.total_cost;
+      const qChange = Number(m.quantity_change) || 0;
+      const tCost = Number(m.total_cost) || 0;
+      const uCost = Number(m.unit_cost) || 0;
+
+      if (qChange > 0) {
+        s.inwardQty += qChange;
+        s.inwardValue += tCost;
+        const newQty = s.currentQty + qChange;
+        const newVal = (s.currentQty * s.avgCost) + tCost;
         s.currentQty = newQty;
         s.currentValue = newVal;
-        s.avgCost = s.currentQty > 0 ? s.currentValue / s.currentQty : m.unit_cost;
+        s.avgCost = s.currentQty > 0 ? s.currentValue / s.currentQty : uCost;
       } else {
-        const outQty = Math.abs(m.quantity_change);
+        const outQty = Math.abs(qChange);
         s.outwardQty += outQty;
         const outCost = outQty * s.avgCost;
         s.outwardValue += outCost;

@@ -181,6 +181,86 @@ export class AccountingService {
   }
 
   /**
+   * High-performance batch method: Fetch current balances for ALL accounts in a fiscal year
+   * in just 2 queries instead of 2N queries (avoiding timeouts on cloud databases).
+   */
+  static async getAllAccountsBalance(fiscalYearId: number): Promise<Map<number, {
+    balance: number;
+    balanceType: 'DR' | 'CR';
+    openingBalance: number;
+    openingBalanceType: 'DR' | 'CR';
+  }>> {
+    // 1. Get all opening balances for this fiscal year
+    const obRows = await dbHelper.all(
+      'SELECT account_id, opening_balance, opening_balance_type FROM account_year_balances WHERE fiscal_year_id = ?',
+      [fiscalYearId]
+    );
+
+    // 2. Sum journal movements for this fiscal year grouped by account_id
+    const movements = await dbHelper.all(
+      `SELECT 
+         jel.account_id,
+         COALESCE(SUM(jel.debit), 0) as total_debit,
+         COALESCE(SUM(jel.credit), 0) as total_credit
+       FROM journal_entry_lines jel
+       JOIN journal_entries je ON jel.journal_entry_id = je.id
+       WHERE je.fiscal_year_id = ?
+         AND je.is_cancelled = 0
+       GROUP BY jel.account_id`,
+      [fiscalYearId]
+    );
+
+    const resultMap = new Map<number, {
+      balance: number;
+      balanceType: 'DR' | 'CR';
+      openingBalance: number;
+      openingBalanceType: 'DR' | 'CR';
+    }>();
+
+    for (const ob of obRows) {
+      const opBal = roundMoney(Number(ob.opening_balance) || 0);
+      const opType = (ob.opening_balance_type || 'DR') as 'DR' | 'CR';
+      resultMap.set(ob.account_id, {
+        balance: opBal,
+        balanceType: opType,
+        openingBalance: opBal,
+        openingBalanceType: opType
+      });
+    }
+
+    const movMap = new Map<number, { debit: number; credit: number }>();
+    for (const m of movements) {
+      movMap.set(m.account_id, {
+        debit: roundMoney(Number(m.total_debit) || 0),
+        credit: roundMoney(Number(m.total_credit) || 0)
+      });
+    }
+
+    const allAccountIds = new Set([...resultMap.keys(), ...movMap.keys()]);
+    for (const accId of allAccountIds) {
+      const ob = resultMap.get(accId) || {
+        balance: 0,
+        balanceType: 'DR' as const,
+        openingBalance: 0,
+        openingBalanceType: 'DR' as const
+      };
+      const mov = movMap.get(accId) || { debit: 0, credit: 0 };
+
+      let net = (ob.openingBalanceType === 'DR' ? ob.openingBalance : -ob.openingBalance) + mov.debit - mov.credit;
+      net = roundMoney(net);
+
+      resultMap.set(accId, {
+        balance: Math.abs(net),
+        balanceType: net >= 0 ? 'DR' : 'CR',
+        openingBalance: ob.openingBalance,
+        openingBalanceType: ob.openingBalanceType
+      });
+    }
+
+    return resultMap;
+  }
+
+  /**
    * Safe document number generator scoped to fiscal year and document type
    */
   static async generateDocumentNumber(prefix: string, fiscalYearId: number, tableName: string, column: string): Promise<string> {

@@ -151,17 +151,18 @@ export async function seedInitialData(): Promise<void> {
     }
   }
 
-  // 8. Auto-populate complete BUSY masters (582 items, 447 accounts) if missing
+  // 8. Auto-synchronize master records (upsert missing accounts, items, groups, units)
   const currentItemCount = (await dbHelper.get('SELECT COUNT(*) as c FROM items'))?.c || 0;
-  if (currentItemCount < 100 && !(global as any).__RSM_IMPORTING_BUSY__) {
+  const currentAccCount = (await dbHelper.get('SELECT COUNT(*) as c FROM accounts'))?.c || 0;
+  if ((currentItemCount < 586 || currentAccCount < 454) && !(global as any).__RSM_IMPORTING_BUSY__) {
     (global as any).__RSM_IMPORTING_BUSY__ = true;
     try {
-      console.log(`[RSM Bootstrap] Auto-importing complete BUSY masters (found only ${currentItemCount} items)...`);
+      console.log(`[RSM Bootstrap] Auto-syncing complete masters (found ${currentItemCount} items, ${currentAccCount} accounts)...`);
       const { importBusyMasters } = await import('../scripts/importBusyMasters');
       await importBusyMasters();
-      console.log('[RSM Bootstrap] BUSY masters auto-import completed.');
+      console.log('[RSM Bootstrap] Master records auto-sync completed.');
     } catch (e: any) {
-      console.warn('[RSM Bootstrap] Notice: Could not auto-import Busy masters during seed:', e.message);
+      console.warn('[RSM Bootstrap] Notice: Could not auto-sync masters during seed:', e.message);
     } finally {
       (global as any).__RSM_IMPORTING_BUSY__ = false;
     }

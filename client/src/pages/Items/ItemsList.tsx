@@ -303,13 +303,13 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
                           </span>
                         </td>
                         <td className="px-3.5 py-2.5 text-right font-mono text-slate-500">
-                          {itm.mrp ? itm.mrp.toFixed(2) : '—'}
+                          {itm.mrp ? Number(itm.mrp).toFixed(2) : '—'}
                         </td>
                         <td className="px-3.5 py-2.5 text-right font-mono font-semibold text-rsm-700">
-                          {itm.selling_price.toFixed(2)}
+                          {Number(itm.selling_price || 0).toFixed(2)}
                         </td>
                         <td className="px-3.5 py-2.5 text-right font-mono text-slate-700">
-                          {itm.purchase_price.toFixed(2)}
+                          {Number(itm.purchase_price || 0).toFixed(2)}
                         </td>
                         <td className="px-3.5 py-2.5 text-center font-mono text-[10px]">
                           {itm.tax_category === 'EXEMPT' ? (
