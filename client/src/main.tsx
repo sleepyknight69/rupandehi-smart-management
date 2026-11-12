@@ -23,6 +23,15 @@ if (typeof window !== 'undefined') {
 // Initialize user's preferred font size scaling
 initFontSize();
 
+// 3. Register Service Worker for cold start resilience and offline caching
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('SW registration skipped:', err);
+    });
+  });
+}
+
 const rootElement = document.getElementById('root');
 if (rootElement) {
   ReactDOM.createRoot(rootElement).render(

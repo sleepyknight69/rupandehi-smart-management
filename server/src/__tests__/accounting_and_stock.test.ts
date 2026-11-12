@@ -168,6 +168,7 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
     });
 
     it('blocks negative stock by default with actionable error message', async () => {
+      await dbHelper.run('UPDATE business_settings SET allow_negative_stock = 0 WHERE id = 1');
       const fy = await dbHelper.get('SELECT id FROM fiscal_years LIMIT 1');
       const item = await dbHelper.get('SELECT id, name, code FROM items WHERE code LIKE ? ORDER BY id DESC LIMIT 1', ['TEST-BOOK-%']);
 
@@ -185,6 +186,7 @@ describe('RSM Core Accounting & Inventory Engine Tests', () => {
           unitCost: 150
         });
       }, /Insufficient stock for item/);
+      await dbHelper.run('UPDATE business_settings SET allow_negative_stock = 1 WHERE id = 1');
     });
   });
 
