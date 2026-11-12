@@ -128,22 +128,22 @@ router.get('/overview', requireActiveAdmin, async (req: Request, res: Response) 
 
   // 8. Monthly Trends for Chart (Sales vs Purchases across the year)
   const monthlySales = await dbHelper.all(
-    `SELECT substr(date_bs, 1, 7) as month_bs, substr(date_ad, 1, 7) as month_ad,
+    `SELECT substr(date_bs, 1, 7) as month_bs, ANY_VALUE(substr(date_ad, 1, 7)) as month_ad,
        COALESCE(SUM(total_amount), 0) as sales_total
      FROM sales_invoices
      WHERE fiscal_year_id = ? AND status = 'POSTED'
-     GROUP BY substr(date_ad, 1, 7)
-     ORDER BY month_ad ASC LIMIT 12`,
+     GROUP BY substr(date_bs, 1, 7)
+     ORDER BY month_bs ASC LIMIT 12`,
     [fiscalYearId]
   );
 
   const monthlyPurchases = await dbHelper.all(
-    `SELECT substr(date_bs, 1, 7) as month_bs, substr(date_ad, 1, 7) as month_ad,
+    `SELECT substr(date_bs, 1, 7) as month_bs, ANY_VALUE(substr(date_ad, 1, 7)) as month_ad,
        COALESCE(SUM(total_amount), 0) as purchase_total
      FROM purchase_invoices
      WHERE fiscal_year_id = ? AND status = 'POSTED'
-     GROUP BY substr(date_ad, 1, 7)
-     ORDER BY month_ad ASC LIMIT 12`,
+     GROUP BY substr(date_bs, 1, 7)
+     ORDER BY month_bs ASC LIMIT 12`,
     [fiscalYearId]
   );
 
@@ -185,7 +185,7 @@ router.get('/overview', requireActiveAdmin, async (req: Request, res: Response) 
      JOIN items i ON sii.item_id = i.id
      LEFT JOIN units u ON i.unit_id = u.id
      WHERE s.fiscal_year_id = ? AND s.status = 'POSTED'
-     GROUP BY i.id
+     GROUP BY i.id, i.name, i.code, u.symbol
      ORDER BY total_amount DESC LIMIT 5`,
     [fiscalYearId]
   );
