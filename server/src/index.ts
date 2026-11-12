@@ -204,7 +204,12 @@ app.get('/api/debug/items-check', async (req: Request, res: Response) => {
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
-  app.get('*', (req: Request, res: Response) => {
+  // Use app.all so that any method (GET, POST, HEAD) hitting non-API paths safely returns the SPA index.html
+  // without triggering browser "Confirm Form Resubmission" or 404 crashes
+  app.all('*', (req: Request, res: Response) => {
+    if (req.path.startsWith('/api')) {
+      return res.status(404).json({ success: false, error: `API route not found: ${req.method} ${req.path}` });
+    }
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }

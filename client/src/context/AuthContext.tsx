@@ -80,7 +80,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
     };
     window.addEventListener('rsm_unauthorized', handleUnauthorized);
-    return () => window.removeEventListener('rsm_unauthorized', handleUnauthorized);
+
+    // Keep-alive heartbeat: ping /api/health every 4 minutes so Render never spins down while tab is open
+    const heartbeat = setInterval(() => {
+      fetch('/api/health').catch(() => {});
+    }, 4 * 60 * 1000);
+
+    return () => {
+      window.removeEventListener('rsm_unauthorized', handleUnauthorized);
+      clearInterval(heartbeat);
+    };
   }, []);
 
   const login = (token: string, newUser: User, newSettings: BusinessSettings) => {

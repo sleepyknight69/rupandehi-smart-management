@@ -35,6 +35,20 @@ export const App: React.FC = () => {
   const [currentNav, setCurrentNav] = useState<NavItemKey>('overview');
   const [navParams, setNavParams] = useState<any>({});
   const [selectedLedgerAccountId, setSelectedLedgerAccountId] = useState<number | null>(null);
+  const [serverConnecting, setServerConnecting] = useState(false);
+
+  React.useEffect(() => {
+    const handleConnecting = () => setServerConnecting(true);
+    const handleConnected = () => setServerConnecting(false);
+
+    window.addEventListener('rsm_server_connecting', handleConnecting);
+    window.addEventListener('rsm_server_connected', handleConnected);
+
+    return () => {
+      window.removeEventListener('rsm_server_connecting', handleConnecting);
+      window.removeEventListener('rsm_server_connected', handleConnected);
+    };
+  }, []);
 
   const handleNavigate = (nav: NavItemKey, params?: any) => {
     setCurrentNav(nav);
@@ -60,16 +74,27 @@ export const App: React.FC = () => {
   if (!user) {
     return (
       <>
+        {serverConnecting && (
+          <div className="bg-amber-600 text-white text-xs font-medium py-1.5 px-4 text-center sticky top-0 z-50 flex items-center justify-center gap-2 shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+            <span>Connecting to cloud server... Cloud instance is waking up, retrying automatically.</span>
+          </div>
+        )}
         <GlobalAlertModal />
         <Login />
       </>
     );
   }
 
-
   // Main Authenticated Application Layout
   return (
     <>
+      {serverConnecting && (
+        <div className="bg-amber-600 text-white text-xs font-medium py-1.5 px-4 text-center sticky top-0 z-50 flex items-center justify-center gap-2 shadow-xs">
+          <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+          <span>Connecting to cloud server... Cloud instance is waking up, retrying automatically.</span>
+        </div>
+      )}
       <GlobalAlertModal />
       <Layout currentNav={currentNav} onNavigate={handleNavigate}>
       {/* 0. Master Gateway */}

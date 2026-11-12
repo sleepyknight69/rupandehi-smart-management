@@ -16,7 +16,8 @@ export class ApiError extends Error {
 
 export async function apiRequest<T = any>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  retryCount = 0
 ): Promise<T> {
   const token = localStorage.getItem('rsm_token');
 
@@ -30,12 +31,19 @@ export async function apiRequest<T = any>(
   }
 
   let response: Response;
+  const isGet = !options.method || options.method === 'GET';
+
   try {
     response = await fetch(`${API_BASE}${endpoint}`, {
       ...options,
       headers
     });
   } catch (netErr: any) {
+    if (isGet && retryCount < 3) {
+      window.dispatchEvent(new CustomEvent('rsm_server_connecting', { detail: { retry: retryCount + 1 } }));
+      await new Promise(r => setTimeout(r, 2000 * (retryCount + 1)));
+      return apiRequest<T>(endpoint, options, retryCount + 1);
+    }
     const friendlyMsg = getFriendlyErrorMessage(netErr);
     showPopupAlert(friendlyMsg, 'Connection Error');
     throw new ApiError(friendlyMsg, 0);
@@ -57,6 +65,17 @@ export async function apiRequest<T = any>(
     return blob as unknown as T;
   }
 
+  // Auto-retry cold starts: Render free tier returns 502/503/504 while spinning up
+  if ((response.status === 502 || response.status === 503 || response.status === 504) && isGet) {
+    if (retryCount < 4) {
+      window.dispatchEvent(new CustomEvent('rsm_server_connecting', { detail: { retry: retryCount + 1, status: response.status } }));
+      await new Promise(r => setTimeout(r, 2500));
+      return apiRequest<T>(endpoint, options, retryCount + 1);
+    }
+  }
+
+  window.dispatchEvent(new Event('rsm_server_connected'));
+
   let data: any = {};
   try {
     data = await response.json();
@@ -65,7 +84,7 @@ export async function apiRequest<T = any>(
   }
 
   if (!response.ok) {
-    const rawError = data.error || data.message || `Request failed with status ${response.status}`;
+    const rawError = data.error || data.message || `Server is temporarily starting up (Status ${response.status}). Please wait a few seconds and retry.`;
     const friendlyMsg = getFriendlyErrorMessage(rawError);
 
     if (response.status === 401 && !endpoint.includes('/auth/login')) {
