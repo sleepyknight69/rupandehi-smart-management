@@ -7,6 +7,7 @@ import { requireAuth, JWT_SECRET } from '../middleware/auth';
 import { loginLimiter, passwordResetLimiter } from '../middleware/rateLimiter';
 import { EmailService } from '../services/email';
 import { TenantService } from '../services/tenant';
+import { MasterAdminAuthService } from '../services/masterAdminAuth';
 
 const router = Router();
 
@@ -21,6 +22,29 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
     }
 
     const trimmed = username.trim();
+
+    // 1. Check if credentials belong to a Master Admin operator
+    const masterAdmin = await dbHelper.get(
+      'SELECT * FROM master_admins WHERE (LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)) AND is_active = 1',
+      [trimmed, trimmed]
+    );
+
+    if (masterAdmin) {
+      const isMasterMatch = await bcrypt.compare(password, masterAdmin.password_hash);
+      if (isMasterMatch) {
+        const authResult = await MasterAdminAuthService.login(trimmed, password, req.ip || '');
+        res.json({
+          success: true,
+          isMasterAdmin: true,
+          token: authResult.token,
+          masterAdmin: authResult.admin,
+          redirectTo: '/master'
+        });
+        return;
+      }
+    }
+
+    // 2. Otherwise authenticate regular business user
     const user = await dbHelper.get(
       'SELECT * FROM users WHERE username = ? OR LOWER(email) = LOWER(?)',
       [trimmed, trimmed]

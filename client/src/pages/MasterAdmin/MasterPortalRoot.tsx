@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { MasterLogin } from './MasterLogin';
 import { MasterAdminLayout, MasterNavKey } from './MasterAdminLayout';
 import { MasterDashboard } from './MasterDashboard';
 import { MasterBusinessesList } from './MasterBusinessesList';
@@ -33,12 +32,8 @@ export const MasterPortalRoot: React.FC<MasterPortalRootProps> = ({
   }
 
   if (!masterAdmin) {
-    return (
-      <MasterLogin
-        onSuccess={() => setCurrentNav('dashboard')}
-        onBackToPortal={onExitToPortal}
-      />
-    );
+    onExitToPortal();
+    return null;
   }
 
   const handleNavigate = (nav: MasterNavKey, params?: any) => {

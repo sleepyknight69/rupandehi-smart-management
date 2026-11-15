@@ -52,7 +52,7 @@ export async function bootstrapMasterAdmin(options?: {
   if (existing) {
     await dbHelper.run(
       `UPDATE master_admins 
-       SET password_hash = ?, full_name = ?, is_active = 1, mfa_enabled = 1, updated_at = ?
+       SET password_hash = ?, full_name = ?, is_active = 1, mfa_enabled = 0, updated_at = ?
        WHERE id = ?`,
       [hash, fullName, now, existing.id]
     );
@@ -60,7 +60,7 @@ export async function bootstrapMasterAdmin(options?: {
   } else {
     await dbHelper.run(
       `INSERT INTO master_admins (email, username, password_hash, full_name, is_active, mfa_enabled, role, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 1, 1, 'SUPER_ADMIN', ?, ?)`,
+       VALUES (?, ?, ?, ?, 1, 0, 'SUPER_ADMIN', ?, ?)`,
       [email, username, hash, fullName, now, now]
     );
     console.log(`[RSM Security] New Master Admin (${email}) bootstrapped successfully.`);

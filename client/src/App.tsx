@@ -33,7 +33,7 @@ import { MasterPortalRoot } from './pages/MasterAdmin/MasterPortalRoot';
 import { BusinessSupportHub } from './pages/Support/BusinessSupportHub';
 
 export const App: React.FC = () => {
-  const { user, settings, loading } = useAuth();
+  const { user, masterAdmin, settings, loading } = useAuth();
   const [portalMode, setPortalMode] = useState<'BUSINESS' | 'MASTER'>(() => {
     return window.location.hash.includes('master') || window.location.pathname.startsWith('/master')
       ? 'MASTER'
@@ -77,13 +77,17 @@ export const App: React.FC = () => {
     );
   }
 
-  // Master Admin Portal Route
-  if (portalMode === 'MASTER') {
+  // Master Admin Portal Route (Active Master Admin Session)
+  if (masterAdmin && (!user || portalMode === 'MASTER')) {
     return (
       <>
         <GlobalAlertModal />
         <MasterPortalRoot
-          onExitToPortal={() => setPortalMode('BUSINESS')}
+          onExitToPortal={() => {
+            if (user) {
+              setPortalMode('BUSINESS');
+            }
+          }}
           onNavigateToBusinessPortalSupport={(bizId) => {
             setPortalMode('BUSINESS');
             setCurrentNav('overview');
@@ -104,7 +108,9 @@ export const App: React.FC = () => {
           </div>
         )}
         <GlobalAlertModal />
-        <Login onOpenMasterPortal={() => setPortalMode('MASTER')} />
+        <Login
+          onLoginSuccess={(mode) => setPortalMode(mode)}
+        />
       </>
     );
   }

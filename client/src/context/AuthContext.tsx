@@ -32,6 +32,7 @@ interface AuthContextType {
   masterAdmin: MasterAdmin | null;
   masterAdminLoading: boolean;
   loginMasterAdmin: (emailOrUsername: string, password: string) => Promise<{ requiresMfa: boolean; mfaToken?: string; user?: any; token?: string; mfaCodePreview?: string }>;
+  loginAsMasterAdmin: (token: string, admin: MasterAdmin) => void;
   verifyMasterAdminMfa: (mfaToken: string, code: string) => Promise<void>;
   logoutMasterAdmin: () => Promise<void>;
   refreshMasterAdmin: () => Promise<void>;
@@ -235,6 +236,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginAsMasterAdmin = (token: string, admin: MasterAdmin) => {
+    localStorage.setItem('rsm_master_admin_token', token);
+    setMasterAdmin(admin);
+  };
+
   const logoutMasterAdmin = async () => {
     try {
       await api.post('/master/auth/logout');
@@ -286,6 +292,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         masterAdmin,
         masterAdminLoading,
         loginMasterAdmin,
+        loginAsMasterAdmin,
         verifyMasterAdminMfa,
         logoutMasterAdmin,
         refreshMasterAdmin: fetchMasterAdminMe,

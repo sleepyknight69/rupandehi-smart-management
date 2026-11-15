@@ -19,11 +19,12 @@ import { useAuth } from '../context/AuthContext';
 import { Modal } from '../components/Modal';
 
 interface LoginProps {
+  onLoginSuccess?: (mode: 'BUSINESS' | 'MASTER') => void;
   onOpenMasterPortal?: () => void;
 }
 
-export const Login: React.FC<LoginProps> = ({ onOpenMasterPortal }) => {
-  const { login } = useAuth();
+export const Login: React.FC<LoginProps> = ({ onLoginSuccess, onOpenMasterPortal }) => {
+  const { login, loginAsMasterAdmin } = useAuth();
   const [tab, setTab] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
 
   // Login form state
@@ -58,10 +59,21 @@ export const Login: React.FC<LoginProps> = ({ onOpenMasterPortal }) => {
 
     try {
       const res = await api.post('/auth/login', { username, password });
+      if (res.isMasterAdmin && res.token && res.masterAdmin) {
+        loginAsMasterAdmin(res.token, res.masterAdmin);
+        if (onLoginSuccess) {
+          onLoginSuccess('MASTER');
+        }
+        return;
+      }
+
       if (res.token && res.user) {
         login(res.token, res.user, res.settings, res.activeBusinessId);
+        if (onLoginSuccess) {
+          onLoginSuccess('BUSINESS');
+        }
       } else {
-        setError(res.message || 'Invalid login response');
+        setError(res.error || res.message || 'Invalid login response');
       }
     } catch (err: any) {
       setError(err.message || 'Failed to authenticate. Please check credentials.');
@@ -237,7 +249,7 @@ export const Login: React.FC<LoginProps> = ({ onOpenMasterPortal }) => {
                     className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-md shadow-xs text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden disabled:opacity-50 transition-colors"
                   >
                     <LogIn className="w-4 h-4" />
-                    <span>{loading ? 'Authenticating...' : 'Sign In to Business'}</span>
+                    <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
                   </button>
                 </div>
 
@@ -245,10 +257,18 @@ export const Login: React.FC<LoginProps> = ({ onOpenMasterPortal }) => {
                 <div className="mt-4 pt-3 border-t border-slate-100 bg-slate-50 -mx-6 -mb-6 sm:-mx-8 sm:-mb-8 p-4 rounded-b-xl">
                   <div className="flex items-start gap-2">
                     <KeyRound className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                    <div className="text-[11px] text-slate-600 leading-relaxed">
-                      <span className="font-semibold text-slate-800">Initial Setup:</span>{' '}
-                      Use user <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">Rupandehi</span> and password{' '}
-                      <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">Shriamsh</span>.
+                    <div className="text-[11px] text-slate-600 leading-relaxed space-y-1">
+                      <div>
+                        <span className="font-semibold text-slate-800">Business Login:</span>{' '}
+                        <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">Rupandehi</span> /{' '}
+                        <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">Shriamsh</span>
+                      </div>
+                      <div>
+                        <span className="font-semibold text-slate-800">Master Admin:</span>{' '}
+                        <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">masteradmin</span> /{' '}
+                        <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">MasterAdmin2026!PlatformSecure</span>
+                        <span className="text-slate-400 ml-1">(auto-redirects to Master Admin)</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -418,19 +438,7 @@ export const Login: React.FC<LoginProps> = ({ onOpenMasterPortal }) => {
           </div>
         </div>
 
-        {/* Platform Operator Master Admin Link */}
-        {onOpenMasterPortal && (
-          <div className="mt-4 text-center">
-            <button
-              type="button"
-              onClick={onOpenMasterPortal}
-              className="text-xs font-semibold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5 py-1 px-3 rounded hover:bg-slate-200 transition-colors"
-            >
-              <ShieldCheck className="w-4 h-4 text-purple-600" />
-              <span>Platform Operator? Master Admin Portal Login &rarr;</span>
-            </button>
-          </div>
-        )}
+        {/* Modal */}
       </div>
 
       {/* Forgot Password Modal */}

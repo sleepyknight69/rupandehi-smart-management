@@ -71,33 +71,7 @@ export class MasterAdminAuthService {
 
     const now = new Date().toISOString();
 
-    // If MFA is required
-    if (admin.mfa_enabled === 1) {
-      // Generate 6-digit numeric MFA code
-      const mfaCode = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // 10 minutes
-
-      await dbHelper.run(
-        'INSERT INTO master_admin_mfa_codes (admin_id, code, expires_at, used, created_at) VALUES (?, ?, ?, 0, ?)',
-        [admin.id, mfaCode, expiresAt, now]
-      );
-
-      const mfaToken = jwt.sign(
-        { adminId: admin.id, stage: 'MFA_CHALLENGE' },
-        MASTER_ADMIN_JWT_SECRET,
-        { expiresIn: '10m' }
-      );
-
-      console.log(`[Master Admin MFA] Challenge issued for ${admin.email}. Code: ${mfaCode}`);
-
-      return {
-        requiresMfa: true,
-        mfaToken,
-        mfaCodePreview: mfaCode
-      };
-    }
-
-    // Direct session (if MFA was explicitly disabled by admin)
+    // Direct session - MFA removed
     const sessionId = crypto.randomUUID();
     const sessionExpiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
 
@@ -127,7 +101,7 @@ export class MasterAdminAuthService {
         username: admin.username,
         fullName: admin.full_name,
         role: admin.role,
-        mfaEnabled: Boolean(admin.mfa_enabled)
+        mfaEnabled: false
       }
     };
   }

@@ -31,14 +31,11 @@ describe('RSM Multi-Tenant Commercial SaaS Platform Tests', () => {
       [pwdHash, 'Rupandehi']
     );
 
-    // 1. Authenticate Master Admin
+    // 1. Authenticate Master Admin directly without MFA
     const loginRes = await MasterAdminAuthService.login('masteradmin@platform.local', 'MasterAdmin2026!PlatformSecure');
-    if (loginRes.requiresMfa) {
-      const verifyRes = await MasterAdminAuthService.verifyMfa(loginRes.mfaToken!, '123456');
-      masterAdminToken = verifyRes.token;
-    } else {
-      masterAdminToken = loginRes.token!;
-    }
+    assert.strictEqual(loginRes.requiresMfa, false, 'Master Admin should not require MFA');
+    assert.ok(loginRes.token, 'Master Admin should receive direct session token');
+    masterAdminToken = loginRes.token!;
 
     // 2. Authenticate existing tenant user (BIZ-0001)
     const userLogin = await request(app)
@@ -135,12 +132,24 @@ describe('RSM Multi-Tenant Commercial SaaS Platform Tests', () => {
     assert.match(unauthorizedAttempt.body.error, /Access denied/);
   });
 
-  it('4. Business users cannot access Master Admin APIs', async () => {
+  it('4. Business users cannot access Master Admin APIs, and normal login endpoint authenticates Master Admin directly without MFA', async () => {
     const res = await request(app)
       .get('/api/master/dashboard')
       .set('Authorization', `Bearer ${biz1Token}`);
 
     assert.strictEqual(res.status, 401);
+
+    // Normal login endpoint /api/auth/login authenticates Master Admin directly without MFA
+    const normalLoginRes = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'masteradmin', password: 'MasterAdmin2026!PlatformSecure' });
+
+    assert.strictEqual(normalLoginRes.status, 200);
+    assert.strictEqual(normalLoginRes.body.success, true);
+    assert.strictEqual(normalLoginRes.body.isMasterAdmin, true);
+    assert.strictEqual(normalLoginRes.body.redirectTo, '/master');
+    assert.ok(normalLoginRes.body.token, 'Should return master admin token');
+    assert.strictEqual(normalLoginRes.body.masterAdmin.username, 'masteradmin');
   });
 
   it('5. One user can belong to multiple businesses through explicit memberships', async () => {

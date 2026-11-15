@@ -26,7 +26,7 @@ export async function seedInitialData(): Promise<void> {
     const adminHash = await bcrypt.hash(adminPassword, 10);
     await dbHelper.run(
       `INSERT INTO master_admins (email, username, password_hash, full_name, is_active, mfa_enabled, role, created_at, updated_at)
-       VALUES (?, ?, ?, 'Platform Master Operator', 1, 1, 'SUPER_ADMIN', ?, ?)`,
+       VALUES (?, ?, ?, 'Platform Master Operator', 1, 0, 'SUPER_ADMIN', ?, ?)`,
       [adminEmail, adminUsername, adminHash, now, now]
     );
     console.log(`[RSM Bootstrap] Master Admin initialized: ${adminEmail} / ${adminUsername}`);
