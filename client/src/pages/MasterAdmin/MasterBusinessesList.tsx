@@ -50,16 +50,19 @@ export const MasterBusinessesList: React.FC<MasterBusinessesListProps> = ({ onNa
     try {
       const query = new URLSearchParams({
         page: String(page),
-        limit: '15',
-        search,
-        status: statusFilter,
-        businessType: typeFilter
+        limit: '20',
+        search: search.trim(),
+        status: statusFilter === 'ALL' ? '' : statusFilter,
+        type: typeFilter === 'ALL' ? '' : typeFilter,
+        businessType: typeFilter === 'ALL' ? '' : typeFilter
       });
       const res = await api.get(`/master/businesses?${query.toString()}`);
       if (res.success) {
         setBusinesses(res.businesses || []);
-        setTotalPages(res.pagination?.totalPages || 1);
-        setTotalCount(res.pagination?.total || 0);
+        const total = res.pagination?.total ?? res.total ?? (res.businesses ? res.businesses.length : 0);
+        const pages = res.pagination?.totalPages ?? res.totalPages ?? 1;
+        setTotalPages(pages);
+        setTotalCount(total);
       }
     } catch (err: any) {
       console.error(err);

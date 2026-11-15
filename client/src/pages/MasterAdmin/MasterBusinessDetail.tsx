@@ -75,7 +75,7 @@ export const MasterBusinessDetail: React.FC<MasterBusinessDetailProps> = ({
       const res = await api.get(`/master/businesses/${businessId}`);
       if (res.success) {
         setBusiness(res.business);
-        setUsers(res.users || []);
+        setUsers(res.users || res.members || []);
         setUsage(res.usage || {});
         setInternalNotes(res.business.internal_notes || '');
         setAuditLogs(res.auditLogs || []);

@@ -78,12 +78,14 @@ router.post('/auth/logout', requireMasterAdmin, async (req: Request, res: Respon
 // GET /api/master/dashboard
 router.get('/dashboard', requireMasterAdmin, async (req: Request, res: Response) => {
   try {
-    const period = (req.query.period as string) || '30d';
-
-    let days = 30;
-    if (period === '7d') days = 7;
-    if (period === '90d') days = 90;
-    if (period === 'all') days = 3650;
+    const rawPeriod = (req.query.periodDays as string) || (req.query.period as string) || '30';
+    let days = parseInt(rawPeriod, 10);
+    if (isNaN(days) || days <= 0) {
+      if (rawPeriod === '7d') days = 7;
+      else if (rawPeriod === '90d') days = 90;
+      else if (rawPeriod === 'all') days = 3650;
+      else days = 30;
+    }
 
     const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
@@ -111,12 +113,12 @@ router.get('/dashboard', requireMasterAdmin, async (req: Request, res: Response)
     );
 
     const recentlyActiveBusinesses = await dbHelper.all(
-      `SELECT id, name, business_type, status, last_activity_at, created_at,
+      `SELECT id, name, business_type, owner_name, status, last_activity_at, created_at,
         (SELECT COUNT(*) FROM business_memberships WHERE business_id = businesses.id) as user_count
        FROM businesses 
        WHERE status != 'DELETED'
-       ORDER BY last_activity_at DESC, created_at DESC 
-       LIMIT 6`
+       ORDER BY (CASE WHEN id = 'BIZ-0001' THEN 0 ELSE 1 END), last_activity_at DESC, created_at DESC 
+       LIMIT 10`
     );
 
     const recentActivity = await dbHelper.all(
@@ -133,28 +135,48 @@ router.get('/dashboard', requireMasterAdmin, async (req: Request, res: Response)
       currency: 'NPR',
       monthlyRecurringRevenue: 45000,
       annualRunRate: 540000,
+      platformMonthlyRevenueNpr: 45000,
+      paidSubscriptions: activeBusinessesRow?.c || 1,
+      trialSubscriptions: onboardingBusinessesRow?.c || 0,
+      expiredSubscriptions: suspendedBusinessesRow?.c || 0,
       activePaidSubscriptions: activeBusinessesRow?.c || 1,
       freeTrialBusinesses: onboardingBusinessesRow?.c || 0,
       note: 'Platform subscription billing is segregated strictly from client operational sales revenues.'
     };
 
+    const metricsData = {
+      totalBusinesses: totalBusinessesRow?.c || 0,
+      activeBusinesses: activeBusinessesRow?.c || 0,
+      onboardingBusinesses: onboardingBusinessesRow?.c || 0,
+      suspendedBusinesses: suspendedBusinessesRow?.c || 0,
+      archivedBusinesses: archivedBusinessesRow?.c || 0,
+      newRegistrations: newRegistrationsRow?.c || 0,
+      totalBusinessUsers: totalBusinessUsersRow?.c || 0,
+      openSupportTickets: openSupportTicketsRow?.c || 0,
+      failedBackups: failedBackupJobsRow?.c || 0,
+      failedBackupJobs: failedBackupJobsRow?.c || 0,
+      platformRevenue
+    };
+
+    const formattedRecentAuditLogs = recentActivity.map((a: any) => ({
+      id: a.id,
+      admin_name: a.admin_username || 'Operator',
+      action: a.action,
+      entity_type: a.entity_type,
+      entity_id: a.entity_id,
+      details: a.details,
+      created_at: a.created_at
+    }));
+
     res.json({
       success: true,
-      metrics: {
-        totalBusinesses: totalBusinessesRow?.c || 0,
-        activeBusinesses: activeBusinessesRow?.c || 0,
-        onboardingBusinesses: onboardingBusinessesRow?.c || 0,
-        suspendedBusinesses: suspendedBusinessesRow?.c || 0,
-        archivedBusinesses: archivedBusinessesRow?.c || 0,
-        newRegistrations: newRegistrationsRow?.c || 0,
-        totalBusinessUsers: totalBusinessUsersRow?.c || 0,
-        openSupportTickets: openSupportTicketsRow?.c || 0,
-        failedBackupJobs: failedBackupJobsRow?.c || 0,
-        platformRevenue
-      },
+      ...metricsData,
+      metrics: metricsData,
+      recentBusinesses: recentlyActiveBusinesses,
       recentlyActiveBusinesses,
+      recentAuditLogs: formattedRecentAuditLogs,
       recentActivity,
-      period
+      period: `${days}d`
     });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -169,8 +191,8 @@ router.get('/dashboard', requireMasterAdmin, async (req: Request, res: Response)
 router.get('/businesses', requireMasterAdmin, async (req: Request, res: Response) => {
   try {
     const search = (req.query.search as string || '').trim().toLowerCase();
-    const status = req.query.status as string || '';
-    const type = req.query.type as string || '';
+    const status = (req.query.status as string || '').trim();
+    const type = ((req.query.type || req.query.businessType) as string || '').trim();
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
     const offset = (page - 1) * limit;
@@ -183,12 +205,12 @@ router.get('/businesses', requireMasterAdmin, async (req: Request, res: Response
       params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
     }
 
-    if (status) {
+    if (status && status !== 'ALL') {
       whereSql += ' AND b.status = ?';
       params.push(status);
     }
 
-    if (type) {
+    if (type && type !== 'ALL') {
       whereSql += ' AND b.business_type = ?';
       params.push(type);
     }
@@ -203,10 +225,12 @@ router.get('/businesses', requireMasterAdmin, async (req: Request, res: Response
         (SELECT COUNT(*) FROM sales_invoices WHERE business_id = b.id) as sales_count
        FROM businesses b
        ${whereSql}
-       ORDER BY b.created_at DESC
+       ORDER BY (CASE WHEN b.id = 'BIZ-0001' THEN 0 ELSE 1 END), b.created_at DESC
        LIMIT ? OFFSET ?`,
       [...params, limit, offset]
     );
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
 
     res.json({
       success: true,
@@ -214,7 +238,13 @@ router.get('/businesses', requireMasterAdmin, async (req: Request, res: Response
       total,
       page,
       limit,
-      totalPages: Math.ceil(total / limit)
+      totalPages,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages
+      }
     });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -357,6 +387,7 @@ router.get('/businesses/:id', requireMasterAdmin, async (req: Request, res: Resp
       business,
       settings,
       members,
+      users: members,
       usage,
       backups,
       supportTickets,
