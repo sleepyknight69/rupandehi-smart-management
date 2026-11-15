@@ -19,6 +19,8 @@ import calendarRoutes from './routes/calendar';
 import documentsRoutes from './routes/documents';
 import financialNotesRoutes from './routes/financialNotes';
 import salesConfirmationsRoutes from './routes/salesConfirmations';
+import masterAdminRoutes from './routes/masterAdmin';
+import businessPortalRoutes from './routes/businessPortal';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -64,6 +66,8 @@ app.use('/api/calendar', calendarRoutes);
 app.use('/api/documents', documentsRoutes);
 app.use('/api/financial-notes', financialNotesRoutes);
 app.use('/api/sales-confirmations', salesConfirmationsRoutes);
+app.use('/api/master', masterAdminRoutes);
+app.use('/api/business', businessPortalRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req: Request, res: Response) => {

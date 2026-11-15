@@ -274,7 +274,7 @@ export const PaymentSettlementModal: React.FC<PaymentSettlementModalProps> = ({
                     type="text"
                     value={chequeBank}
                     onChange={(e) => setChequeBank(e.target.value)}
-                    placeholder="e.g., NIC Asia Bank, Butwal"
+                    placeholder="e.g., Global IME Bank, Main Branch"
                     className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-md"
                   />
                 </div>

@@ -341,7 +341,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="e.g. Golpark, Butwal"
+            placeholder="e.g. City Center, Main Road"
             className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-md"
           />
         </div>

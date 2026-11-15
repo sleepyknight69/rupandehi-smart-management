@@ -3,14 +3,16 @@ import { Sidebar, NavItemKey } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { MobileBottomNav } from './MobileBottomNav';
+import { AnnouncementsBanner } from './AnnouncementsBanner';
 
 interface LayoutProps {
   currentNav: NavItemKey;
   onNavigate: (nav: NavItemKey, params?: any) => void;
+  onOpenMasterPortal?: () => void;
   children: React.ReactNode;
 }
 
-export const Layout: React.FC<LayoutProps> = ({ currentNav, onNavigate, children }) => {
+export const Layout: React.FC<LayoutProps> = ({ currentNav, onNavigate, onOpenMasterPortal, children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchPaletteOpen, setSearchPaletteOpen] = useState(false);
 
@@ -93,9 +95,11 @@ export const Layout: React.FC<LayoutProps> = ({ currentNav, onNavigate, children
           onToggleMobileSidebar={() => setMobileOpen(true)}
           onNavigate={onNavigate}
           onOpenSearch={() => setSearchPaletteOpen(true)}
+          onOpenMasterPortal={onOpenMasterPortal}
         />
 
         <main className="flex-1 p-3 sm:p-4 md:p-6 max-w-7xl w-full mx-auto pb-20 md:pb-6">
+          <AnnouncementsBanner />
           {children}
         </main>
       </div>

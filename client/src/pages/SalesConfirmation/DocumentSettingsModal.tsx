@@ -191,11 +191,11 @@ export const DocumentSettingsModal: React.FC<DocumentSettingsModalProps> = ({
 
   // Sample data for settings preview
   const sampleData = {
-    store_name: 'NEW RUPANDEHI BOOKS AND STATIONERS',
-    store_address: 'Ward No. 4, Butwal, Rupandehi, Nepal',
-    store_pan: '300670905',
-    customer_name: 'Lumbini Pustak Pasal',
-    customer_address: 'Main Road, Butwal, Rupandehi',
+    store_name: 'SAMPLE COMMERCIAL ENTERPRISE',
+    store_address: 'Commercial Road, City Center, Nepal',
+    store_pan: '600123456',
+    customer_name: 'Sample Trading Concern',
+    customer_address: 'Main Bazaar, Market Hub',
     customer_pan: '301245678',
     fiscal_year: '2082/83 BS',
     fy_start: '2082-04-01',

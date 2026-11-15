@@ -20,7 +20,8 @@ import {
   Scale,
   FileCheck,
   Command,
-  X
+  X,
+  LifeBuoy
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -56,7 +57,8 @@ export type NavItemKey =
   | 'calendar'
   | 'reports'
   | 'documents'
-  | 'settings';
+  | 'settings'
+  | 'support';
 
 interface SidebarProps {
   currentNav: NavItemKey;
@@ -116,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {settings?.short_name || 'RSM'}
               </span>
               <span className="block text-[11px] text-slate-400 truncate max-w-[170px]">
-                {settings?.business_name || 'New Rupandehi Books'}
+                {settings?.business_name || 'My Business'}
               </span>
             </div>
           </div>
@@ -631,17 +633,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <SettingsIcon className={`w-4 h-4 ${currentNav === 'settings' ? 'text-white' : 'text-slate-400'}`} />
             <span>System Settings</span>
           </button>
+
+          {/* Support Desk */}
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate('support');
+              onCloseMobile();
+            }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
+              currentNav === 'support'
+                ? 'bg-blue-600 text-white shadow-xs font-semibold'
+                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+            }`}
+          >
+            <LifeBuoy className={`w-4 h-4 ${currentNav === 'support' ? 'text-white' : 'text-blue-400'}`} />
+            <span>Support & Help Desk</span>
+          </button>
         </nav>
 
         {/* Business details footer */}
         <div className="p-3 border-t border-slate-800/80 bg-slate-950/80 text-[11px] text-slate-400 space-y-1">
           <div className="flex items-center justify-between">
-            <span>Wholesale Mode:</span>
-            <span className="font-semibold text-emerald-400">PAN Exempt</span>
+            <span>Business Type:</span>
+            <span className="font-semibold text-emerald-400 truncate max-w-[130px]">{settings?.business_type || 'Wholesale'}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span>PAN No:</span>
-            <span className="font-mono text-slate-300">{settings?.pan_number || '300670905'}</span>
+            <span>PAN / VAT:</span>
+            <span className="font-mono text-slate-300">{settings?.pan_number || 'N/A'}</span>
           </div>
         </div>
       </aside>

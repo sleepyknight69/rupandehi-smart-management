@@ -262,17 +262,16 @@ export const ConfirmationPreview: React.FC<ConfirmationPreviewProps> = ({
           {/* 1. Centered Store Header with Logo & Meta */}
           <div className="text-center space-y-1 pb-3">
             <h1 className="text-lg font-bold uppercase tracking-wider text-slate-950 font-serif">
-              {businessSettings.business_name || 'NEW RUPANDEHI BOOKS AND STATIONERS'}
+              {businessSettings.business_name || 'Commercial Enterprise'}
             </h1>
-            <p className="text-xs text-slate-700 font-medium">
-              Wholesale Dealers in All Kinds of School, College Books & Stationery
-            </p>
             <p className="text-xs text-slate-600">
-              {businessSettings.address || 'Ward No. 4, Butwal, Rupandehi, Lumbini Province, Nepal'}
+              {businessSettings.address || 'Nepal'}
             </p>
-            <div className="text-xs font-mono font-bold text-slate-900 pt-0.5">
-              PAN Regd. No: {businessSettings.pan_number || '300670905'}
-            </div>
+            {businessSettings.pan_number && (
+              <div className="text-xs font-mono font-bold text-slate-900 pt-0.5">
+                PAN / VAT Regd. No: {businessSettings.pan_number}
+              </div>
+            )}
           </div>
 
           {/* Horizontal Divider */}

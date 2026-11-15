@@ -184,7 +184,7 @@ export const DocumentsView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ o
       return;
     }
 
-    const businessName = settings?.business_name || 'New Rupandehi Books and Stationers';
+    const businessName = settings?.business_name || 'My Business';
     const businessPan = settings?.pan_number ? `PAN: ${settings.pan_number}` : '';
 
     if (isImage) {
@@ -511,7 +511,7 @@ export const DocumentsView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ o
               rows={2}
               value={uploadNotes}
               onChange={(e) => setUploadNotes(e.target.value)}
-              placeholder="e.g. Renewed for FY 2082/83 at Butwal Sub-Metropolitan Ward 4"
+              placeholder="e.g. Renewed for FY 2082/83 at Local Municipal Ward"
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
             />
           </div>

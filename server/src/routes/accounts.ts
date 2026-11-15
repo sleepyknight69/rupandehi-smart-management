@@ -11,18 +11,21 @@ const router = Router();
 
 // GET /api/accounts/groups
 router.get('/groups', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const groups = await dbHelper.all(`
     SELECT ag.*, parent.name as parent_name,
-      (SELECT COUNT(*) FROM accounts WHERE group_id = ag.id) as accounts_count
+      (SELECT COUNT(*) FROM accounts WHERE group_id = ag.id AND (business_id = ? OR business_id IS NULL)) as accounts_count
     FROM account_groups ag
     LEFT JOIN account_groups parent ON ag.parent_id = parent.id
+    WHERE ag.business_id = ? OR ag.business_id IS NULL
     ORDER BY ag.nature, ag.name
-  `);
+  `, [businessId, businessId]);
   res.json({ success: true, groups });
 });
 
 // POST /api/accounts/groups
 router.post('/groups', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const { name, parent_id, nature } = req.body;
 
   if (!name || !nature) {
@@ -30,15 +33,18 @@ router.post('/groups', requireActiveAdmin, async (req: Request, res: Response) =
     return;
   }
 
-  const existing = await dbHelper.get('SELECT id FROM account_groups WHERE LOWER(name) = LOWER(?)', [name.trim()]);
+  const existing = await dbHelper.get(
+    'SELECT id FROM account_groups WHERE LOWER(name) = LOWER(?) AND (business_id = ? OR business_id IS NULL)',
+    [name.trim(), businessId]
+  );
   if (existing) {
     res.status(400).json({ success: false, error: `Account group '${name}' already exists.` });
     return;
   }
 
   const result = await dbHelper.run(
-    'INSERT INTO account_groups (name, parent_id, nature, is_system, is_active, created_at) VALUES (?, ?, ?, 0, 1, CURRENT_TIMESTAMP)',
-    [name.trim(), parent_id || null, nature]
+    'INSERT INTO account_groups (business_id, name, parent_id, nature, is_system, is_active, created_at) VALUES (?, ?, ?, ?, 0, 1, CURRENT_TIMESTAMP)',
+    [businessId, name.trim(), parent_id || null, nature]
   );
 
   const created = await dbHelper.get('SELECT * FROM account_groups WHERE id = ?', [result.lastInsertRowid]);
@@ -96,15 +102,16 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const nature = req.query.nature as string;
   const isActive = req.query.isActive !== undefined ? req.query.isActive === 'true' : null;
 
+  const businessId = req.businessId || 'BIZ-0001';
   let sql = `
     SELECT a.*, ag.name as group_name, ag.nature as group_nature,
       ayb.opening_balance, ayb.opening_balance_type
     FROM accounts a
     LEFT JOIN account_groups ag ON a.group_id = ag.id
     LEFT JOIN account_year_balances ayb ON ayb.account_id = a.id AND ayb.fiscal_year_id = ?
-    WHERE 1=1
+    WHERE (a.business_id = ? OR a.business_id IS NULL)
   `;
-  const params: any[] = [fiscalYearId];
+  const params: any[] = [fiscalYearId, businessId];
 
   if (search) {
     sql += ' AND (LOWER(a.name) LIKE ? OR LOWER(a.code) LIKE ? OR LOWER(COALESCE(a.phone, "")) LIKE ? OR LOWER(COALESCE(a.contact_person, "")) LIKE ?)';
@@ -260,7 +267,11 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
     resolvedGroupId = fallbackGrp?.id || 1;
   }
 
-  const existing = await dbHelper.get('SELECT id FROM accounts WHERE LOWER(name) = LOWER(?)', [name.trim()]);
+  const businessId = req.businessId || 'BIZ-0001';
+  const existing = await dbHelper.get(
+    'SELECT id FROM accounts WHERE LOWER(name) = LOWER(?) AND (business_id = ? OR business_id IS NULL)',
+    [name.trim(), businessId]
+  );
   if (existing) {
     res.status(400).json({ success: false, error: `An account named '${name}' already exists.` });
     return;
@@ -275,9 +286,10 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const resultAcc = await dbHelper.transaction(async () => {
     const resRun = await dbHelper.run(
       `INSERT INTO accounts 
-       (code, name, alias, print_name, group_id, address, country, contact_person, phone, whatsapp_number, email, pan_number, bank_name, bank_account_number, notes, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+       (business_id, code, name, alias, print_name, group_id, address, country, contact_person, phone, whatsapp_number, email, pan_number, bank_name, bank_account_number, notes, is_active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       [
+        businessId,
         accCode,
         name.trim(),
         alias || null,

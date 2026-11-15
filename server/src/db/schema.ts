@@ -740,6 +740,268 @@ export async function runMigrations(): Promise<void> {
       CONSTRAINT fk_sales_conf_fy FOREIGN KEY (fiscal_year_id) REFERENCES fiscal_years(id) ON DELETE RESTRICT,
       CONSTRAINT fk_sales_conf_acc FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
       CONSTRAINT fk_sales_conf_user FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // ==========================================
+    // MULTI-TENANT SAAS PLATFORM TABLES
+    // ==========================================
+
+    // 37. Businesses (Tenants)
+    `CREATE TABLE IF NOT EXISTS businesses (
+      id VARCHAR(50) PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      slug VARCHAR(100) UNIQUE NOT NULL,
+      business_type VARCHAR(100) NOT NULL,
+      owner_name VARCHAR(150) NOT NULL,
+      owner_email VARCHAR(150) NOT NULL,
+      phone VARCHAR(50),
+      address TEXT,
+      country VARCHAR(100) NOT NULL DEFAULT 'Nepal',
+      pan_number VARCHAR(50),
+      currency VARCHAR(10) NOT NULL DEFAULT 'NPR',
+      timezone VARCHAR(50) NOT NULL DEFAULT 'Asia/Kathmandu',
+      date_preference VARCHAR(10) NOT NULL DEFAULT 'BS',
+      logo_path VARCHAR(255),
+      status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+      subscription_tier VARCHAR(50) NOT NULL DEFAULT 'STANDARD',
+      subscription_status VARCHAR(50) NOT NULL DEFAULT 'ACTIVE',
+      suspended_at VARCHAR(50),
+      suspension_reason TEXT,
+      deleted_at VARCHAR(50),
+      deletion_scheduled_at VARCHAR(50),
+      deletion_reason TEXT,
+      internal_notes TEXT,
+      last_activity_at VARCHAR(50),
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      INDEX idx_biz_status (status),
+      INDEX idx_biz_type (business_type)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 38. Master Admins (Platform Operators)
+    `CREATE TABLE IF NOT EXISTS master_admins (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      email VARCHAR(150) UNIQUE NOT NULL,
+      username VARCHAR(100) UNIQUE NOT NULL,
+      password_hash VARCHAR(255) NOT NULL,
+      full_name VARCHAR(150) NOT NULL,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      mfa_enabled TINYINT(1) NOT NULL DEFAULT 1,
+      mfa_secret VARCHAR(255),
+      role VARCHAR(50) NOT NULL DEFAULT 'SUPER_ADMIN',
+      last_login_at VARCHAR(50),
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 39. Master Admin Sessions
+    `CREATE TABLE IF NOT EXISTS master_admin_sessions (
+      id VARCHAR(255) PRIMARY KEY,
+      admin_id INT NOT NULL,
+      expires_at VARCHAR(50) NOT NULL,
+      mfa_verified TINYINT(1) NOT NULL DEFAULT 0,
+      revoked TINYINT(1) NOT NULL DEFAULT 0,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_mas_admin (admin_id),
+      CONSTRAINT fk_mas_admin FOREIGN KEY (admin_id) REFERENCES master_admins(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 40. Master Admin MFA Codes
+    `CREATE TABLE IF NOT EXISTS master_admin_mfa_codes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      admin_id INT NOT NULL,
+      code VARCHAR(20) NOT NULL,
+      expires_at VARCHAR(50) NOT NULL,
+      used TINYINT(1) NOT NULL DEFAULT 0,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_mamc_admin (admin_id),
+      CONSTRAINT fk_mamc_admin FOREIGN KEY (admin_id) REFERENCES master_admins(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 41. Business Memberships
+    `CREATE TABLE IF NOT EXISTS business_memberships (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      business_id VARCHAR(50) NOT NULL,
+      user_id INT NOT NULL,
+      role VARCHAR(50) NOT NULL DEFAULT 'OWNER',
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      UNIQUE KEY uq_bm_biz_user (business_id, user_id),
+      INDEX idx_bm_user (user_id),
+      INDEX idx_bm_biz (business_id),
+      CONSTRAINT fk_bm_biz FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+      CONSTRAINT fk_bm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 42. Business Invitations
+    `CREATE TABLE IF NOT EXISTS business_invitations (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      business_id VARCHAR(50) NOT NULL,
+      email VARCHAR(150) NOT NULL,
+      role VARCHAR(50) NOT NULL DEFAULT 'STAFF',
+      invited_by INT,
+      token VARCHAR(255) UNIQUE NOT NULL,
+      status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+      expires_at VARCHAR(50) NOT NULL,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_bi_token (token),
+      INDEX idx_bi_biz (business_id),
+      CONSTRAINT fk_bi_biz FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+      CONSTRAINT fk_bi_invited_by FOREIGN KEY (invited_by) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 43. Support Access Sessions (Master Admin support sessions into a tenant)
+    `CREATE TABLE IF NOT EXISTS support_sessions (
+      id VARCHAR(255) PRIMARY KEY,
+      master_admin_id INT NOT NULL,
+      business_id VARCHAR(50) NOT NULL,
+      reason TEXT NOT NULL,
+      token VARCHAR(255) NOT NULL,
+      expires_at VARCHAR(50) NOT NULL,
+      revoked TINYINT(1) NOT NULL DEFAULT 0,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_ss_biz (business_id),
+      CONSTRAINT fk_ss_admin FOREIGN KEY (master_admin_id) REFERENCES master_admins(id) ON DELETE CASCADE,
+      CONSTRAINT fk_ss_biz FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 44. Platform Announcements (Updates, Notices, Advertisements)
+    `CREATE TABLE IF NOT EXISTS platform_announcements (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      type VARCHAR(50) NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      content TEXT NOT NULL,
+      image_url VARCHAR(255),
+      action_label VARCHAR(100),
+      action_url VARCHAR(500),
+      target_type VARCHAR(50) NOT NULL DEFAULT 'ALL',
+      target_payload TEXT,
+      start_time VARCHAR(50),
+      end_time VARCHAR(50),
+      priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+      status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+      display_frequency VARCHAR(30) NOT NULL DEFAULT 'ONCE_PER_USER',
+      dismissible TINYINT(1) NOT NULL DEFAULT 1,
+      version INT NOT NULL DEFAULT 1,
+      created_by_admin_id INT,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      INDEX idx_pa_status (status),
+      INDEX idx_pa_priority (priority)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 45. Announcement Dismissals
+    `CREATE TABLE IF NOT EXISTS announcement_dismissals (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      announcement_id INT NOT NULL,
+      user_id INT NOT NULL,
+      business_id VARCHAR(50) NOT NULL,
+      announcement_version INT NOT NULL DEFAULT 1,
+      dismissed_at VARCHAR(50) NOT NULL,
+      UNIQUE KEY uq_ad_ann_user_ver (announcement_id, user_id, announcement_version),
+      INDEX idx_ad_biz (business_id),
+      CONSTRAINT fk_ad_ann FOREIGN KEY (announcement_id) REFERENCES platform_announcements(id) ON DELETE CASCADE,
+      CONSTRAINT fk_ad_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 46. Support Tickets
+    `CREATE TABLE IF NOT EXISTS support_tickets (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      ticket_number VARCHAR(50) UNIQUE NOT NULL,
+      business_id VARCHAR(50) NOT NULL,
+      user_id INT NOT NULL,
+      category VARCHAR(50) NOT NULL,
+      priority VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
+      subject VARCHAR(255) NOT NULL,
+      description TEXT NOT NULL,
+      status VARCHAR(30) NOT NULL DEFAULT 'OPEN',
+      assigned_admin_id INT,
+      last_activity_at VARCHAR(50) NOT NULL,
+      business_unread TINYINT(1) NOT NULL DEFAULT 0,
+      admin_unread TINYINT(1) NOT NULL DEFAULT 1,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      INDEX idx_st_biz (business_id),
+      INDEX idx_st_status (status),
+      INDEX idx_st_ticket_num (ticket_number),
+      CONSTRAINT fk_st_biz FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+      CONSTRAINT fk_st_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT fk_st_admin FOREIGN KEY (assigned_admin_id) REFERENCES master_admins(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 47. Support Ticket Messages
+    `CREATE TABLE IF NOT EXISTS support_ticket_messages (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      ticket_id INT NOT NULL,
+      sender_type VARCHAR(20) NOT NULL,
+      sender_id INT NOT NULL,
+      sender_name VARCHAR(150) NOT NULL,
+      message TEXT NOT NULL,
+      is_internal_note TINYINT(1) NOT NULL DEFAULT 0,
+      attachments_json TEXT,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_stm_ticket (ticket_id),
+      CONSTRAINT fk_stm_ticket FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 48. Support Ticket Attachments
+    `CREATE TABLE IF NOT EXISTS support_ticket_attachments (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      ticket_id INT NOT NULL,
+      message_id INT,
+      file_name VARCHAR(255) NOT NULL,
+      file_path VARCHAR(255) NOT NULL,
+      file_size INT NOT NULL,
+      mime_type VARCHAR(100) NOT NULL,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_sta_ticket (ticket_id),
+      CONSTRAINT fk_sta_ticket FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 49. Backup Jobs
+    `CREATE TABLE IF NOT EXISTS backup_jobs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      job_type VARCHAR(50) NOT NULL,
+      business_id VARCHAR(50),
+      status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+      file_path VARCHAR(255),
+      file_size BIGINT DEFAULT 0,
+      checksum_sha256 VARCHAR(64),
+      manifest_json LONGTEXT,
+      error_message TEXT,
+      download_token VARCHAR(255),
+      download_expires_at VARCHAR(50),
+      retention_days INT DEFAULT 30,
+      created_by_type VARCHAR(30) NOT NULL DEFAULT 'MASTER_ADMIN',
+      created_by_id INT,
+      started_at VARCHAR(50),
+      completed_at VARCHAR(50),
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_bj_status (status),
+      INDEX idx_bj_biz (business_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 50. Platform Audit Logs
+    `CREATE TABLE IF NOT EXISTS platform_audit_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      admin_id INT,
+      action VARCHAR(100) NOT NULL,
+      entity_type VARCHAR(50) NOT NULL,
+      entity_id VARCHAR(100),
+      details TEXT,
+      ip_address VARCHAR(50),
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_pal_admin (admin_id),
+      INDEX idx_pal_created (created_at),
+      CONSTRAINT fk_pal_admin FOREIGN KEY (admin_id) REFERENCES master_admins(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 51. Platform Settings
+    `CREATE TABLE IF NOT EXISTS platform_settings (
+      key_name VARCHAR(100) PRIMARY KEY,
+      value LONGTEXT NOT NULL,
+      updated_at VARCHAR(50) NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
   ];
 
@@ -778,6 +1040,164 @@ export async function runMigrations(): Promise<void> {
   await safeAddColumn('purchase_invoices', 'cheque_bank', 'VARCHAR(150)');
   await safeAddColumn('purchase_invoices', 'cheque_date_bs', 'VARCHAR(20)');
   await safeAddColumn('purchase_invoices', 'cheque_date_ad', 'VARCHAR(20)');
+
+  const safeAddIndex = async (table: string, indexName: string, columns: string) => {
+    try {
+      const idxCheck = await dbHelper.get<{ c: number }>(`
+        SELECT COUNT(*) as c FROM information_schema.STATISTICS 
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?
+      `, [table, indexName]);
+
+      if (!idxCheck || idxCheck.c === 0) {
+        await dbHelper.exec(`ALTER TABLE \`${table}\` ADD INDEX \`${indexName}\` (${columns});`);
+      }
+    } catch (err: any) {
+      console.warn(`[RSM Migration Notice] safeAddIndex ${table}.${indexName}: ${err.message}`);
+    }
+  };
+
+  const safeDropIndex = async (table: string, indexName: string) => {
+    try {
+      const idxCheck = await dbHelper.get<{ c: number }>(`
+        SELECT COUNT(*) as c FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?
+      `, [table, indexName]);
+      if (idxCheck && idxCheck.c > 0) {
+        await dbHelper.exec(`ALTER TABLE \`${table}\` DROP INDEX \`${indexName}\`;`);
+      }
+    } catch (err: any) {
+      console.warn(`[RSM Migration Notice] safeDropIndex ${table}.${indexName}: ${err.message}`);
+    }
+  };
+
+  const safeAddUniqueIndex = async (table: string, indexName: string, columns: string) => {
+    try {
+      const idxCheck = await dbHelper.get<{ c: number }>(`
+        SELECT COUNT(*) as c FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?
+      `, [table, indexName]);
+      if (!idxCheck || idxCheck.c === 0) {
+        await dbHelper.exec(`ALTER TABLE \`${table}\` ADD UNIQUE KEY \`${indexName}\` (${columns});`);
+      }
+    } catch (err: any) {
+      console.warn(`[RSM Migration Notice] safeAddUniqueIndex ${table}.${indexName}: ${err.message}`);
+    }
+  };
+
+  // Add business_id column and index to all operational tables
+  const tenantTables = [
+    'business_settings',
+    'fiscal_years',
+    'account_groups',
+    'accounts',
+    'units',
+    'item_groups',
+    'items',
+    'sales_invoices',
+    'purchase_invoices',
+    'sales_returns',
+    'purchase_returns',
+    'vouchers',
+    'stock_movements',
+    'journal_entries',
+    'calendar_events',
+    'business_documents',
+    'financial_notes',
+    'sales_confirmation_templates',
+    'sales_confirmations',
+    'audit_logs',
+    'email_logs'
+  ];
+
+  for (const table of tenantTables) {
+    await safeAddColumn(table, 'business_id', 'VARCHAR(50)');
+    await safeAddIndex(table, `idx_${table}_biz`, '`business_id`');
+  }
+
+  // Adjust global unique indexes to tenant-scoped unique indexes
+  await safeDropIndex('items', 'code');
+  await safeAddUniqueIndex('items', 'uq_items_biz_code', '`business_id`, `code`');
+
+  await safeDropIndex('accounts', 'name');
+  await safeDropIndex('accounts', 'code');
+  await safeAddUniqueIndex('accounts', 'uq_accounts_biz_name', '`business_id`, `name`');
+  await safeAddUniqueIndex('accounts', 'uq_accounts_biz_code', '`business_id`, `code`');
+
+  await safeDropIndex('units', 'name');
+  await safeAddUniqueIndex('units', 'uq_units_biz_name', '`business_id`, `name`');
+
+  await safeDropIndex('item_groups', 'name');
+  await safeAddUniqueIndex('item_groups', 'uq_item_groups_biz_name', '`business_id`, `name`');
+
+  await safeDropIndex('account_groups', 'name');
+  await safeAddUniqueIndex('account_groups', 'uq_account_groups_biz_name', '`business_id`, `name`');
+
+  await safeDropIndex('fiscal_years', 'name');
+  await safeAddUniqueIndex('fiscal_years', 'uq_fiscal_years_biz_name', '`business_id`, `name`');
+
+  // ============================================================
+  // EXISTING BUSINESS DATA MIGRATION TO FIRST TENANT (BIZ-0001)
+  // ============================================================
+  try {
+    const existingBiz = await dbHelper.get('SELECT id FROM businesses WHERE id = ?', ['BIZ-0001']);
+    const now = new Date().toISOString();
+    if (!existingBiz) {
+      console.log('[RSM Migration] Migrating existing Rupandehi business into initial tenant BIZ-0001...');
+      const settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+      await dbHelper.run(
+        `INSERT INTO businesses (
+          id, name, slug, business_type, owner_name, owner_email, phone, address,
+          country, pan_number, currency, timezone, date_preference, logo_path,
+          status, subscription_tier, subscription_status, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 'ENTERPRISE', 'ACTIVE', ?, ?)`,
+        [
+          'BIZ-0001',
+          settings?.business_name || 'New Rupandehi Books and Stationers',
+          'new-rupandehi-books',
+          'Bookstore & Stationery',
+          'Rupandehi Admin',
+          settings?.email || 'admin@rupandehibooks.com',
+          settings?.phone || '9857020000',
+          settings?.address || 'Ward No. 4, Butwal, Rupandehi, Nepal',
+          settings?.country || 'Nepal',
+          settings?.pan_number || '300670905',
+          settings?.currency || 'NPR',
+          settings?.timezone || 'Asia/Kathmandu',
+          settings?.date_preference || 'BS',
+          settings?.logo_path || '/uploads/logo.png',
+          now,
+          now
+        ]
+      );
+    }
+
+    // Ensure business_settings id 1 has business_id = 'BIZ-0001'
+    await dbHelper.run("UPDATE business_settings SET business_id = 'BIZ-0001' WHERE id = 1 AND (business_id IS NULL OR business_id = '')");
+
+    // Ensure existing user (e.g. id = 1 or username = 'Rupandehi') has an explicit OWNER membership in BIZ-0001
+    const defaultUser = await dbHelper.get("SELECT id FROM users WHERE username = 'Rupandehi' OR id = 1 LIMIT 1");
+    if (defaultUser) {
+      const existingMembership = await dbHelper.get(
+        "SELECT id FROM business_memberships WHERE business_id = 'BIZ-0001' AND user_id = ?",
+        [defaultUser.id]
+      );
+      if (!existingMembership) {
+        await dbHelper.run(
+          "INSERT INTO business_memberships (business_id, user_id, role, is_active, created_at, updated_at) VALUES ('BIZ-0001', ?, 'OWNER', 1, ?, ?)",
+          [defaultUser.id, now, now]
+        );
+      }
+    }
+
+    // Backfill tenant ownership on all relevant operational tables
+    for (const table of tenantTables) {
+      await dbHelper.run(`UPDATE \`${table}\` SET business_id = 'BIZ-0001' WHERE business_id IS NULL OR business_id = ''`);
+    }
+
+    console.log('[RSM Migration] Tenant BIZ-0001 records and memberships successfully verified.');
+  } catch (err: any) {
+    console.error('[RSM Migration Error] Failed during tenant migration:', err.message);
+  }
 
   // Seed default Sales Confirmation templates if not present
   try {

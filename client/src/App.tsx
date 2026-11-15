@@ -29,9 +29,16 @@ import { ReportsHub } from './pages/Reports/ReportsHub';
 import { SettingsHub } from './pages/Settings/SettingsHub';
 import { DocumentsView } from './pages/Documents/DocumentsView';
 import { GlobalAlertModal } from './components/GlobalAlertModal';
+import { MasterPortalRoot } from './pages/MasterAdmin/MasterPortalRoot';
+import { BusinessSupportHub } from './pages/Support/BusinessSupportHub';
 
 export const App: React.FC = () => {
   const { user, settings, loading } = useAuth();
+  const [portalMode, setPortalMode] = useState<'BUSINESS' | 'MASTER'>(() => {
+    return window.location.hash.includes('master') || window.location.pathname.startsWith('/master')
+      ? 'MASTER'
+      : 'BUSINESS';
+  });
   const [currentNav, setCurrentNav] = useState<NavItemKey>('overview');
   const [navParams, setNavParams] = useState<any>({});
   const [selectedLedgerAccountId, setSelectedLedgerAccountId] = useState<number | null>(null);
@@ -70,6 +77,22 @@ export const App: React.FC = () => {
     );
   }
 
+  // Master Admin Portal Route
+  if (portalMode === 'MASTER') {
+    return (
+      <>
+        <GlobalAlertModal />
+        <MasterPortalRoot
+          onExitToPortal={() => setPortalMode('BUSINESS')}
+          onNavigateToBusinessPortalSupport={(bizId) => {
+            setPortalMode('BUSINESS');
+            setCurrentNav('overview');
+          }}
+        />
+      </>
+    );
+  }
+
   // Not Authenticated
   if (!user) {
     return (
@@ -81,7 +104,7 @@ export const App: React.FC = () => {
           </div>
         )}
         <GlobalAlertModal />
-        <Login />
+        <Login onOpenMasterPortal={() => setPortalMode('MASTER')} />
       </>
     );
   }
@@ -96,7 +119,11 @@ export const App: React.FC = () => {
         </div>
       )}
       <GlobalAlertModal />
-      <Layout currentNav={currentNav} onNavigate={handleNavigate}>
+      <Layout
+        currentNav={currentNav}
+        onNavigate={handleNavigate}
+        onOpenMasterPortal={() => setPortalMode('MASTER')}
+      >
       {/* 0. Master Gateway */}
       {currentNav === 'gateway' && (
         <MasterGateway onNavigate={handleNavigate} />
@@ -245,6 +272,11 @@ export const App: React.FC = () => {
       {/* 11. Business Documents Vault */}
       {currentNav === 'documents' && (
         <DocumentsView onNavigate={handleNavigate} />
+      )}
+
+      {/* 12. Business Support Desk */}
+      {currentNav === 'support' && (
+        <BusinessSupportHub />
       )}
     </Layout>
     </>

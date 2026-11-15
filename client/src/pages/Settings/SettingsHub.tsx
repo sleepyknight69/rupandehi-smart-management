@@ -247,7 +247,7 @@ export const SettingsHub: React.FC = () => {
                 onChange={(e) => setPanNumber(e.target.value)}
                 className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-md focus:ring-rsm-500 focus:border-rsm-500"
               />
-              <p className="text-[10px] text-slate-500 mt-1">Verified with IRD: 300670905</p>
+              <p className="text-[10px] text-slate-500 mt-1">Tax identifier registered with IRD</p>
             </div>
 
             <div>

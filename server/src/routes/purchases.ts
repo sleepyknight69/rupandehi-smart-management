@@ -20,15 +20,16 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
 
+  const businessId = req.businessId || 'BIZ-0001';
   let sql = `
     SELECT p.*, s.name as supplier_name, s.phone as supplier_phone, s.pan_number as supplier_pan,
       (SELECT COUNT(*) FROM purchase_invoice_items WHERE purchase_invoice_id = p.id) as items_count,
       (SELECT SUM(quantity) FROM purchase_invoice_items WHERE purchase_invoice_id = p.id) as total_qty
     FROM purchase_invoices p
     JOIN accounts s ON p.supplier_account_id = s.id
-    WHERE p.fiscal_year_id = ?
+    WHERE p.fiscal_year_id = ? AND (p.business_id = ? OR p.business_id IS NULL)
   `;
-  const params: any[] = [fiscalYearId];
+  const params: any[] = [fiscalYearId, businessId];
 
   if (search) {
     sql += ' AND (LOWER(p.purchase_number) LIKE ? OR LOWER(s.name) LIKE ? OR LOWER(COALESCE(p.supplier_bill_no, "")) LIKE ?)';
@@ -377,12 +378,14 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
 
   try {
     const purchaseId = await dbHelper.transaction(async () => {
+      const businessId = req.businessId || 'BIZ-0001';
       // 1. Insert Purchase Invoice
       const resRun = await dbHelper.run(
         `INSERT INTO purchase_invoices 
-         (fiscal_year_id, purchase_number, supplier_bill_no, supplier_bill_date, date_ad, date_bs, supplier_account_id, payment_mode, settlement_account_id, narration, subtotal, line_discount_total, invoice_discount_pct, invoice_discount_amount, taxable_amount, exempt_amount, vat_amount, rounding_adjustment, total_amount, paid_amount, outstanding_balance, status, idempotency_key, version, created_by, cheque_number, cheque_bank, cheque_date_bs, cheque_date_ad, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+         (business_id, fiscal_year_id, purchase_number, supplier_bill_no, supplier_bill_date, date_ad, date_bs, supplier_account_id, payment_mode, settlement_account_id, narration, subtotal, line_discount_total, invoice_discount_pct, invoice_discount_amount, taxable_amount, exempt_amount, vat_amount, rounding_adjustment, total_amount, paid_amount, outstanding_balance, status, idempotency_key, version, created_by, cheque_number, cheque_bank, cheque_date_bs, cheque_date_ad, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         [
+          businessId,
           fiscalYearId,
           finalPurNum,
           supplierBillNo || null,

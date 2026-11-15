@@ -153,14 +153,16 @@ export const dbHelper = {
     entityType: string,
     entityId: string | number | null = null,
     details: string | null = null,
-    ip: string | null = null
+    ip: string | null = null,
+    businessId: string | null = null
   ): Promise<void> {
     const executor = getActiveExecutor();
     const sql = `
-      INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details, ip_address, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      INSERT INTO audit_logs (business_id, user_id, action, entity_type, entity_id, details, ip_address, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     `;
     await executor.query(sql, [
+      businessId,
       userId,
       action,
       entityType,

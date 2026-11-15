@@ -6,13 +6,73 @@ export async function seedInitialData(): Promise<void> {
 
   // 1. One-time Administrator Bootstrap
   const existingUser = await dbHelper.get('SELECT * FROM users WHERE username = ?', ['Rupandehi']);
+  let defaultUserId = existingUser?.id;
   if (!existingUser) {
     const passwordHash = await bcrypt.hash('Shriamsh', 10);
-    await dbHelper.run(
+    const uRes = await dbHelper.run(
       `INSERT INTO users (username, password_hash, email, email_verified, must_change_password, created_at, updated_at)
        VALUES (?, ?, 'admin@rupandehibooks.com', 1, 0, ?, ?)`,
       ['Rupandehi', passwordHash, now, now]
     );
+    defaultUserId = uRes.lastInsertRowid;
+  }
+
+  // 1b. Master Admin (Platform Operator) Bootstrap
+  const existingMasterAdmin = await dbHelper.get('SELECT id FROM master_admins LIMIT 1');
+  if (!existingMasterAdmin) {
+    const adminEmail = process.env.MASTER_ADMIN_EMAIL || 'masteradmin@platform.local';
+    const adminUsername = process.env.MASTER_ADMIN_USERNAME || 'masteradmin';
+    const adminPassword = process.env.MASTER_ADMIN_PASSWORD || 'MasterAdmin2026!PlatformSecure';
+    const adminHash = await bcrypt.hash(adminPassword, 10);
+    await dbHelper.run(
+      `INSERT INTO master_admins (email, username, password_hash, full_name, is_active, mfa_enabled, role, created_at, updated_at)
+       VALUES (?, ?, ?, 'Platform Master Operator', 1, 1, 'SUPER_ADMIN', ?, ?)`,
+      [adminEmail, adminUsername, adminHash, now, now]
+    );
+    console.log(`[RSM Bootstrap] Master Admin initialized: ${adminEmail} / ${adminUsername}`);
+  }
+
+  // 1c. Ensure Tenant BIZ-0001 & Owner Membership
+  const existingTenant = await dbHelper.get('SELECT id FROM businesses WHERE id = ?', ['BIZ-0001']);
+  if (!existingTenant) {
+    await dbHelper.run(
+      `INSERT INTO businesses (
+        id, name, slug, business_type, owner_name, owner_email, phone, address,
+        country, pan_number, currency, timezone, date_preference, logo_path,
+        status, subscription_tier, subscription_status, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 'ENTERPRISE', 'ACTIVE', ?, ?)`,
+      [
+        'BIZ-0001',
+        'New Rupandehi Books and Stationers',
+        'new-rupandehi-books',
+        'Bookstore & Stationery',
+        'Rupandehi Admin',
+        'admin@rupandehibooks.com',
+        '9857020000',
+        'Ward No. 4, Butwal, Rupandehi, Nepal',
+        'Nepal',
+        '300670905',
+        'NPR',
+        'Asia/Kathmandu',
+        'BS',
+        '/uploads/logo.png',
+        now,
+        now
+      ]
+    );
+  }
+
+  if (defaultUserId) {
+    const membership = await dbHelper.get(
+      "SELECT id FROM business_memberships WHERE business_id = 'BIZ-0001' AND user_id = ?",
+      [defaultUserId]
+    );
+    if (!membership) {
+      await dbHelper.run(
+        "INSERT INTO business_memberships (business_id, user_id, role, is_active, created_at, updated_at) VALUES ('BIZ-0001', ?, 'OWNER', 1, ?, ?)",
+        [defaultUserId, now, now]
+      );
+    }
   }
 
   // 2. Default Business Settings

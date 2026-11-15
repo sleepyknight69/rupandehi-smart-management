@@ -13,7 +13,11 @@ import {
   ArrowRight,
   Command,
   Type,
-  Search
+  Search,
+  Building2,
+  LifeBuoy,
+  ShieldCheck,
+  Check
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FiscalYear } from '../types';
@@ -25,9 +29,15 @@ interface TopBarProps {
   onToggleMobileSidebar: () => void;
   onNavigate?: (nav: any) => void;
   onOpenSearch?: () => void;
+  onOpenMasterPortal?: () => void;
 }
 
-export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigate = () => {}, onOpenSearch }) => {
+export const TopBar: React.FC<TopBarProps> = ({
+  onToggleMobileSidebar,
+  onNavigate = () => {},
+  onOpenSearch,
+  onOpenMasterPortal
+}) => {
   const {
     user,
     settings,
@@ -36,11 +46,17 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
     setActiveFiscalYear,
     datePreference,
     setDatePreference,
+    memberships,
+    activeBusinessId,
+    switchBusiness,
+    supportSession,
+    endSupportSession,
     logout
   } = useAuth();
 
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [fyDropdownOpen, setFyDropdownOpen] = useState(false);
+  const [bizDropdownOpen, setBizDropdownOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   // Reminders Bell Dropdown
@@ -124,8 +140,27 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
 
   return (
     <>
+      {/* 0. Support Access Session Notice Banner */}
+      {supportSession && (
+        <div className="bg-amber-800 text-white px-4 py-2 text-xs font-semibold flex items-center justify-between sticky top-0 z-50 shadow-md no-print">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-300 animate-ping shrink-0" />
+            <span className="truncate">
+              SUPPORT ACCESS SESSION: Viewing <strong>{supportSession.businessName}</strong> ({supportSession.businessId}) &bull; Reason: &quot;{supportSession.reason}&quot; &bull; All activity is recorded in platform audit logs.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={endSupportSession}
+            className="ml-4 px-2.5 py-1 bg-white text-amber-900 hover:bg-amber-100 rounded text-xs font-bold shrink-0 transition-colors cursor-pointer shadow-xs"
+          >
+            Exit Support Session
+          </button>
+        </div>
+      )}
+
       <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white border-b border-slate-200 px-3 sm:px-4 md:px-6 flex items-center justify-between no-print gap-2">
-        {/* Left Side: Mobile toggle + Business Title */}
+        {/* Left Side: Mobile toggle + Business Title & Multi-Business Switcher */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
@@ -136,20 +171,81 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
             <Menu className="w-5 h-5" />
           </button>
           <div className="min-w-0">
-            <span className="text-sm font-bold text-slate-900 leading-tight truncate sm:hidden block">
-              {settings?.short_name || 'RSM'}
-            </span>
-            <h1 className="text-sm md:text-base font-semibold text-slate-900 leading-tight truncate hidden sm:block">
-              {settings?.business_name || 'New Rupandehi Books and Stationers'}
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-sm md:text-base font-semibold text-slate-900 leading-tight truncate">
+                {settings?.business_name || 'My Business'}
+              </h1>
+
+              {/* Multi-Business Selector Dropdown */}
+              {memberships.length > 1 && (
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setBizDropdownOpen(!bizDropdownOpen)}
+                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded transition-colors"
+                    title="Switch Business"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+
+                  {bizDropdownOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30"
+                        onClick={() => setBizDropdownOpen(false)}
+                      />
+                      <div className="absolute left-0 mt-1.5 w-64 bg-white border border-slate-200 rounded-md shadow-xl py-1 z-40">
+                        <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                          Your Businesses ({memberships.length})
+                        </div>
+                        {memberships.map((m) => {
+                          const isCurrent = m.business_id === activeBusinessId;
+                          return (
+                            <button
+                              key={m.business_id}
+                              type="button"
+                              onClick={() => {
+                                setBizDropdownOpen(false);
+                                switchBusiness(m.business_id);
+                              }}
+                              className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50 ${
+                                isCurrent ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700'
+                              }`}
+                            >
+                              <div className="min-w-0 pr-2">
+                                <div className="truncate">{m.business_name || m.business_id}</div>
+                                <div className="text-[10px] text-slate-400 font-mono">{m.business_id} • {m.role}</div>
+                              </div>
+                              {isCurrent && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
             <p className="text-[11px] text-slate-500 hidden sm:block truncate">
-              Wholesale Books & Stationery • Butwal-4, Rupandehi
+              {settings?.business_type || 'Commercial Enterprise'} {settings?.address ? `• ${settings.address}` : ''}
             </p>
           </div>
         </div>
 
         {/* Right Side: Fiscal Year Switcher + Date Pref + Reminders Bell + User Menu */}
         <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0">
+          {/* Support Desk Quick Button */}
+          <button
+            type="button"
+            onClick={() => onNavigate('support')}
+            className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
+            title="Open Business Support Desk"
+          >
+            <LifeBuoy className="w-3.5 h-3.5 text-blue-600" />
+            <span>Support</span>
+          </button>
+
           {/* Fiscal Year Switcher */}
           <div className="relative">
             <button
@@ -189,7 +285,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
                       type="button"
                       onClick={() => handleFiscalYearSelect(fy)}
                       className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-slate-50 ${
-                        activeFiscalYear?.id === fy.id ? 'bg-rsm-50 text-rsm-700 font-semibold' : 'text-slate-700'
+                        activeFiscalYear?.id === fy.id ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700'
                       }`}
                     >
                       <div>
@@ -232,11 +328,11 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
           <button
             type="button"
             onClick={handleDatePrefToggle}
-            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
+            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs cursor-pointer"
             title={`Active display format: ${datePreference}. Click to toggle.`}
           >
             <span className="text-slate-400 text-[10px] hidden sm:inline">Calendar:</span>
-            <span className="font-mono text-rsm-600">{datePreference}</span>
+            <span className="font-mono text-blue-600 font-bold">{datePreference}</span>
           </button>
 
           {/* Font Size Quick Switcher */}
@@ -249,12 +345,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
               applyFontSize(cycle[nextIdx]);
               setFontTicker((prev) => prev + 1);
             }}
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs cursor-pointer"
             title="Cycle UI font size (Compact -> Standard -> Large -> Extra Large)"
           >
             <Type className="w-3.5 h-3.5 text-slate-500" />
             <span className="text-slate-400 text-[10px] hidden md:inline">Font:</span>
-            <span className="font-mono text-rsm-600 capitalize text-[11px]">{getStoredFontSize()}</span>
+            <span className="font-mono text-blue-600 capitalize text-[11px]">{getStoredFontSize()}</span>
           </button>
 
           {/* Cheque & Reminder Bell with Badge */}
@@ -291,7 +387,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
                         setRemindersDropdownOpen(false);
                         onNavigate('calendar');
                       }}
-                      className="text-[11px] text-indigo-600 hover:text-indigo-800 font-semibold"
+                      className="text-[11px] text-blue-600 hover:text-blue-800 font-semibold"
                     >
                       Calendar &rarr;
                     </button>
@@ -324,7 +420,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
                         setRemindersDropdownOpen(false);
                         onNavigate('calendar');
                       }}
-                      className="w-full py-1.5 text-center text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded"
+                      className="w-full py-1.5 text-center text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded"
                     >
                       Open Full Cheques Calendar
                     </button>
@@ -342,7 +438,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-md transition-colors"
             >
               <UserIcon className="w-3.5 h-3.5 text-slate-600" />
-              <span className="hidden sm:inline font-medium">{user?.username || 'Rupandehi'}</span>
+              <span className="hidden sm:inline font-medium">{user?.username || 'User'}</span>
               <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
             </button>
 
@@ -352,11 +448,38 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
                   className="fixed inset-0 z-30"
                   onClick={() => setUserDropdownOpen(false)}
                 />
-                <div className="absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-md shadow-lg py-1 z-40">
+                <div className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-md shadow-lg py-1 z-40">
                   <div className="px-3 py-2 border-b border-slate-100">
                     <p className="text-xs font-semibold text-slate-900">{user?.username}</p>
-                    <p className="text-[11px] text-slate-500 truncate">{user?.email || 'Administrator'}</p>
+                    <p className="text-[11px] text-slate-500 truncate">{user?.email || 'Authorized Staff'}</p>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserDropdownOpen(false);
+                      onNavigate('support');
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                  >
+                    <LifeBuoy className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Support Desk</span>
+                  </button>
+
+                  {onOpenMasterPortal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        onOpenMasterPortal();
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
+                      <span>Platform Operator Portal</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => {
@@ -368,6 +491,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onToggleMobileSidebar, onNavigat
                     <KeyRound className="w-3.5 h-3.5 text-slate-500" />
                     <span>Change Password</span>
                   </button>
+
                   <button
                     type="button"
                     onClick={() => {

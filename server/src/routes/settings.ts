@@ -9,12 +9,17 @@ const router = Router();
 
 // GET /api/settings
 router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
-  const settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  const businessId = req.businessId || 'BIZ-0001';
+  let settings = await dbHelper.get('SELECT * FROM business_settings WHERE business_id = ?', [businessId]);
+  if (!settings) {
+    settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  }
   res.json({ success: true, settings });
 });
 
 // PUT /api/settings
 router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const {
     business_name,
     short_name,
@@ -33,19 +38,23 @@ router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
     print_behavior
   } = req.body;
 
-  const current = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  let current = await dbHelper.get('SELECT * FROM business_settings WHERE business_id = ?', [businessId]);
+  if (!current) {
+    current = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  }
   const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
+  const targetId = current?.id || 1;
   await dbHelper.run(
     `UPDATE business_settings 
      SET business_name = ?, short_name = ?, pan_number = ?, address = ?, phone = ?, email = ?, 
          date_preference = ?, allow_negative_stock = ?, currency = ?, timezone = ?,
          sales_invoice_prefix = ?, sales_invoice_start_number = ?,
          purchase_prefix = ?, purchase_start_number = ?, print_behavior = ?, updated_at = ?
-     WHERE id = 1`,
+     WHERE id = ?`,
     [
-      business_name || current?.business_name || 'New Rupandehi Books and Stationers',
-      short_name || current?.short_name || 'RSM',
+      business_name || current?.business_name || 'Business',
+      short_name || current?.short_name || 'BIZ',
       pan_number !== undefined ? pan_number : current?.pan_number,
       address !== undefined ? address : current?.address,
       phone !== undefined ? phone : current?.phone,
@@ -59,30 +68,49 @@ router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
       purchase_prefix || current?.purchase_prefix || 'PUR-',
       purchase_start_number !== undefined ? parseInt(purchase_start_number, 10) : (current?.purchase_start_number || 1),
       print_behavior || current?.print_behavior || 'ASK',
-      now
+      now,
+      targetId
     ]
   );
 
-  await dbHelper.logAudit(req.user!.id, 'UPDATE', 'SETTINGS', 1, 'Business settings updated');
+  // Sync business name and metadata to businesses table
+  await dbHelper.run(
+    'UPDATE businesses SET name = ?, phone = ?, address = ?, pan_number = ?, updated_at = ? WHERE id = ?',
+    [
+      business_name || current?.business_name,
+      phone !== undefined ? phone : current?.phone,
+      address !== undefined ? address : current?.address,
+      pan_number !== undefined ? pan_number : current?.pan_number,
+      now,
+      businessId
+    ]
+  );
 
-  const updated = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  await dbHelper.logAudit(req.user!.id, 'UPDATE', 'SETTINGS', targetId, 'Business settings updated', req.ip || '', businessId);
+
+  const updated = await dbHelper.get('SELECT * FROM business_settings WHERE id = ?', [targetId]);
   res.json({ success: true, settings: updated, message: 'Settings saved successfully.' });
 });
 
 // GET /api/settings/audit-logs
 router.get('/audit-logs', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
   const offset = parseInt(req.query.offset as string) || 0;
 
-  const totalRow = await dbHelper.get('SELECT COUNT(*) as count FROM audit_logs');
+  const totalRow = await dbHelper.get<{ count: number }>(
+    'SELECT COUNT(*) as count FROM audit_logs WHERE business_id = ? OR business_id IS NULL',
+    [businessId]
+  );
   const total = totalRow?.count || 0;
   const logs = await dbHelper.all(
     `SELECT al.*, u.username 
      FROM audit_logs al 
      LEFT JOIN users u ON al.user_id = u.id 
+     WHERE al.business_id = ? OR al.business_id IS NULL
      ORDER BY al.id DESC 
      LIMIT ? OFFSET ?`,
-    [limit, offset]
+    [businessId, limit, offset]
   );
 
   res.json({ success: true, logs, total, limit, offset });

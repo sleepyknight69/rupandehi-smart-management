@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "import:busy": "tsx src/scripts/importBusyMasters.ts",
-    "test": "tsx --test src/__tests__/accounting_and_stock.test.ts src/__tests__/auth_and_api.test.ts"
+    "bootstrap:admin": "tsx src/scripts/bootstrapMasterAdmin.ts",
+    "test": "tsx --test --test-concurrency=1 src/__tests__/accounting_and_stock.test.ts src/__tests__/auth_and_api.test.ts src/__tests__/multi_tenant_and_saas.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

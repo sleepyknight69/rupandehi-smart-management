@@ -6,6 +6,7 @@ import { dbHelper } from '../db/connection';
 import { requireAuth, JWT_SECRET } from '../middleware/auth';
 import { loginLimiter, passwordResetLimiter } from '../middleware/rateLimiter';
 import { EmailService } from '../services/email';
+import { TenantService } from '../services/tenant';
 
 const router = Router();
 
@@ -19,7 +20,11 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
       return;
     }
 
-    const user = await dbHelper.get('SELECT * FROM users WHERE username = ?', [username.trim()]);
+    const trimmed = username.trim();
+    const user = await dbHelper.get(
+      'SELECT * FROM users WHERE username = ? OR LOWER(email) = LOWER(?)',
+      [trimmed, trimmed]
+    );
     if (!user) {
       res.status(401).json({ success: false, error: 'Invalid username or password.' });
       return;
@@ -50,7 +55,19 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
     // Audit log
     await dbHelper.logAudit(user.id, 'LOGIN', 'USER', user.id, 'User logged in', req.ip || '');
 
-    const settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+    const memberships = await dbHelper.all(
+      `SELECT bm.business_id, bm.role, b.name, b.slug, b.business_type, b.status 
+       FROM business_memberships bm 
+       JOIN businesses b ON bm.business_id = b.id 
+       WHERE bm.user_id = ? AND bm.is_active = 1`,
+      [user.id]
+    );
+
+    const activeBizId = memberships.length > 0 ? memberships[0].business_id : 'BIZ-0001';
+    let settings = await dbHelper.get('SELECT * FROM business_settings WHERE business_id = ?', [activeBizId]);
+    if (!settings) {
+      settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+    }
 
     res.json({
       success: true,
@@ -63,6 +80,8 @@ router.post('/login', loginLimiter, async (req: Request, res: Response) => {
         mustChangePassword: Boolean(user.must_change_password)
       },
       settings,
+      memberships,
+      activeBusinessId: activeBizId,
       requiresPasswordChange: Boolean(user.must_change_password)
     });
   } catch (err: any) {
@@ -298,19 +317,135 @@ router.post('/logout', requireAuth, async (req: Request, res: Response) => {
 // GET /api/auth/me
 router.get('/me', requireAuth, async (req: Request, res: Response) => {
   const user = await dbHelper.get('SELECT id, username, email, email_verified, must_change_password FROM users WHERE id = ?', [req.user!.id]);
-  const settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
-  const fiscalYears = await dbHelper.all('SELECT * FROM fiscal_years ORDER BY id DESC');
+
+  const memberships = await dbHelper.all(
+    `SELECT bm.business_id, bm.role, b.name, b.slug, b.business_type, b.status 
+     FROM business_memberships bm 
+     JOIN businesses b ON bm.business_id = b.id 
+     WHERE bm.user_id = ? AND bm.is_active = 1`,
+    [req.user!.id]
+  );
+
+  const requestedBizId = (req.headers['x-business-id'] as string) || (memberships.length > 0 ? memberships[0].business_id : 'BIZ-0001');
+  let settings = await dbHelper.get('SELECT * FROM business_settings WHERE business_id = ?', [requestedBizId]);
+  if (!settings) {
+    settings = await dbHelper.get('SELECT * FROM business_settings WHERE id = 1');
+  }
+
+  const fiscalYears = await dbHelper.all(
+    'SELECT * FROM fiscal_years WHERE business_id = ? OR business_id IS NULL ORDER BY id DESC',
+    [requestedBizId]
+  );
 
   res.json({
     success: true,
     user: {
       ...user,
       emailVerified: true,
-      mustChangePassword: false
+      mustChangePassword: Boolean(user?.must_change_password)
     },
     settings,
+    memberships,
+    activeBusinessId: requestedBizId,
     fiscalYears
   });
+});
+
+// POST /api/auth/register-business
+router.post('/register-business', async (req: Request, res: Response) => {
+  try {
+    const {
+      businessName,
+      businessType,
+      ownerName,
+      ownerEmail,
+      password,
+      phone,
+      address,
+      panNumber,
+      currency = 'NPR',
+      timezone = 'Asia/Kathmandu',
+      datePreference = 'BS'
+    } = req.body;
+
+    if (!businessName || !businessType || !ownerName || !ownerEmail || !password) {
+      res.status(400).json({
+        success: false,
+        error: 'Business name, type, owner name, verified email, and password are required.'
+      });
+      return;
+    }
+
+    if (password.length < 8) {
+      res.status(400).json({
+        success: false,
+        error: 'Password must be at least 8 characters long.'
+      });
+      return;
+    }
+
+    const cleanEmail = ownerEmail.trim().toLowerCase();
+    let user = await dbHelper.get('SELECT * FROM users WHERE LOWER(email) = ?', [cleanEmail]);
+    const now = new Date().toISOString();
+
+    if (!user) {
+      const username = cleanEmail.split('@')[0] + '-' + Math.floor(100 + Math.random() * 900);
+      const hash = await bcrypt.hash(password, 10);
+      const uRes = await dbHelper.run(
+        `INSERT INTO users (username, password_hash, email, email_verified, must_change_password, created_at, updated_at)
+         VALUES (?, ?, ?, 1, 0, ?, ?)`,
+        [username, hash, cleanEmail, now, now]
+      );
+      user = await dbHelper.get('SELECT * FROM users WHERE id = ?', [uRes.lastInsertRowid]);
+    }
+
+    const created = await TenantService.createBusinessWithDefaults({
+      name: businessName,
+      businessType,
+      ownerName,
+      ownerEmail: cleanEmail,
+      phone,
+      address,
+      panNumber,
+      currency,
+      timezone,
+      datePreference,
+      userId: user.id
+    });
+
+    const sessionId = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    await dbHelper.run(
+      'INSERT INTO sessions (id, user_id, expires_at, revoked, created_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)',
+      [sessionId, user.id, expiresAt]
+    );
+
+    const token = jwt.sign(
+      { userId: user.id, sessionId, username: user.username },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    const settings = await dbHelper.get('SELECT * FROM business_settings WHERE business_id = ?', [created.businessId]);
+
+    res.json({
+      success: true,
+      token,
+      business: created,
+      activeBusinessId: created.businessId,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        emailVerified: true,
+        mustChangePassword: false
+      },
+      settings,
+      message: 'Business created and registered successfully.'
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // POST /api/auth/delete-account

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Printer, ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 interface PrintInvoiceProps {
   invoice: any;
@@ -49,6 +50,12 @@ export const PrintInvoice: React.FC<PrintInvoiceProps> = ({
   items,
   onBack
 }) => {
+  const { settings } = useAuth();
+  const businessName = settings?.business_name || 'Commercial Enterprise';
+  const businessType = settings?.business_type || 'Wholesale & Retail Trading';
+  const address = settings?.address || 'Nepal';
+  const panNumber = settings?.pan_number || 'N/A';
+
   const grossSubtotal = invoice?.subtotal || 0;
   const lineDiscountTotal = invoice?.line_discount_total || 0;
   const invDiscountAmount = invoice?.invoice_discount_amount || 0;
@@ -91,16 +98,16 @@ export const PrintInvoice: React.FC<PrintInvoiceProps> = ({
             />
             <div>
               <h1 className="text-xl font-bold tracking-tight text-slate-900 uppercase">
-                New Rupandehi Books and Stationers
+                {businessName}
               </h1>
               <p className="text-xs text-slate-600 font-medium">
-                Wholesale Dealers in All Kinds of School, College Books & Stationery
+                {businessType}
               </p>
               <p className="text-xs text-slate-600">
-                Ward No. 4, Butwal, Rupandehi, Lumbini Province, Nepal
+                {address}
               </p>
               <div className="text-xs font-mono font-bold text-slate-900 mt-1">
-                PAN Regd. No: 300670905
+                PAN / VAT Regd. No: {panNumber}
               </div>
             </div>
           </div>

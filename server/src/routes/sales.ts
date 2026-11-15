@@ -20,15 +20,16 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
 
+  const businessId = req.businessId || 'BIZ-0001';
   let sql = `
     SELECT s.*, c.name as customer_name, c.phone as customer_phone, c.pan_number as customer_pan,
       (SELECT COUNT(*) FROM sales_invoice_items WHERE sales_invoice_id = s.id) as items_count,
       (SELECT SUM(quantity) FROM sales_invoice_items WHERE sales_invoice_id = s.id) as total_qty
     FROM sales_invoices s
     JOIN accounts c ON s.customer_account_id = c.id
-    WHERE s.fiscal_year_id = ?
+    WHERE s.fiscal_year_id = ? AND (s.business_id = ? OR s.business_id IS NULL)
   `;
-  const params: any[] = [fiscalYearId];
+  const params: any[] = [fiscalYearId, businessId];
 
   if (search) {
     sql += ' AND (LOWER(s.invoice_number) LIKE ? OR LOWER(c.name) LIKE ?)';
@@ -375,11 +376,13 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   try {
     const invoiceId = await dbHelper.transaction(async () => {
       // 1. Insert Sales Invoice
+      const businessId = req.businessId || 'BIZ-0001';
       const resRun = await dbHelper.run(
         `INSERT INTO sales_invoices 
-         (fiscal_year_id, invoice_number, date_ad, date_bs, customer_account_id, payment_mode, settlement_account_id, narration, subtotal, line_discount_total, invoice_discount_pct, invoice_discount_amount, taxable_amount, exempt_amount, vat_amount, rounding_adjustment, total_amount, paid_amount, outstanding_balance, status, idempotency_key, version, created_by, cheque_number, cheque_bank, cheque_date_bs, cheque_date_ad, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+         (business_id, fiscal_year_id, invoice_number, date_ad, date_bs, customer_account_id, payment_mode, settlement_account_id, narration, subtotal, line_discount_total, invoice_discount_pct, invoice_discount_amount, taxable_amount, exempt_amount, vat_amount, rounding_adjustment, total_amount, paid_amount, outstanding_balance, status, idempotency_key, version, created_by, cheque_number, cheque_bank, cheque_date_bs, cheque_date_ad, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         [
+          businessId,
           fiscalYearId,
           finalInvNum,
           finalDateAd,

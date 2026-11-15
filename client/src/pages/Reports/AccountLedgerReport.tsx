@@ -382,9 +382,11 @@ export const AccountLedgerReport: React.FC<AccountLedgerReportProps> = ({
             <img src="/logo.png" alt="RSM Logo" className="w-12 h-12 object-contain" />
             <div>
               <h1 className="text-base font-bold text-slate-900 uppercase">
-                New Rupandehi Books and Stationers
+                {settings?.business_name || 'My Business'}
               </h1>
-              <p className="text-xs text-slate-600">Ward No. 4, Butwal, Nepal • PAN: 300670905</p>
+              <p className="text-xs text-slate-600">
+                {settings?.address || 'Nepal'} {settings?.pan_number ? `• PAN: ${settings.pan_number}` : ''}
+              </p>
               <h2 className="text-sm font-bold text-rsm-700 mt-1 uppercase">
                 Statement of Account / General Ledger
               </h2>

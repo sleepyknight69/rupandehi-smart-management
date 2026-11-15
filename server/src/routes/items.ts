@@ -46,25 +46,30 @@ export function validateIsbn(isbnStr: string): { valid: boolean; reason?: string
 
 // GET /api/items/units
 router.get('/units', requireActiveAdmin, async (req: Request, res: Response) => {
-  const units = await dbHelper.all('SELECT * FROM units ORDER BY name ASC');
+  const businessId = req.businessId || 'BIZ-0001';
+  const units = await dbHelper.all('SELECT * FROM units WHERE business_id = ? OR business_id IS NULL ORDER BY name ASC', [businessId]);
   res.json({ success: true, units });
 });
 
 // POST /api/items/units
 router.post('/units', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const { name, symbol } = req.body;
   if (!name || !symbol) {
     res.status(400).json({ success: false, error: 'Unit name and symbol are required.' });
     return;
   }
-  const existing = await dbHelper.get('SELECT id FROM units WHERE LOWER(name) = LOWER(?)', [name.trim()]);
+  const existing = await dbHelper.get(
+    'SELECT id FROM units WHERE LOWER(name) = LOWER(?) AND (business_id = ? OR business_id IS NULL)',
+    [name.trim(), businessId]
+  );
   if (existing) {
     res.status(400).json({ success: false, error: `Unit '${name}' already exists.` });
     return;
   }
   const result = await dbHelper.run(
-    'INSERT INTO units (name, symbol, is_active, created_at) VALUES (?, ?, 1, CURRENT_TIMESTAMP)',
-    [name.trim(), symbol.trim()]
+    'INSERT INTO units (business_id, name, symbol, is_active, created_at) VALUES (?, ?, ?, 1, CURRENT_TIMESTAMP)',
+    [businessId, name.trim(), symbol.trim()]
   );
   const created = await dbHelper.get('SELECT * FROM units WHERE id = ?', [result.lastInsertRowid]);
   res.json({ success: true, unit: created, message: 'Unit created.' });
@@ -93,30 +98,36 @@ router.put('/units/:id', requireActiveAdmin, async (req: Request, res: Response)
 
 // GET /api/items/groups
 router.get('/groups', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const groups = await dbHelper.all(`
     SELECT ig.*, 
-      (SELECT COUNT(*) FROM items WHERE item_group_id = ig.id) as items_count 
+      (SELECT COUNT(*) FROM items WHERE item_group_id = ig.id AND (business_id = ? OR business_id IS NULL)) as items_count 
     FROM item_groups ig 
+    WHERE ig.business_id = ? OR ig.business_id IS NULL
     ORDER BY ig.name ASC
-  `);
+  `, [businessId, businessId]);
   res.json({ success: true, groups });
 });
 
 // POST /api/items/groups
 router.post('/groups', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const { name, description } = req.body;
   if (!name) {
     res.status(400).json({ success: false, error: 'Group name is required.' });
     return;
   }
-  const existing = await dbHelper.get('SELECT id FROM item_groups WHERE LOWER(name) = LOWER(?)', [name.trim()]);
+  const existing = await dbHelper.get(
+    'SELECT id FROM item_groups WHERE LOWER(name) = LOWER(?) AND (business_id = ? OR business_id IS NULL)',
+    [name.trim(), businessId]
+  );
   if (existing) {
     res.status(400).json({ success: false, error: `Item group '${name}' already exists.` });
     return;
   }
   const result = await dbHelper.run(
-    'INSERT INTO item_groups (name, description, is_active, created_at) VALUES (?, ?, 1, CURRENT_TIMESTAMP)',
-    [name.trim(), description || null]
+    'INSERT INTO item_groups (business_id, name, description, is_active, created_at) VALUES (?, ?, ?, 1, CURRENT_TIMESTAMP)',
+    [businessId, name.trim(), description || null]
   );
   const created = await dbHelper.get('SELECT * FROM item_groups WHERE id = ?', [result.lastInsertRowid]);
   res.json({ success: true, group: created, message: 'Item group created.' });
@@ -151,6 +162,7 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const groupId = req.query.groupId ? parseInt(req.query.groupId as string, 10) : null;
   const isActive = req.query.isActive !== undefined ? req.query.isActive === 'true' : null;
 
+  const businessId = req.businessId || 'BIZ-0001';
   let sql = `
     SELECT i.*, ig.name as group_name, u.name as unit_name, u.symbol as unit_symbol,
       iys.opening_qty, iys.opening_value, iys.opening_cost_per_unit
@@ -158,9 +170,9 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
     LEFT JOIN item_groups ig ON i.item_group_id = ig.id
     LEFT JOIN units u ON i.unit_id = u.id
     LEFT JOIN item_year_stocks iys ON iys.item_id = i.id AND iys.fiscal_year_id = ?
-    WHERE 1=1
+    WHERE (i.business_id = ? OR i.business_id IS NULL)
   `;
-  const params: any[] = [fiscalYearId];
+  const params: any[] = [fiscalYearId, businessId];
 
   if (search) {
     sql += ` AND (
@@ -318,8 +330,12 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
     }
   }
 
+  const businessId = req.businessId || 'BIZ-0001';
   const itemCode = code ? code.trim() : `ITM-${Date.now().toString().slice(-6)}`;
-  const existing = await dbHelper.get('SELECT id FROM items WHERE code = ?', [itemCode]);
+  const existing = await dbHelper.get(
+    'SELECT id FROM items WHERE code = ? AND (business_id = ? OR business_id IS NULL)',
+    [itemCode, businessId]
+  );
   if (existing) {
     res.status(400).json({ success: false, error: `Item code '${itemCode}' already exists.` });
     return;
@@ -348,9 +364,10 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const createdItem = await dbHelper.transaction(async () => {
     const resRun = await dbHelper.run(
       `INSERT INTO items 
-       (code, name, alias, print_name, item_type, item_group_id, unit_id, isbn, author, publisher, edition, language, subject, grade_class, description, purchase_price, selling_price, mrp, min_selling_price, default_sales_discount_pct, default_purchase_discount_pct, tax_category, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+       (business_id, code, name, alias, print_name, item_type, item_group_id, unit_id, isbn, author, publisher, edition, language, subject, grade_class, description, purchase_price, selling_price, mrp, min_selling_price, default_sales_discount_pct, default_purchase_discount_pct, tax_category, is_active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       [
+        businessId,
         itemCode,
         name.trim(),
         alias || null,

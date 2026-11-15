@@ -143,7 +143,7 @@ export const AccountGroupEntryPage: React.FC<AccountGroupEntryPageProps> = ({ on
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Regional Retailers - Butwal / Central Publishers"
+            placeholder="e.g. Regional Retailers - West / Central Publishers"
             autoFocus
             required
             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md shadow-2xs focus:ring-1 focus:ring-rsm-500"

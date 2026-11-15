@@ -443,7 +443,7 @@ export const AccountEntryPage: React.FC<AccountEntryPageProps> = ({
                 type="text"
                 value={alias}
                 onChange={(e) => setAlias(e.target.value)}
-                placeholder="e.g. SID-BUTWAL"
+                placeholder="e.g. SID-WEST"
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md shadow-2xs"
               />
             </div>
@@ -549,7 +549,7 @@ export const AccountEntryPage: React.FC<AccountEntryPageProps> = ({
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="e.g. Traffic Chowk, Butwal, Rupandehi"
+                placeholder="e.g. Main Market, City Center, Nepal"
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md shadow-2xs"
               />
             </div>

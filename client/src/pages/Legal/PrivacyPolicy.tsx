@@ -10,7 +10,7 @@ export const PrivacyPolicy: React.FC = () => {
           <span>Privacy & Data Protection Policy</span>
         </h2>
         <p className="text-[11px] text-slate-500 mt-0.5">
-          Entity: New Rupandehi Books and Stationers, Butwal • Application: RSM
+          Platform: Rupandehi Smart Management Commercial Multi-Tenant SaaS
         </p>
       </div>
 

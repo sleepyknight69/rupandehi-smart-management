@@ -47,7 +47,7 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
   invoiceId,
   onPrint
 }) => {
-  const { activeFiscalYear, datePreference } = useAuth();
+  const { activeFiscalYear, datePreference, settings } = useAuth();
 
   // Header State
   const [invoiceNumber, setInvoiceNumber] = useState('');
@@ -337,7 +337,7 @@ export const SalesInvoiceModal: React.FC<SalesInvoiceModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={existingInvoice ? `Sales Invoice #${existingInvoice.invoice_number}` : 'New Wholesale Sales Invoice'}
-      subtitle={`Fiscal Year: ${activeFiscalYear?.name} • New Rupandehi Books and Stationers`}
+      subtitle={`Fiscal Year: ${activeFiscalYear?.name} • ${settings?.business_name || 'Business Portal'}`}
       size="full"
     >
       {loading ? (

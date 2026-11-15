@@ -1,15 +1,49 @@
 import React, { useState } from 'react';
-import { LogIn, KeyRound, AlertCircle, CheckCircle2, Lock, ArrowRight } from 'lucide-react';
+import {
+  LogIn,
+  KeyRound,
+  AlertCircle,
+  CheckCircle2,
+  Lock,
+  ArrowRight,
+  Building2,
+  ShieldCheck,
+  User,
+  Mail,
+  Phone,
+  MapPin,
+  FileText
+} from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from '../components/Modal';
 
-export const Login: React.FC = () => {
+interface LoginProps {
+  onOpenMasterPortal?: () => void;
+}
+
+export const Login: React.FC<LoginProps> = ({ onOpenMasterPortal }) => {
   const { login } = useAuth();
+  const [tab, setTab] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
+
+  // Login form state
   const [username, setUsername] = useState('Rupandehi');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Register business form state
+  const [regBizName, setRegBizName] = useState('');
+  const [regBizType, setRegBizType] = useState('Wholesale Books & Stationery');
+  const [regOwnerName, setRegOwnerName] = useState('');
+  const [regOwnerEmail, setRegOwnerEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regAddress, setRegAddress] = useState('');
+  const [regPan, setRegPan] = useState('');
+  const [regCurrency, setRegCurrency] = useState('NPR');
+  const [regDatePref, setRegDatePref] = useState<'BS' | 'AD'>('BS');
+  const [registering, setRegistering] = useState(false);
 
   // Forgot password state
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -17,7 +51,7 @@ export const Login: React.FC = () => {
   const [forgotStatus, setForgotStatus] = useState<string | null>(null);
   const [forgotLoading, setForgotLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
@@ -25,7 +59,7 @@ export const Login: React.FC = () => {
     try {
       const res = await api.post('/auth/login', { username, password });
       if (res.token && res.user) {
-        login(res.token, res.user, res.settings);
+        login(res.token, res.user, res.settings, res.activeBusinessId);
       } else {
         setError(res.message || 'Invalid login response');
       }
@@ -33,6 +67,47 @@ export const Login: React.FC = () => {
       setError(err.message || 'Failed to authenticate. Please check credentials.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!regBizName.trim() || !regOwnerName.trim() || !regOwnerEmail.trim() || !regPassword) {
+      setError('Business name, owner name, email, and password are required.');
+      return;
+    }
+
+    if (regPassword.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    setRegistering(true);
+    try {
+      const res = await api.post('/auth/register-business', {
+        businessName: regBizName.trim(),
+        businessType: regBizType,
+        ownerName: regOwnerName.trim(),
+        ownerEmail: regOwnerEmail.trim(),
+        password: regPassword,
+        phone: regPhone.trim() || null,
+        address: regAddress.trim() || null,
+        panNumber: regPan.trim() || null,
+        currency: regCurrency,
+        datePreference: regDatePref
+      });
+
+      if (res.success && res.token && res.user) {
+        login(res.token, res.user, res.settings, res.business?.businessId);
+      } else {
+        setError(res.error || 'Registration failed.');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Error creating business account.');
+    } finally {
+      setRegistering(false);
     }
   };
 
@@ -52,95 +127,310 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+    <div className="min-h-screen bg-slate-100 flex flex-col justify-center py-10 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="flex justify-center">
           <img
             src="/logo.png"
             alt="RSM Logo"
-            className="w-20 h-20 object-contain shadow-xs rounded-lg bg-white p-1"
+            className="w-16 h-16 object-contain shadow-xs rounded-lg bg-white p-1 border border-slate-200"
           />
         </div>
-        <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-slate-900">
+        <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
           Rupandehi Smart Management
         </h2>
-        <p className="mt-1 text-center text-sm text-slate-600">
-          New Rupandehi Books and Stationers
+        <p className="mt-0.5 text-xs text-slate-600">
+          Commercial Multi-Business Inventory & Double-Entry Accounting SaaS
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-lg sm:px-10">
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md flex items-start gap-2 text-xs text-red-700">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
+      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-lg px-4">
+        <div className="bg-white shadow-sm border border-slate-200 rounded-xl overflow-hidden">
+          {/* Tab Selector */}
+          <div className="flex border-b border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('LOGIN');
+                setError(null);
+              }}
+              className={`flex-1 py-3 text-xs font-bold text-center border-b-2 transition-colors flex items-center justify-center gap-1.5 ${
+                tab === 'LOGIN'
+                  ? 'border-blue-600 text-blue-700 bg-white'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Log In to Existing Business</span>
+            </button>
 
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Username or Email
-              </label>
-              <input
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Rupandehi"
-                autoComplete="username"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-rsm-500 focus:border-rsm-500 font-medium"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTab('REGISTER');
+                setError(null);
+              }}
+              className={`flex-1 py-3 text-xs font-bold text-center border-b-2 transition-colors flex items-center justify-center gap-1.5 ${
+                tab === 'REGISTER'
+                  ? 'border-blue-600 text-blue-700 bg-white'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Create a New Business</span>
+            </button>
+          </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-medium text-slate-700">
-                  Password
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setForgotOpen(true)}
-                  className="text-xs text-rsm-600 hover:text-rsm-800"
-                >
-                  Forgot password?
-                </button>
+          <div className="p-6 sm:p-8">
+            {error && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md flex items-start gap-2 text-xs text-red-700">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
               </div>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-rsm-500 focus:border-rsm-500"
-              />
-            </div>
+            )}
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-rsm-600 hover:bg-rsm-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-rsm-500 disabled:opacity-50 transition-colors"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
-              </button>
-            </div>
-          </form>
+            {tab === 'LOGIN' ? (
+              <form className="space-y-4" onSubmit={handleLoginSubmit}>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Username or Email
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="e.g. Rupandehi or admin@yourcompany.com"
+                    autoComplete="username"
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
 
-          {/* Setup Credential Helper notice for fresh installation */}
-          <div className="mt-6 pt-4 border-t border-slate-100 bg-slate-50 -mx-6 -mb-8 p-4 rounded-b-lg">
-            <div className="flex items-start gap-2">
-              <KeyRound className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-              <div className="text-xs text-slate-600 leading-relaxed">
-                <span className="font-semibold text-slate-800">Initial Setup Access:</span>{' '}
-                Use username <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">Rupandehi</span> and temporary password{' '}
-                <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">Shriamsh</span>. You will be prompted to set a secure permanent password during onboarding.
-              </div>
-            </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setForgotOpen(true)}
+                      className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    autoComplete="current-password"
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-md shadow-xs text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden disabled:opacity-50 transition-colors"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>{loading ? 'Authenticating...' : 'Sign In to Business'}</span>
+                  </button>
+                </div>
+
+                {/* Setup Credential Helper notice */}
+                <div className="mt-4 pt-3 border-t border-slate-100 bg-slate-50 -mx-6 -mb-6 sm:-mx-8 sm:-mb-8 p-4 rounded-b-xl">
+                  <div className="flex items-start gap-2">
+                    <KeyRound className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+                    <div className="text-[11px] text-slate-600 leading-relaxed">
+                      <span className="font-semibold text-slate-800">Initial Setup:</span>{' '}
+                      Use user <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">Rupandehi</span> and password{' '}
+                      <span className="font-mono bg-white px-1 py-0.5 border border-slate-200 rounded">Shriamsh</span>.
+                    </div>
+                  </div>
+                </div>
+              </form>
+            ) : (
+              <form className="space-y-3.5" onSubmit={handleRegisterSubmit}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Business Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Kathmandu Educational Traders"
+                      value={regBizName}
+                      onChange={(e) => setRegBizName(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Business Type *
+                    </label>
+                    <select
+                      value={regBizType}
+                      onChange={(e) => setRegBizType(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
+                    >
+                      <option value="Wholesale Books & Stationery">Wholesale Books & Stationery</option>
+                      <option value="Bookstore & Retail Stationery">Bookstore & Retail Stationery</option>
+                      <option value="Publishing & Distribution">Publishing & Distribution</option>
+                      <option value="General Trading">General Trading</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Owner Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Suman Sharma"
+                      value={regOwnerName}
+                      onChange={(e) => setRegOwnerName(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Verified Owner Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="owner@yourcompany.com"
+                      value={regOwnerEmail}
+                      onChange={(e) => setRegOwnerEmail(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Password (Min 8 Characters) *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    placeholder="••••••••••••"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Phone Number
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="98XXXXXXXX"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      PAN / VAT (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="9 digits"
+                      value={regPan}
+                      onChange={(e) => setRegPan(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Address
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ward No., City, District, Nepal"
+                    value={regAddress}
+                    onChange={(e) => setRegAddress(e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Currency
+                    </label>
+                    <select
+                      value={regCurrency}
+                      onChange={(e) => setRegCurrency(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
+                    >
+                      <option value="NPR">NPR (रू)</option>
+                      <option value="INR">INR (₹)</option>
+                      <option value="USD">USD ($)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Calendar System
+                    </label>
+                    <select
+                      value={regDatePref}
+                      onChange={(e: any) => setRegDatePref(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
+                    >
+                      <option value="BS">Bikram Sambat (BS)</option>
+                      <option value="AD">Anno Domini (AD)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={registering}
+                    className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-md shadow-xs text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  >
+                    <Building2 className="w-4 h-4" />
+                    <span>{registering ? 'Creating Business...' : 'Complete Registration'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
+
+        {/* Platform Operator Master Admin Link */}
+        {onOpenMasterPortal && (
+          <div className="mt-4 text-center">
+            <button
+              type="button"
+              onClick={onOpenMasterPortal}
+              className="text-xs font-semibold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5 py-1 px-3 rounded hover:bg-slate-200 transition-colors"
+            >
+              <ShieldCheck className="w-4 h-4 text-purple-600" />
+              <span>Platform Operator? Master Admin Portal Login &rarr;</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Forgot Password Modal */}
@@ -155,14 +445,14 @@ export const Login: React.FC = () => {
       >
         <form onSubmit={handleForgotPassword} className="space-y-4">
           {forgotStatus && (
-            <div className="p-3 bg-rsm-50 border border-rsm-200 text-rsm-800 text-xs rounded-md flex items-start gap-2">
+            <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-md flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{forgotStatus}</span>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Registered Email Address
             </label>
             <input
@@ -170,8 +460,8 @@ export const Login: React.FC = () => {
               required
               value={forgotEmail}
               onChange={(e) => setForgotEmail(e.target.value)}
-              placeholder="admin@rupandehibooks.com.np"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-rsm-500 focus:border-rsm-500"
+              placeholder="admin@yourcompany.com"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:ring-1 focus:ring-blue-500"
             />
           </div>
 
@@ -179,14 +469,14 @@ export const Login: React.FC = () => {
             <button
               type="button"
               onClick={() => setForgotOpen(false)}
-              className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
+              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={forgotLoading}
-              className="px-4 py-2 text-xs font-medium text-white bg-rsm-600 rounded-md hover:bg-rsm-700 disabled:opacity-50 flex items-center gap-1.5"
+              className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50 flex items-center gap-1.5 shadow-xs"
             >
               <span>{forgotLoading ? 'Sending...' : 'Send Reset Link'}</span>
               <ArrowRight className="w-3.5 h-3.5" />

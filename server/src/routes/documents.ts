@@ -13,12 +13,13 @@ if (!fs.existsSync(documentsDir)) {
 
 // GET /api/documents - List all documents
 router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const category = req.query.category as string;
-  let sql = 'SELECT * FROM business_documents';
-  const params: any[] = [];
+  let sql = 'SELECT * FROM business_documents WHERE (business_id = ? OR business_id IS NULL)';
+  const params: any[] = [businessId];
 
   if (category && category !== 'ALL') {
-    sql += ' WHERE category = ?';
+    sql += ' AND category = ?';
     params.push(category);
   }
 
@@ -29,8 +30,9 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
 
 // GET /api/documents/:id - Single document detail
 router.get('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const id = parseInt(req.params.id, 10);
-  const doc = await dbHelper.get('SELECT * FROM business_documents WHERE id = ?', [id]);
+  const doc = await dbHelper.get('SELECT * FROM business_documents WHERE id = ? AND (business_id = ? OR business_id IS NULL)', [id, businessId]);
   if (!doc) {
     res.status(404).json({ success: false, error: 'Document not found.' });
     return;
@@ -74,12 +76,14 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
     const relativeUrl = `/uploads/documents/${uniqueFileName}`;
     const fileSize = buffer.length;
 
+    const businessId = req.businessId || 'BIZ-0001';
     const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
     const result = await dbHelper.run(
       `INSERT INTO business_documents 
-       (title, category, document_number, file_name, file_path, file_size, mime_type, notes, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (business_id, title, category, document_number, file_name, file_path, file_size, mime_type, notes, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
+        businessId,
         title.trim(),
         category,
         document_number ? document_number.trim() : null,
@@ -97,7 +101,7 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
     const docId = Number(result.lastInsertRowid);
     const createdDoc = await dbHelper.get('SELECT * FROM business_documents WHERE id = ?', [docId]);
 
-    await dbHelper.logAudit(req.user?.id || 1, 'CREATE', 'DOCUMENT', docId, JSON.stringify({ title }));
+    await dbHelper.logAudit(req.user?.id || 1, 'CREATE', 'DOCUMENT', docId, JSON.stringify({ title }), req.ip || '', businessId);
 
     res.json({
       success: true,
@@ -112,8 +116,9 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
 
 // DELETE /api/documents/:id - Delete document
 router.delete('/:id', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const id = parseInt(req.params.id, 10);
-  const doc = await dbHelper.get('SELECT * FROM business_documents WHERE id = ?', [id]);
+  const doc = await dbHelper.get('SELECT * FROM business_documents WHERE id = ? AND (business_id = ? OR business_id IS NULL)', [id, businessId]);
   if (!doc) {
     res.status(404).json({ success: false, error: 'Document not found.' });
     return;
@@ -132,8 +137,8 @@ router.delete('/:id', requireActiveAdmin, async (req: Request, res: Response) =>
     console.warn('Could not delete physical file:', err);
   }
 
-  await dbHelper.run('DELETE FROM business_documents WHERE id = ?', [id]);
-  await dbHelper.logAudit(req.user?.id || 1, 'DELETE', 'DOCUMENT', id, JSON.stringify({ title: doc.title }));
+  await dbHelper.run('DELETE FROM business_documents WHERE id = ? AND (business_id = ? OR business_id IS NULL)', [id, businessId]);
+  await dbHelper.logAudit(req.user?.id || 1, 'DELETE', 'DOCUMENT', id, JSON.stringify({ title: doc.title }), req.ip || '', businessId);
 
   res.json({ success: true, message: 'Document removed successfully.' });
 });

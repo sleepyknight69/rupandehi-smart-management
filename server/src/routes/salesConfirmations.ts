@@ -141,9 +141,10 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
     JOIN fiscal_years fy ON sc.fiscal_year_id = fy.id
     JOIN accounts a ON sc.account_id = a.id
     LEFT JOIN users u ON sc.created_by = u.id
-    WHERE 1=1
+    WHERE (sc.business_id = ? OR sc.business_id IS NULL)
   `;
-  const params: any[] = [];
+  const businessId = req.businessId || 'BIZ-0001';
+  const params: any[] = [businessId];
 
   if (fiscalYearId && !isNaN(fiscalYearId)) {
     sql += ' AND sc.fiscal_year_id = ?';
@@ -235,18 +236,23 @@ router.get('/defaults', requireActiveAdmin, async (req: Request, res: Response) 
   }
 
   // Business settings
-  const settings = await dbHelper.get(
-    'SELECT business_name, short_name, address, pan_number, phone, email FROM business_settings WHERE id = 1'
+  const businessId = req.businessId || 'BIZ-0001';
+  let settings = await dbHelper.get(
+    'SELECT business_name, short_name, address, pan_number, phone, email FROM business_settings WHERE business_id = ?',
+    [businessId]
   );
+  if (!settings) {
+    settings = await dbHelper.get('SELECT business_name, short_name, address, pan_number, phone, email FROM business_settings WHERE id = 1');
+  }
 
   res.json({
     success: true,
     defaultFiscalYearId,
     defaultTemplate,
     businessSettings: settings || {
-      business_name: 'New Rupandehi Books and Stationers',
-      address: 'Ward No. 4, Butwal, Rupandehi, Nepal',
-      pan_number: '300670905',
+      business_name: 'Business',
+      address: '',
+      pan_number: '',
       phone: ''
     }
   });
@@ -615,17 +621,19 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
 
   try {
     let createdId = 0;
+    const businessId = req.businessId || 'BIZ-0001';
     await dbHelper.transaction(async () => {
       const resRun = await dbHelper.run(
         `INSERT INTO sales_confirmations (
-           confirmation_number, fiscal_year_id, account_id, date_ad, date_bs,
+           business_id, confirmation_number, fiscal_year_id, account_id, date_ad, date_bs,
            customer_name, customer_address, customer_pan, customer_phone,
            opening_balance, opening_balance_type, net_sales, closing_balance, closing_balance_type,
            ledger_opening_balance, ledger_opening_balance_type, ledger_net_sales,
            ledger_closing_balance, ledger_closing_balance_type, is_manual_override,
            template_snapshot, status, notes, created_by, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
+          businessId,
           finalConfNumber,
           resolvedFyId,
           accId,

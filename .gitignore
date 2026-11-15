@@ -13,6 +13,8 @@ server/data/*.db-wal
 server/data/*.db-shm
 server/data/*.backup*
 server/data/*.bak
+server/data/backups/
+server/data/*.gz
 *.tmp
 
 # Environment & local secrets

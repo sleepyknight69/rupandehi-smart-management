@@ -10,21 +10,21 @@ export const TermsOfService: React.FC = () => {
           <span>Terms of Service — Rupandehi Smart Management (RSM)</span>
         </h2>
         <p className="text-[11px] text-slate-500 mt-0.5">
-          Effective Operating Date: 2026/2083 BS • Entity: New Rupandehi Books and Stationers
+          Effective Operating Date: 2026/2083 BS • Platform: Rupandehi Smart Management Commercial SaaS
         </p>
       </div>
 
       <section className="space-y-2">
         <h3 className="font-semibold text-slate-900 text-sm">1. Scope of Use</h3>
         <p>
-          Rupandehi Smart Management (RSM) is a dedicated, private enterprise accounting and inventory system constructed solely for the operational management of New Rupandehi Books and Stationers, located at Ward No. 4, Butwal, Rupandehi, Nepal. Access is restricted to authorized company administrators and designated staff members.
+          Rupandehi Smart Management (RSM) is a commercial multi-business inventory and double-entry accounting SaaS platform. Registered business tenants operate independently with strict tenant isolation, isolated chart of accounts, private inventory records, and role-based staff memberships.
         </p>
       </section>
 
       <section className="space-y-2">
         <h3 className="font-semibold text-slate-900 text-sm">2. Accounting & Statutory Record Integrity</h3>
         <p>
-          All transactions recorded within this system—including wholesale sales invoices, supplier purchase bills, payment and receipt vouchers, and credit/debit notes—must adhere strictly to double-entry bookkeeping standards and the tax compliance mandates of the Inland Revenue Department (IRD) of Nepal (PAN: 300670905). Fiscal-year closures and reopening actions are irreversibly logged in the system audit trail.
+          All transactions recorded within each tenant—including wholesale sales invoices, supplier purchase bills, payment and receipt vouchers, and credit/debit notes—adhere strictly to double-entry bookkeeping standards and the tax compliance mandates of the Inland Revenue Department (IRD) of Nepal. Fiscal-year closures and reopening actions are irreversibly logged in each tenant&apos;s system audit trail.
         </p>
       </section>
 

@@ -23,34 +23,35 @@ async function getTargetFiscalYearId(queryVal: any): Promise<number> {
 
 // GET /api/reports/overview
 router.get('/overview', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const fiscalYearId = await getTargetFiscalYearId(req.query.fiscalYearId);
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
 
   // 1. Sales metrics
-  let salesSql = "SELECT COALESCE(SUM(total_amount), 0) as total, COUNT(*) as count FROM sales_invoices WHERE fiscal_year_id = ? AND status = 'POSTED'";
-  const salesParams: any[] = [fiscalYearId];
+  let salesSql = "SELECT COALESCE(SUM(total_amount), 0) as total, COUNT(*) as count FROM sales_invoices WHERE fiscal_year_id = ? AND (business_id = ? OR business_id IS NULL) AND status = 'POSTED'";
+  const salesParams: any[] = [fiscalYearId, businessId];
   if (startDate) { salesSql += ' AND date_ad >= ?'; salesParams.push(startDate); }
   if (endDate) { salesSql += ' AND date_ad <= ?'; salesParams.push(endDate); }
   const salesRow = await dbHelper.get(salesSql, salesParams);
 
   // 2. Purchases metrics
-  let purSql = "SELECT COALESCE(SUM(total_amount), 0) as total, COUNT(*) as count FROM purchase_invoices WHERE fiscal_year_id = ? AND status = 'POSTED'";
-  const purParams: any[] = [fiscalYearId];
+  let purSql = "SELECT COALESCE(SUM(total_amount), 0) as total, COUNT(*) as count FROM purchase_invoices WHERE fiscal_year_id = ? AND (business_id = ? OR business_id IS NULL) AND status = 'POSTED'";
+  const purParams: any[] = [fiscalYearId, businessId];
   if (startDate) { purSql += ' AND date_ad >= ?'; purParams.push(startDate); }
   if (endDate) { purSql += ' AND date_ad <= ?'; purParams.push(endDate); }
   const purRow = await dbHelper.get(purSql, purParams);
 
   // 3. Customer Receivables: Sum outstanding balances of all posted sales invoices
   const recRow = await dbHelper.get(
-    "SELECT COALESCE(SUM(outstanding_balance), 0) as total FROM sales_invoices WHERE fiscal_year_id = ? AND status = 'POSTED'",
-    [fiscalYearId]
+    "SELECT COALESCE(SUM(outstanding_balance), 0) as total FROM sales_invoices WHERE fiscal_year_id = ? AND (business_id = ? OR business_id IS NULL) AND status = 'POSTED'",
+    [fiscalYearId, businessId]
   );
 
   // 4. Supplier Payables: Sum outstanding balances of all posted purchase invoices
   const payRow = await dbHelper.get(
-    "SELECT COALESCE(SUM(outstanding_balance), 0) as total FROM purchase_invoices WHERE fiscal_year_id = ? AND status = 'POSTED'",
-    [fiscalYearId]
+    "SELECT COALESCE(SUM(outstanding_balance), 0) as total FROM purchase_invoices WHERE fiscal_year_id = ? AND (business_id = ? OR business_id IS NULL) AND status = 'POSTED'",
+    [fiscalYearId, businessId]
   );
 
   // 5. Total Stock Quantity & Valuation across all active items

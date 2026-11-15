@@ -19,7 +19,12 @@ export async function apiRequest<T = any>(
   options: RequestInit = {},
   retryCount = 0
 ): Promise<T> {
-  const token = localStorage.getItem('rsm_token');
+  const isMasterEndpoint = endpoint.startsWith('/master');
+  const token = isMasterEndpoint
+    ? localStorage.getItem('rsm_master_admin_token')
+    : localStorage.getItem('rsm_token');
+  const activeBusinessId = localStorage.getItem('rsm_active_business_id');
+  const supportToken = localStorage.getItem('rsm_support_token');
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -28,6 +33,14 @@ export async function apiRequest<T = any>(
 
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  if (!isMasterEndpoint && activeBusinessId) {
+    headers['x-business-id'] = activeBusinessId;
+  }
+
+  if (!isMasterEndpoint && supportToken) {
+    headers['x-support-token'] = supportToken;
   }
 
   let response: Response;
@@ -55,7 +68,8 @@ export async function apiRequest<T = any>(
     contentType &&
     (contentType.includes('csv') ||
       contentType.includes('spreadsheet') ||
-      contentType.includes('application/octet-stream'))
+      contentType.includes('application/octet-stream') ||
+      contentType.includes('application/gzip'))
   ) {
     if (!response.ok) {
       showPopupAlert('Export failed. Please try again.', 'Export Notice');
@@ -87,9 +101,14 @@ export async function apiRequest<T = any>(
     const rawError = data.error || data.message || `Server is temporarily starting up (Status ${response.status}). Please wait a few seconds and retry.`;
     const friendlyMsg = getFriendlyErrorMessage(rawError);
 
-    if (response.status === 401 && !endpoint.includes('/auth/login')) {
-      localStorage.removeItem('rsm_token');
-      window.dispatchEvent(new Event('rsm_unauthorized'));
+    if (response.status === 401) {
+      if (isMasterEndpoint && !endpoint.includes('/master/auth/login')) {
+        localStorage.removeItem('rsm_master_admin_token');
+        window.dispatchEvent(new Event('rsm_master_unauthorized'));
+      } else if (!isMasterEndpoint && !endpoint.includes('/auth/login')) {
+        localStorage.removeItem('rsm_token');
+        window.dispatchEvent(new Event('rsm_unauthorized'));
+      }
     }
 
     // Immediately pop up alert for mutations (POST, PUT, DELETE) so user sees operation errors
@@ -109,15 +128,23 @@ export const api = {
     apiRequest<T>(endpoint, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
   put: <T = any>(endpoint: string, body?: any) =>
     apiRequest<T>(endpoint, { method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
-  delete: <T = any>(endpoint: string) => apiRequest<T>(endpoint, { method: 'DELETE' }),
+  delete: <T = any>(endpoint: string, body?: any) =>
+    apiRequest<T>(endpoint, { method: 'DELETE', body: body ? JSON.stringify(body) : undefined }),
   download: async (endpoint: string, defaultFilename: string) => {
     try {
-      const token = localStorage.getItem('rsm_token');
-      const res = await fetch(`${API_BASE}${endpoint}`, {
-        headers: {
-          Authorization: token ? `Bearer ${token}` : ''
-        }
-      });
+      const isMasterEndpoint = endpoint.startsWith('/master');
+      const token = isMasterEndpoint
+        ? localStorage.getItem('rsm_master_admin_token')
+        : localStorage.getItem('rsm_token');
+      const activeBusinessId = localStorage.getItem('rsm_active_business_id');
+      const supportToken = localStorage.getItem('rsm_support_token');
+
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      if (!isMasterEndpoint && activeBusinessId) headers['x-business-id'] = activeBusinessId;
+      if (!isMasterEndpoint && supportToken) headers['x-support-token'] = supportToken;
+
+      const res = await fetch(`${API_BASE}${endpoint}`, { headers });
       if (!res.ok) {
         showPopupAlert('Download failed. Please try again.', 'Export Notice');
         throw new Error('Download failed');

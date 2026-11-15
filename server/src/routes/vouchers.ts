@@ -49,15 +49,16 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const startDate = req.query.startDate as string;
   const endDate = req.query.endDate as string;
 
+  const businessId = req.businessId || 'BIZ-0001';
   let sql = `
     SELECT v.*, party.name as party_name, party.phone as party_phone, cash.name as cash_bank_name,
       (SELECT COALESCE(SUM(allocated_amount), 0) FROM voucher_allocations WHERE voucher_id = v.id) as allocated_total
     FROM vouchers v
     LEFT JOIN accounts party ON v.party_account_id = party.id
     LEFT JOIN accounts cash ON v.cash_bank_account_id = cash.id
-    WHERE v.fiscal_year_id = ?
+    WHERE v.fiscal_year_id = ? AND (v.business_id = ? OR v.business_id IS NULL)
   `;
-  const params: any[] = [fiscalYearId];
+  const params: any[] = [fiscalYearId, businessId];
 
   if (voucherType) {
     sql += ' AND v.voucher_type = ?';
@@ -229,12 +230,14 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
         cleanPaymentMethod = 'OTHER';
       }
 
+      const businessId = req.businessId || 'BIZ-0001';
       // 1. Insert Voucher
       const resRun = await dbHelper.run(
         `INSERT INTO vouchers 
-         (fiscal_year_id, voucher_type, voucher_number, date_ad, date_bs, party_account_id, cash_bank_account_id, amount, payment_method, reference_number, short_narration, long_narration, status, idempotency_key, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+         (business_id, fiscal_year_id, voucher_type, voucher_number, date_ad, date_bs, party_account_id, cash_bank_account_id, amount, payment_method, reference_number, short_narration, long_narration, status, idempotency_key, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         [
+          businessId,
           fiscalYearId,
           voucherType,
           voucherNumber,

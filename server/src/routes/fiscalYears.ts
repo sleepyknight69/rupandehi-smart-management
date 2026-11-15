@@ -8,23 +8,26 @@ const router = Router();
 
 // GET /api/fiscal-years
 router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const years = await dbHelper.all(`
     SELECT fy.*, 
-      (SELECT COUNT(*) FROM sales_invoices WHERE fiscal_year_id = fy.id) as sales_count,
-      (SELECT COUNT(*) FROM purchase_invoices WHERE fiscal_year_id = fy.id) as purchase_count,
-      (SELECT COUNT(*) FROM vouchers WHERE fiscal_year_id = fy.id) as voucher_count,
+      (SELECT COUNT(*) FROM sales_invoices WHERE fiscal_year_id = fy.id AND (business_id = ? OR business_id IS NULL)) as sales_count,
+      (SELECT COUNT(*) FROM purchase_invoices WHERE fiscal_year_id = fy.id AND (business_id = ? OR business_id IS NULL)) as purchase_count,
+      (SELECT COUNT(*) FROM vouchers WHERE fiscal_year_id = fy.id AND (business_id = ? OR business_id IS NULL)) as voucher_count,
       cf.status as carry_forward_status,
       cf.is_stale as carry_forward_stale
     FROM fiscal_years fy
     LEFT JOIN fiscal_year_carry_forwards cf ON cf.to_fiscal_year_id = fy.id
+    WHERE fy.business_id = ? OR fy.business_id IS NULL
     ORDER BY fy.id DESC
-  `);
+  `, [businessId, businessId, businessId, businessId]);
 
   res.json({ success: true, fiscalYears: years });
 });
 
 // POST /api/fiscal-years
 router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const { name, startDateBs, endDateBs } = req.body;
 
   if (!name || !startDateBs || !endDateBs) {
@@ -37,7 +40,10 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
     return;
   }
 
-  const existing = await dbHelper.get('SELECT id FROM fiscal_years WHERE name = ?', [name.trim()]);
+  const existing = await dbHelper.get(
+    'SELECT id FROM fiscal_years WHERE name = ? AND (business_id = ? OR business_id IS NULL)',
+    [name.trim(), businessId]
+  );
   if (existing) {
     res.status(400).json({ success: false, error: `Fiscal year '${name}' already exists.` });
     return;
@@ -53,9 +59,9 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
 
   const now = new Date().toISOString();
   const result = await dbHelper.run(
-    `INSERT INTO fiscal_years (name, start_date_bs, end_date_bs, start_date_ad, end_date_ad, is_closed, created_at)
-     VALUES (?, ?, ?, ?, ?, 0, ?)`,
-    [name.trim(), startDateBs, endDateBs, startDateAd, endDateAd, now]
+    `INSERT INTO fiscal_years (business_id, name, start_date_bs, end_date_bs, start_date_ad, end_date_ad, is_closed, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
+    [businessId, name.trim(), startDateBs, endDateBs, startDateAd, endDateAd, now]
   );
 
   await dbHelper.logAudit(req.user!.id, 'CREATE', 'FISCAL_YEAR', Number(result.lastInsertRowid), JSON.stringify({ name, startDateBs, endDateBs }));

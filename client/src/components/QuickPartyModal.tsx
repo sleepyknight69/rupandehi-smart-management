@@ -223,7 +223,7 @@ export const QuickPartyModal: React.FC<QuickPartyModalProps> = ({
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="e.g., Traffic Chowk, Butwal"
+              placeholder="e.g., City Center, Main Road"
               className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-md"
             />
           </div>

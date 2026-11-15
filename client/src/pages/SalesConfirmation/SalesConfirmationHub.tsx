@@ -41,10 +41,10 @@ export const SalesConfirmationHub: React.FC<SalesConfirmationHubProps> = ({
 
   // Business Settings
   const [businessSettings, setBusinessSettings] = useState({
-    business_name: settings?.business_name || 'New Rupandehi Books and Stationers',
+    business_name: settings?.business_name || 'My Business',
     short_name: settings?.short_name || 'RSM',
-    address: settings?.address || 'Ward No. 4, Butwal, Rupandehi, Nepal',
-    pan_number: settings?.pan_number || '300670905',
+    address: settings?.address || 'Nepal',
+    pan_number: settings?.pan_number || '',
     phone: settings?.phone || '',
     email: settings?.email || ''
   });

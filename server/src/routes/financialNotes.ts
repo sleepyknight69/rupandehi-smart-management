@@ -57,10 +57,11 @@ router.get('/', requireActiveAdmin, async (req: Request, res: Response) => {
     FROM financial_notes fn
     LEFT JOIN accounts p ON fn.party_account_id = p.id
     LEFT JOIN users u ON fn.created_by = u.id
-    WHERE 1=1
+    WHERE (fn.business_id = ? OR fn.business_id IS NULL)
   `;
 
-  const params: any[] = [];
+  const businessId = req.businessId || 'BIZ-0001';
+  const params: any[] = [businessId];
 
   if (fiscalYearId && !isNaN(fiscalYearId)) {
     sql += ' AND fn.fiscal_year_id = ?';
@@ -421,14 +422,16 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
 
   try {
     await dbHelper.transaction(async () => {
+      const businessId = req.businessId || 'BIZ-0001';
       // 1. Insert into financial_notes
       const resRun = await dbHelper.run(
         `INSERT INTO financial_notes 
-         (fiscal_year_id, note_type, series, voucher_number, date_ad, date_bs, party_account_id, 
+         (business_id, fiscal_year_id, note_type, series, voucher_number, date_ad, date_bs, party_account_id, 
           total_amount, related_document_type, related_document_id, narration, status, idempotency_key, 
           created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?, ?, ?)`,
         [
+          businessId,
           resolvedFyId,
           noteType,
           series.trim() || 'Main',
