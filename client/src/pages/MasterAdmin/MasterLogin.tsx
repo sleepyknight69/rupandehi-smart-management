@@ -15,6 +15,7 @@ export const MasterLogin: React.FC<MasterLoginProps> = ({ onSuccess, onBackToPor
   const [password, setPassword] = useState('');
   const [mfaToken, setMfaToken] = useState('');
   const [mfaCode, setMfaCode] = useState('');
+  const [mfaHint, setMfaHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -27,6 +28,9 @@ export const MasterLogin: React.FC<MasterLoginProps> = ({ onSuccess, onBackToPor
       const res = await loginMasterAdmin(emailOrUsername.trim(), password);
       if (res.requiresMfa) {
         setMfaToken(res.mfaToken || '');
+        if (res.mfaCodePreview) {
+          setMfaHint(res.mfaCodePreview);
+        }
         setStep('MFA');
       } else {
         if (onSuccess) onSuccess();
@@ -117,12 +121,31 @@ export const MasterLogin: React.FC<MasterLoginProps> = ({ onSuccess, onBackToPor
                 <span>{loading ? 'Authenticating...' : 'Authenticate Operator'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
+
+              <div className="pt-2 text-[11px] text-slate-500 bg-slate-50 p-3 rounded border border-slate-200">
+                <span className="font-semibold text-slate-700 block mb-0.5">Initial Operator Bootstrap:</span>
+                <div>Username: <code className="font-mono text-slate-800 bg-white px-1 border border-slate-200 rounded">masteradmin</code></div>
+                <div>Password: <code className="font-mono text-slate-800 bg-white px-1 border border-slate-200 rounded">MasterAdmin2026!PlatformSecure</code></div>
+              </div>
             </form>
           ) : (
             <form onSubmit={handleMfaSubmit} className="space-y-4">
               <div className="p-3 bg-blue-50 border border-blue-200 text-blue-900 text-xs rounded-md">
                 Multi-Factor Authentication required. Enter the 6-digit one-time code generated for this session.
               </div>
+
+              {mfaHint && (
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs rounded-md flex items-center justify-between">
+                  <span>Local OTP Code: <strong className="font-mono text-sm tracking-wider">{mfaHint}</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => setMfaCode(mfaHint)}
+                    className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded cursor-pointer"
+                  >
+                    Autofill
+                  </button>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">

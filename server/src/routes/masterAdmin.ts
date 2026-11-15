@@ -19,8 +19,8 @@ const router = Router();
 // POST /api/master/auth/login
 router.post('/auth/login', async (req: Request, res: Response) => {
   try {
-    const { username, password, email } = req.body;
-    const identifier = (email || username || '').trim();
+    const { username, password, email, emailOrUsername } = req.body;
+    const identifier = (emailOrUsername || email || username || '').trim();
 
     const result = await MasterAdminAuthService.login(identifier, password, req.ip || '');
     res.json({

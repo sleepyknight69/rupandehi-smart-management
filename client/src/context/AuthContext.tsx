@@ -31,7 +31,7 @@ interface AuthContextType {
   // Master Admin Portal state
   masterAdmin: MasterAdmin | null;
   masterAdminLoading: boolean;
-  loginMasterAdmin: (emailOrUsername: string, password: string) => Promise<{ requiresMfa: boolean; mfaToken?: string; user?: any; token?: string }>;
+  loginMasterAdmin: (emailOrUsername: string, password: string) => Promise<{ requiresMfa: boolean; mfaToken?: string; user?: any; token?: string; mfaCodePreview?: string }>;
   verifyMasterAdminMfa: (mfaToken: string, code: string) => Promise<void>;
   logoutMasterAdmin: () => Promise<void>;
   refreshMasterAdmin: () => Promise<void>;
@@ -215,10 +215,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Master Admin authentication methods
   const loginMasterAdmin = async (emailOrUsername: string, password: string) => {
-    const res = await api.post('/master/auth/login', { emailOrUsername, password });
+    const res = await api.post('/master/auth/login', {
+      emailOrUsername,
+      username: emailOrUsername,
+      password
+    });
     if (!res.requiresMfa && res.token) {
       localStorage.setItem('rsm_master_admin_token', res.token);
-      setMasterAdmin(res.user);
+      setMasterAdmin(res.admin || res.user);
     }
     return res;
   };
@@ -227,7 +231,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await api.post('/master/auth/verify-mfa', { mfaToken, code });
     if (res.token) {
       localStorage.setItem('rsm_master_admin_token', res.token);
-      setMasterAdmin(res.masterAdmin);
+      setMasterAdmin(res.admin || res.masterAdmin);
     }
   };
 
