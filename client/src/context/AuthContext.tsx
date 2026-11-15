@@ -135,8 +135,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const res = await api.get('/master/auth/me');
-      if (res.success) {
-        setMasterAdmin(res.masterAdmin);
+      const adminData = res?.masterAdmin || res?.admin;
+      if (res.success && adminData) {
+        setMasterAdmin(adminData);
       } else {
         localStorage.removeItem('rsm_master_admin_token');
         setMasterAdmin(null);
@@ -238,6 +239,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginAsMasterAdmin = (token: string, admin: MasterAdmin) => {
     localStorage.setItem('rsm_master_admin_token', token);
+    localStorage.setItem('rsm_portal_mode', 'MASTER');
     setMasterAdmin(admin);
   };
 
@@ -246,6 +248,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await api.post('/master/auth/logout');
     } catch {}
     localStorage.removeItem('rsm_master_admin_token');
+    localStorage.removeItem('rsm_portal_mode');
     setMasterAdmin(null);
   };
 

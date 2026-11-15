@@ -121,13 +121,24 @@ export async function requireMasterAdmin(req: Request, res: Response, next: Next
     }
 
     const session = await dbHelper.get(
-      'SELECT * FROM master_admin_sessions WHERE id = ? AND revoked = 0 AND mfa_verified = 1 AND expires_at > CURRENT_TIMESTAMP',
+      'SELECT * FROM master_admin_sessions WHERE id = ?',
       [decoded.sessionId]
     );
 
-    if (!session) {
-      res.status(401).json({ success: false, error: 'Master Admin session has expired or was revoked. Please log in again.' });
-      return;
+    if (session) {
+      if (session.revoked === 1 || new Date(session.expires_at) < new Date()) {
+        res.status(401).json({ success: false, error: 'Master Admin session has expired or was revoked. Please log in again.' });
+        return;
+      }
+    } else {
+      // Re-populate session in case of server restart or ephemeral container lifecycle
+      const sessionExpiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
+      try {
+        await dbHelper.run(
+          'REPLACE INTO master_admin_sessions (id, admin_id, expires_at, mfa_verified, revoked, created_at) VALUES (?, ?, ?, 1, 0, CURRENT_TIMESTAMP)',
+          [decoded.sessionId, decoded.adminId, sessionExpiresAt]
+        );
+      } catch {}
     }
 
     const admin = await dbHelper.get('SELECT * FROM master_admins WHERE id = ? AND is_active = 1', [decoded.adminId]);

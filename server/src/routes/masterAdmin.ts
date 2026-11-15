@@ -50,7 +50,8 @@ router.post('/auth/verify-mfa', async (req: Request, res: Response) => {
 router.get('/auth/me', requireMasterAdmin, async (req: Request, res: Response) => {
   res.json({
     success: true,
-    admin: req.masterAdmin
+    admin: req.masterAdmin,
+    masterAdmin: req.masterAdmin
   });
 });
 

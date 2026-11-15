@@ -33,12 +33,21 @@ import { MasterPortalRoot } from './pages/MasterAdmin/MasterPortalRoot';
 import { BusinessSupportHub } from './pages/Support/BusinessSupportHub';
 
 export const App: React.FC = () => {
-  const { user, masterAdmin, settings, loading } = useAuth();
-  const [portalMode, setPortalMode] = useState<'BUSINESS' | 'MASTER'>(() => {
+  const { user, masterAdmin, settings, loading, masterAdminLoading } = useAuth();
+  const [portalMode, setPortalModeState] = useState<'BUSINESS' | 'MASTER'>(() => {
+    const saved = localStorage.getItem('rsm_portal_mode');
+    if (saved === 'MASTER' || saved === 'BUSINESS') return saved;
+    if (localStorage.getItem('rsm_master_admin_token')) return 'MASTER';
     return window.location.hash.includes('master') || window.location.pathname.startsWith('/master')
       ? 'MASTER'
       : 'BUSINESS';
   });
+
+  const setPortalMode = (mode: 'BUSINESS' | 'MASTER') => {
+    localStorage.setItem('rsm_portal_mode', mode);
+    setPortalModeState(mode);
+  };
+
   const [currentNav, setCurrentNav] = useState<NavItemKey>('overview');
   const [navParams, setNavParams] = useState<any>({});
   const [selectedLedgerAccountId, setSelectedLedgerAccountId] = useState<number | null>(null);
@@ -63,16 +72,23 @@ export const App: React.FC = () => {
   };
 
   // Splash Loading
-  if (loading) {
+  const hasMasterToken = Boolean(localStorage.getItem('rsm_master_admin_token'));
+  const hasUserToken = Boolean(localStorage.getItem('rsm_token'));
+  const isResolvingAuth = (hasUserToken && loading) || (hasMasterToken && masterAdminLoading) || (loading && masterAdminLoading);
+
+  if (isResolvingAuth) {
+    const isMasterStyle = hasMasterToken || portalMode === 'MASTER';
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+      <div className={`min-h-screen flex flex-col items-center justify-center p-4 ${isMasterStyle ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-800'}`}>
         <img
           src="/logo.png"
           alt="RSM Logo"
           className="w-16 h-16 object-contain mb-3 animate-pulse"
         />
-        <h2 className="text-base font-bold text-slate-800">Rupandehi Smart Management</h2>
-        <p className="text-xs text-slate-500 mt-1">Starting wholesale system...</p>
+        <h2 className={`text-base font-bold ${isMasterStyle ? 'text-white' : 'text-slate-800'}`}>Rupandehi Smart Management</h2>
+        <p className={`text-xs mt-1 ${isMasterStyle ? 'text-slate-400' : 'text-slate-500'}`}>
+          {isMasterStyle ? 'Verifying operator session...' : 'Starting wholesale system...'}
+        </p>
       </div>
     );
   }
@@ -84,9 +100,7 @@ export const App: React.FC = () => {
         <GlobalAlertModal />
         <MasterPortalRoot
           onExitToPortal={() => {
-            if (user) {
-              setPortalMode('BUSINESS');
-            }
+            setPortalMode('BUSINESS');
           }}
           onNavigateToBusinessPortalSupport={(bizId) => {
             setPortalMode('BUSINESS');
@@ -98,7 +112,7 @@ export const App: React.FC = () => {
   }
 
   // Not Authenticated
-  if (!user) {
+  if (!user && !masterAdmin) {
     return (
       <>
         {serverConnecting && (
