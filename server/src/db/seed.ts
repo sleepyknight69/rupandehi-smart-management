@@ -232,8 +232,8 @@ export async function seedInitialData(): Promise<void> {
   const aiSettings = {
     ai_enabled: 'false',
     ai_provider: 'nvidia',
-    // Use Meta Llama 3.1 models which are consistently available on integrate.api.nvidia.com
-    ai_model: process.env.AI_MODEL || 'meta/llama-3.1-405b-instruct',
+    // Use correct model name from NVIDIA API: nvidia/nemotron-3-ultra-550b-a55b
+    ai_model: process.env.AI_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b',
     ai_endpoint: process.env.AI_ENDPOINT || 'https://integrate.api.nvidia.com/v1',
     ai_api_key: process.env.AI_API_KEY || '',
     ai_max_tokens: '4096',
