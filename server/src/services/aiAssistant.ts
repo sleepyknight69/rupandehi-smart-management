@@ -113,8 +113,8 @@ export class AIAssistantService {
     return {
       enabled: false,
       provider: 'nvidia',
-      // Use a model currently available on integrate.api.nvidia.com (as of Dec 2026)
-      model: 'nvidia/nemotron-4-340b-instruct',
+      // Use Meta Llama 3.1 models which are consistently available on integrate.api.nvidia.com
+      model: 'meta/llama-3.1-405b-instruct',
       endpoint: 'https://integrate.api.nvidia.com/v1',
       apiKey: '',
       maxTokens: 4096,
