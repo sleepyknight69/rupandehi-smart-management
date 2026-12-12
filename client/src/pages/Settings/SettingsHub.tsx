@@ -10,7 +10,9 @@ import {
   CheckCircle2,
   AlertCircle,
   Type,
-  Check
+  Check,
+  UserX,
+  AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -42,11 +44,18 @@ export const SettingsHub: React.FC = () => {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Deletion modal
+  // Purge Business Data modal
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [purgeError, setPurgeError] = useState<string | null>(null);
   const [purging, setPurging] = useState(false);
+
+  // Delete Account modal
+  const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
+  const [deleteAccountPassword, setDeleteAccountPassword] = useState('');
+  const [deleteAccountConfirmation, setDeleteAccountConfirmation] = useState('');
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     if (settings) {
@@ -99,7 +108,7 @@ export const SettingsHub: React.FC = () => {
     setPurging(true);
 
     try {
-      const res = await api.post('/auth/delete-account', { password: confirmPassword });
+      const res = await api.post('/auth/delete-account', { password: confirmPassword, confirmationText: 'DELETE NEW RUPANDEHI BOOKS DATA' });
       if (res.success) {
         alert('All business records have been purged. You will be redirected to initial setup.');
         logout();
@@ -111,6 +120,30 @@ export const SettingsHub: React.FC = () => {
       setPurgeError(err.message || 'Error purging database');
     } finally {
       setPurging(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDeleteAccountError(null);
+    setDeletingAccount(true);
+
+    try {
+      const res = await api.post('/auth/delete-account', { 
+        password: deleteAccountPassword, 
+        confirmationText: 'DELETE MY ACCOUNT' 
+      });
+      if (res.success) {
+        alert('Your account has been permanently deleted.');
+        logout();
+        window.location.href = '/login';
+      } else {
+        setDeleteAccountError(res.error || 'Failed to delete account');
+      }
+    } catch (err: any) {
+      setDeleteAccountError(err.message || 'Error deleting account');
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -310,14 +343,25 @@ export const SettingsHub: React.FC = () => {
           </div>
 
           <div className="flex items-center justify-between pt-4 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={() => setDeleteModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-700 hover:text-rose-800 hover:bg-rose-50 rounded transition-colors"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Purge Business Data</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-700 hover:text-rose-800 hover:bg-rose-50 rounded transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Purge Business Data</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDeleteAccountModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-700 hover:text-red-800 hover:bg-red-50 rounded transition-colors"
+              >
+                <UserX className="w-3.5 h-3.5" />
+                <span>Delete My Account</span>
+              </button>
+            </div>
 
             <button
               type="submit"
@@ -457,6 +501,72 @@ export const SettingsHub: React.FC = () => {
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{purging ? 'Purging Data...' : 'Confirm Purge Everything'}</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Account Confirmation Modal */}
+      <Modal
+        isOpen={deleteAccountModalOpen}
+        onClose={() => setDeleteAccountModalOpen(false)}
+        title="Delete My Account"
+        subtitle="Permanently delete your user account and all associated access."
+      >
+        <form onSubmit={handleDeleteAccount} className="space-y-4">
+          {deleteAccountError && (
+            <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-700 rounded-md flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{deleteAccountError}</span>
+            </div>
+          )}
+
+          <div className="p-3 bg-red-50 border border-red-200 rounded text-xs text-red-800 space-y-1">
+            <strong>Warning:</strong> This will permanently delete your user account. You will lose access to all businesses you belong to. This action cannot be undone. Enter your password and type "DELETE MY ACCOUNT" to confirm.
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Password <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="password"
+              required
+              value={deleteAccountPassword}
+              onChange={(e) => setDeleteAccountPassword(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-red-500 focus:border-red-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Confirmation Text <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={deleteAccountConfirmation}
+              onChange={(e) => setDeleteAccountConfirmation(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md focus:ring-red-500 focus:border-red-500 font-mono"
+              placeholder="DELETE MY ACCOUNT"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => setDeleteAccountModalOpen(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={deletingAccount}
+              className="px-4 py-2 text-xs font-medium text-white bg-red-600 rounded hover:bg-red-700 disabled:opacity-50 flex items-center gap-1.5"
+            >
+              <UserX className="w-3.5 h-3.5" />
+              <span>{deletingAccount ? 'Deleting Account...' : 'Confirm Delete Account'}</span>
             </button>
           </div>
         </form>

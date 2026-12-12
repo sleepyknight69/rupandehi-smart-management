@@ -476,10 +476,10 @@ router.post('/register-business', async (req: Request, res: Response) => {
 router.post('/delete-account', requireAuth, async (req: Request, res: Response) => {
   const { password, confirmationText } = req.body;
 
-  if (confirmationText !== 'DELETE NEW RUPANDEHI BOOKS DATA') {
+  if (confirmationText !== 'DELETE MY ACCOUNT') {
     res.status(400).json({
       success: false,
-      error: 'Confirmation phrase mismatch. Please enter "DELETE NEW RUPANDEHI BOOKS DATA" to confirm.'
+      error: 'Confirmation phrase mismatch. Please enter "DELETE MY ACCOUNT" to confirm.'
     });
     return;
   }
@@ -496,14 +496,31 @@ router.post('/delete-account', requireAuth, async (req: Request, res: Response) 
     return;
   }
 
+  const userId = user.id;
+  const username = user.username;
+
   await dbHelper.transaction(async () => {
-    await dbHelper.run('UPDATE sessions SET revoked = 1 WHERE user_id = ?', [user.id]);
-    await dbHelper.logAudit(user.id, 'ACCOUNT_DELETED', 'USER', user.id, 'Admin account deleted and sessions revoked');
+    // Revoke all sessions first
+    await dbHelper.run('UPDATE sessions SET revoked = 1 WHERE user_id = ?', [userId]);
+    
+    // Log audit before deletion
+    await dbHelper.logAudit(userId, 'ACCOUNT_DELETED', 'USER', String(userId), `User account '${username}' deleted by owner`);
+    
+    // Delete the user - this will cascade to:
+    // - sessions (FK user_id ON DELETE CASCADE)
+    // - password_resets (FK user_id ON DELETE CASCADE)
+    // - email_verifications (FK user_id ON DELETE CASCADE)
+    // - business_memberships (FK user_id ON DELETE CASCADE)
+    // - audit_logs (FK user_id ON DELETE SET NULL - keeps audit trail)
+    // - email_logs (FK user_id ON DELETE SET NULL)
+    // - support_tickets (FK user_id ON DELETE CASCADE)
+    // - announcement_dismissals (FK user_id ON DELETE CASCADE)
+    await dbHelper.run('DELETE FROM users WHERE id = ?', [userId]);
   });
 
   res.json({
     success: true,
-    message: 'Account deletion confirmed and all active sessions revoked. Database records archived.'
+    message: 'Your account has been permanently deleted. All associated data has been removed.'
   });
 });
 
