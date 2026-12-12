@@ -40,7 +40,7 @@ export const AIAssistantButton: React.FC = () => {
     <>
       {/* Floating Button - Fixed Bottom Right (hidden when chat open) */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 z-50">
+        <div className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-50">
           <div className="relative">
             <button
               onClick={toggleChat}
