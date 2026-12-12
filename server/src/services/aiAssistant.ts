@@ -536,32 +536,40 @@ Support English, Nepali, and Roman Nepali queries.`;
       ...messages.slice(-10).map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
     ];
 
-    // Add available tools
-    const tools = this.getAvailableTools().map(t => ({
+    // Check if provider supports function calling
+    const supportsFunctionCalling = this.config.provider === 'openai' || this.config.provider === 'nvidia';
+    
+    // Add available tools only for providers that support function calling
+    const tools = supportsFunctionCalling ? this.getAvailableTools().map(t => ({
       type: 'function' as const,
       function: {
         name: t.name,
         description: t.description,
         parameters: t.parameters,
       },
-    }));
+    })) : [];
 
     try {
+      const requestBody: any = {
+        model: this.config.model,
+        messages: apiMessages,
+        max_tokens: this.config.maxTokens,
+        temperature: this.config.temperature,
+        stream: false,
+      };
+      
+      if (supportsFunctionCalling && tools.length > 0) {
+        requestBody.tools = tools;
+        requestBody.tool_choice = 'auto';
+      }
+
       const response = await fetch(`${this.config.endpoint}/chat/completions`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.config.apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          model: this.config.model,
-          messages: apiMessages,
-          tools,
-          tool_choice: 'auto',
-          max_tokens: this.config.maxTokens,
-          temperature: this.config.temperature,
-          stream: false,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
