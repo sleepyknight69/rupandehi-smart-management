@@ -770,9 +770,9 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
             </div>
           </div>
 
-          {/* Whole Bill Discount (at bottom like Sales Invoice) */}
-          <div className="w-full flex items-center justify-between text-slate-800 pt-2 border-t border-slate-200">
-            <div className="flex items-center gap-1 font-sans">
+          {/* Whole Bill Discount (at bottom like Sales Invoice) - Single Row */}
+          <div className="w-full flex items-center justify-end gap-4 text-slate-800 pt-2 border-t border-slate-200">
+            <div className="flex items-center gap-1 font-sans whitespace-nowrap">
               <span className="font-semibold text-slate-700">Whole Bill Discount:</span>
               <input
                 type="number"
@@ -786,7 +786,7 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
               <button
                 type="button"
                 onClick={() => setInvoiceDiscountType(invoiceDiscountType === '%' ? 'NPR' : '%')}
-                className={`px-1.5 py-0.5 text-[10px] font-bold rounded border ${
+                className={`px-1.5 py-0.5 text-[10px] font-bold rounded border whitespace-nowrap ${
                   invoiceDiscountType === '%'
                     ? 'bg-rsm-50 text-rsm-700 border-rsm-300'
                     : 'bg-emerald-50 text-emerald-700 border-emerald-300'
@@ -795,10 +795,10 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
               >
                 {invoiceDiscountType}
               </button>
+              <span className="text-rose-600 font-semibold font-mono ml-1">
+                - NPR {calculatedInvoiceDiscountAmount.toFixed(2)}
+              </span>
             </div>
-            <span className="text-rose-600 font-semibold font-mono">
-              - NPR {calculatedInvoiceDiscountAmount.toFixed(2)}
-            </span>
           </div>
 
           <div className="flex items-center gap-4">
