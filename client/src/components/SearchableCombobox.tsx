@@ -265,17 +265,17 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
                     key={opt.id}
                     onClick={() => handleSelect(opt, true)}
                     onMouseEnter={() => setHighlightedIndex(idx)}
-                    className={`px-3 py-2 text-xs cursor-pointer flex items-center justify-between gap-2 transition-colors ${
+                    className={`px-3 py-2.5 text-sm font-medium cursor-pointer flex items-center justify-between gap-2 transition-colors ${
                       isSelected
-                        ? 'bg-rsm-50 text-rsm-900 font-semibold'
+                        ? 'bg-rsm-50 text-rsm-900 font-bold'
                         : isHighlighted
-                        ? 'bg-slate-100 text-slate-900'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-slate-100 text-slate-900 font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50 font-medium'
                     }`}
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="whitespace-normal break-words">{opt.label}</span>
+                        <span className="whitespace-normal break-words font-semibold">{opt.label}</span>
                         {opt.badge && (
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 ${
@@ -287,7 +287,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
                         )}
                       </div>
                       {opt.subLabel && (
-                        <div className="text-[10px] text-slate-400 whitespace-normal break-words mt-0.5">
+                        <div className="text-xs text-slate-400 whitespace-normal break-words mt-0.5">
                           {opt.subLabel}
                         </div>
                       )}
@@ -370,7 +370,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
           autoComplete="off"
           spellCheck={false}
           {...inputProps}
-          className={`w-full py-1.5 pl-2.5 pr-14 text-xs bg-white border rounded-md shadow-2xs transition-colors truncate focus:outline-none focus:ring-1 focus:ring-rsm-500 focus:border-rsm-500 ${
+          className={`w-full py-2 pl-3 pr-14 text-sm font-semibold bg-white border rounded-md shadow-2xs transition-colors focus:outline-none focus:ring-1 focus:ring-rsm-500 focus:border-rsm-500 ${
             disabled ? 'bg-slate-100 text-slate-400 cursor-not-allowed border-slate-200' : 'text-slate-900 border-slate-300 hover:border-slate-400'
           }`}
         />
