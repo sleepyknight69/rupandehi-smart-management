@@ -5,51 +5,10 @@ import { AIAssistantChat } from './AIAssistantChat';
 export const AIAssistantButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [position, setPosition] = useState({ x: 24, y: 24 });
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const buttonRef = useRef<HTMLDivElement>(null);
-  const chatRef = useRef<HTMLDivElement>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const chatRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-  }, []);
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('button')) return;
-    
-    setIsDragging(true);
-    const rect = buttonRef.current?.getBoundingClientRect();
-    if (rect) {
-      setDragOffset({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-      });
-    }
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-  };
-
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!isDragging) return;
-    const x = e.clientX - dragOffset.x;
-    const y = e.clientY - dragOffset.y;
-    
-    const maxX = window.innerWidth - 60;
-    const maxY = window.innerHeight - 60;
-    const constrainedX = Math.max(0, Math.min(x, maxX));
-    const constrainedY = Math.max(0, Math.min(y, maxY));
-    
-    setPosition({ x: constrainedX, y: constrainedY });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-    document.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('mouseup', handleMouseUp);
-  };
-
+  // Keyboard shortcut: Alt+Shift+A to toggle
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'a') {
@@ -61,6 +20,7 @@ export const AIAssistantButton: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Auto-open on first visit (optional)
   useEffect(() => {
     const hasVisited = localStorage.getItem('rsm_ai_visited');
     if (!hasVisited) {
@@ -78,19 +38,8 @@ export const AIAssistantButton: React.FC = () => {
 
   return (
     <>
-      {/* Floating Button */}
-      <div
-        ref={buttonRef}
-        onMouseDown={handleMouseDown}
-        style={{
-          position: 'fixed',
-          bottom: isOpen || isMinimized ? 'auto' : 24,
-          right: isOpen || isMinimized ? 'auto' : 24,
-          left: isOpen || isMinimized ? position.x : 'auto',
-          top: isOpen || isMinimized ? position.y : 'auto',
-        }}
-        className={`z-50 transition-all duration-300 ${isDragging ? 'cursor-grabbing' : 'cursor-pointer'}`}
-      >
+      {/* Floating Button - Fixed Bottom Right */}
+      <div className="fixed bottom-6 right-6 z-50">
         <div className="relative">
           {/* Main Button */}
           <button

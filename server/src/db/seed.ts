@@ -234,7 +234,7 @@ export async function seedInitialData(): Promise<void> {
     ai_provider: 'nvidia',
     ai_model: 'nvidia/nemotron-3-ultra',
     ai_endpoint: 'https://integrate.api.nvidia.com/v1',
-    ai_api_key: '',
+    ai_api_key: process.env.AI_API_KEY || '',
     ai_max_tokens: '4096',
     ai_temperature: '0.3',
     ai_system_prompt: 'You are RSM AI Assistant, an intelligent business assistant for Rupandehi Smart Management ERP. You help users with accounting, inventory, sales, purchases, and software guidance. You have access to real business data through secure function calls. Always be accurate, professional, and concise. Never fabricate financial figures. When unsure, say you don\'t have enough information and suggest using the appropriate reports. Support English, Nepali, and Roman Nepali queries.',
@@ -250,6 +250,12 @@ export async function seedInitialData(): Promise<void> {
       await dbHelper.run(
         'INSERT INTO platform_settings (key_name, value, updated_at) VALUES (?, ?, ?)',
         [key, value, now]
+      );
+    } else if (key === 'ai_api_key' && value && value !== '') {
+      // Always update API key from environment variable if provided
+      await dbHelper.run(
+        'UPDATE platform_settings SET value = ?, updated_at = ? WHERE key_name = ?',
+        [value, now, key]
       );
     }
   }
