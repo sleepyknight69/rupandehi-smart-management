@@ -802,11 +802,11 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="text-right">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+            <div className="text-right whitespace-nowrap">
+              <span className="text-[10px] uppercase font-bold text-slate-400 inline-block tracking-wider">
                 Total Return Credit
               </span>
-              <span className="text-2xl font-medium tabular-nums text-amber-800 font-sans" style={{ fontFamily: "'Noto Sans', 'Segoe UI', system-ui, sans-serif" }}>
+              <span className="text-2xl font-medium tabular-nums text-amber-800 font-sans ml-1" style={{ fontFamily: "'Noto Sans', 'Segoe UI', system-ui, sans-serif" }}>
                 NPR {totalReturnAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
