@@ -407,7 +407,8 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                       onChange={(e) => handleConfigSave({ ...config, provider: e.target.value })}
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                     >
-                      <option value="nvidia">NVIDIA</option>
+                      <option value="nvidia">NVIDIA (Nemotron)</option>
+                      <option value="deepseek">DeepSeek</option>
                       <option value="openai">OpenAI</option>
                       <option value="anthropic">Anthropic</option>
                     </select>

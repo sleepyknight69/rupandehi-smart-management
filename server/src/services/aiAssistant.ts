@@ -89,19 +89,22 @@ export class AIAssistantService {
         settings[row.key_name] = row.value;
       }
 
+      const provider = settings.ai_provider || 'nvidia';
+      const defaultConfig = this.getDefaultConfig(provider);
+
       this.config = {
         enabled: settings.ai_enabled === 'true',
-        provider: settings.ai_provider || 'nvidia',
-        model: settings.ai_model || 'nvidia/nemotron-3-ultra',
-        endpoint: settings.ai_endpoint || 'https://integrate.api.nvidia.com/v1',
+        provider,
+        model: settings.ai_model || defaultConfig.model,
+        endpoint: settings.ai_endpoint || defaultConfig.endpoint,
         apiKey: settings.ai_api_key || '',
-        maxTokens: parseInt(settings.ai_max_tokens || '4096', 10),
-        temperature: parseFloat(settings.ai_temperature || '0.3'),
-        systemPrompt: settings.ai_system_prompt || this.getDefaultSystemPrompt(),
-        allowedFeatures: settings.ai_allowed_features ? JSON.parse(settings.ai_allowed_features) : [],
-        conversationRetentionDays: parseInt(settings.ai_conversation_retention_days || '90', 10),
-        rateLimitPerMinute: parseInt(settings.ai_rate_limit_per_minute || '30', 10),
-        rateLimitPerDay: parseInt(settings.ai_rate_limit_per_day || '500', 10),
+        maxTokens: parseInt(settings.ai_max_tokens || String(defaultConfig.maxTokens), 10),
+        temperature: parseFloat(settings.ai_temperature || String(defaultConfig.temperature)),
+        systemPrompt: settings.ai_system_prompt || defaultConfig.systemPrompt,
+        allowedFeatures: settings.ai_allowed_features ? JSON.parse(settings.ai_allowed_features) : defaultConfig.allowedFeatures,
+        conversationRetentionDays: parseInt(settings.ai_conversation_retention_days || String(defaultConfig.conversationRetentionDays), 10),
+        rateLimitPerMinute: parseInt(settings.ai_rate_limit_per_minute || String(defaultConfig.rateLimitPerMinute), 10),
+        rateLimitPerDay: parseInt(settings.ai_rate_limit_per_day || String(defaultConfig.rateLimitPerDay), 10),
       };
     } catch (err) {
       console.error('[AI Assistant] Failed to load config:', err);
@@ -109,22 +112,52 @@ export class AIAssistantService {
     }
   }
 
-  private getDefaultConfig(): AIConfig {
-    return {
-      enabled: false,
-      provider: 'nvidia',
-      // Use correct model name from NVIDIA API
-      model: 'nvidia/nemotron-3-ultra-550b-a55b',
-      endpoint: 'https://integrate.api.nvidia.com/v1',
-      apiKey: '',
-      maxTokens: 4096,
-      temperature: 0.3,
-      systemPrompt: this.getDefaultSystemPrompt(),
-      allowedFeatures: [],
-      conversationRetentionDays: 90,
-      rateLimitPerMinute: 30,
-      rateLimitPerDay: 500,
+  private getDefaultConfig(provider?: string): AIConfig {
+    const defaults: Record<string, AIConfig> = {
+      nvidia: {
+        enabled: false,
+        provider: 'nvidia',
+        model: 'nvidia/nemotron-3-ultra-550b-a55b',
+        endpoint: 'https://integrate.api.nvidia.com/v1',
+        apiKey: '',
+        maxTokens: 4096,
+        temperature: 0.3,
+        systemPrompt: this.getDefaultSystemPrompt(),
+        allowedFeatures: [],
+        conversationRetentionDays: 90,
+        rateLimitPerMinute: 30,
+        rateLimitPerDay: 500,
+      },
+      deepseek: {
+        enabled: false,
+        provider: 'deepseek',
+        model: 'deepseek-chat',
+        endpoint: 'https://api.deepseek.com/v1',
+        apiKey: '',
+        maxTokens: 4096,
+        temperature: 0.3,
+        systemPrompt: this.getDefaultSystemPrompt(),
+        allowedFeatures: [],
+        conversationRetentionDays: 90,
+        rateLimitPerMinute: 30,
+        rateLimitPerDay: 500,
+      },
+      openai: {
+        enabled: false,
+        provider: 'openai',
+        model: 'gpt-4o',
+        endpoint: 'https://api.openai.com/v1',
+        apiKey: '',
+        maxTokens: 4096,
+        temperature: 0.3,
+        systemPrompt: this.getDefaultSystemPrompt(),
+        allowedFeatures: [],
+        conversationRetentionDays: 90,
+        rateLimitPerMinute: 30,
+        rateLimitPerDay: 500,
+      },
     };
+    return defaults[provider || 'nvidia'] || defaults.nvidia;
   }
 
   private getDefaultSystemPrompt(): string {

@@ -229,12 +229,19 @@ export async function seedInitialData(): Promise<void> {
   }
 
   // 9. Default AI Assistant Configuration
+  const aiProvider = process.env.AI_PROVIDER || 'nvidia';
+  const providerDefaults: Record<string, { model: string; endpoint: string }> = {
+    nvidia: { model: 'nvidia/nemotron-3-ultra-550b-a55b', endpoint: 'https://integrate.api.nvidia.com/v1' },
+    deepseek: { model: 'deepseek-chat', endpoint: 'https://api.deepseek.com/v1' },
+    openai: { model: 'gpt-4o', endpoint: 'https://api.openai.com/v1' },
+  };
+  const defaults = providerDefaults[aiProvider] || providerDefaults.nvidia;
+
   const aiSettings = {
     ai_enabled: 'false',
-    ai_provider: 'nvidia',
-    // Use correct model name from NVIDIA API: nvidia/nemotron-3-ultra-550b-a55b
-    ai_model: process.env.AI_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b',
-    ai_endpoint: process.env.AI_ENDPOINT || 'https://integrate.api.nvidia.com/v1',
+    ai_provider: aiProvider,
+    ai_model: process.env.AI_MODEL || defaults.model,
+    ai_endpoint: process.env.AI_ENDPOINT || defaults.endpoint,
     ai_api_key: process.env.AI_API_KEY || '',
     ai_max_tokens: '4096',
     ai_temperature: '0.3',
