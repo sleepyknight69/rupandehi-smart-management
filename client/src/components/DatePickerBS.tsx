@@ -279,6 +279,7 @@ export const DatePickerBS: React.FC<DatePickerProps> = ({
             value={bsInput}
             onChange={(e) => handleBsChange(e.target.value)}
             onBlur={handleBsBlur}
+            onFocus={() => { if (!disabled) setIsCalendarOpen(true); }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -300,6 +301,7 @@ export const DatePickerBS: React.FC<DatePickerProps> = ({
             type="date"
             value={adInput}
             onChange={(e) => handleAdChange(e.target.value)}
+            onFocus={() => { if (!disabled) setIsCalendarOpen(true); }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
