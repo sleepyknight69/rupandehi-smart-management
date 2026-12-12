@@ -748,7 +748,23 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
-                            focusNextFormField(e.currentTarget);
+                            // If this is the last row, add a new row and focus the item combobox
+                            if (idx === rows.length - 1) {
+                              addRow();
+                              // Focus the new row's item combobox after render
+                              setTimeout(() => {
+                                const container = document.querySelector('[data-form-container="true"]');
+                                if (container) {
+                                  const itemInputs = container.querySelectorAll<HTMLInputElement>('input[data-item-input="true"]');
+                                  const newRowIdx = rows.length; // new row will be at this index
+                                  if (itemInputs[newRowIdx]) {
+                                    itemInputs[newRowIdx].focus();
+                                  }
+                                }
+                              }, 50);
+                            } else {
+                              focusNextFormField(e.currentTarget);
+                            }
                           }
                         }}
                         className="w-20 px-2 py-1 text-right text-xs border border-slate-300 rounded font-medium bg-white"
