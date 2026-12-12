@@ -289,6 +289,18 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
       lineDiscountAmount,
       lineTotal
     });
+
+    // Focus the return quantity input in the same row for fast keyboard entry
+    setTimeout(() => {
+      const container = document.querySelector('[data-form-container="true"]');
+      if (container) {
+        const qtyInputs = container.querySelectorAll<HTMLInputElement>('input[type="number"][min="0"]');
+        if (qtyInputs[idx]) {
+          qtyInputs[idx].focus();
+          qtyInputs[idx].select();
+        }
+      }
+    }, 50);
   };
 
   // Totals
