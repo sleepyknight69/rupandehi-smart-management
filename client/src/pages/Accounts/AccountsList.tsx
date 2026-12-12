@@ -9,7 +9,10 @@ import {
   Edit2,
   Power,
   RefreshCw,
-  Building2
+  Building2,
+  Trash2,
+  AlertCircle,
+  AlertTriangle
 } from 'lucide-react';
 import { Account, AccountGroup } from '../../types';
 import { api } from '../../services/api';
@@ -97,6 +100,33 @@ export const AccountsList: React.FC<AccountsListProps> = ({
       fetchAccounts();
     } catch (err: any) {
       alert(err.message || 'Failed to toggle account status.');
+    }
+  };
+
+  const handleDeleteAccount = async (account: Account) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${account.name}"?\n\n` +
+      'Note: If this account has any transactions (sales, purchases, vouchers, journals), ' +
+      'it will be deactivated instead of deleted.\n\n' +
+      'This action cannot be undone.'
+    );
+    
+    if (!confirmed) return;
+
+    try {
+      const res = await api.delete(`/accounts/${account.id}`);
+      if (res.success) {
+        if (res.deactivated) {
+          alert(`Account "${account.name}" has transaction history and has been deactivated instead of deleted.`);
+        } else {
+          alert(`Account "${account.name}" has been permanently deleted.`);
+        }
+        fetchAccounts();
+      } else {
+        alert(res.error || 'Failed to delete account');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error deleting account');
     }
   };
 
@@ -318,18 +348,28 @@ export const AccountsList: React.FC<AccountsListProps> = ({
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           {!acc.is_system && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleActive(acc)}
-                              className={`p-1 rounded ${
-                                acc.is_active
-                                  ? 'text-slate-400 hover:text-red-600 hover:bg-red-50'
-                                  : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
-                              }`}
-                              title={acc.is_active ? 'Deactivate Account' : 'Reactivate Account'}
-                            >
-                              <Power className="w-3.5 h-3.5" />
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleActive(acc)}
+                                className={`p-1 rounded ${
+                                  acc.is_active
+                                    ? 'text-slate-400 hover:text-red-600 hover:bg-red-50'
+                                    : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
+                                }`}
+                                title={acc.is_active ? 'Deactivate Account' : 'Reactivate Account'}
+                              >
+                                <Power className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteAccount(acc)}
+                                className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
+                                title="Delete Account"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
                           )}
                         </td>
                       </tr>
