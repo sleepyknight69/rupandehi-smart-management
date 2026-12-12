@@ -573,6 +573,18 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
     };
 
     setRows(updated);
+
+    // Focus the quantity input in the same row for fast keyboard entry
+    setTimeout(() => {
+      const container = document.querySelector('[data-form-container="true"]');
+      if (container) {
+        const qtyInputs = container.querySelectorAll<HTMLInputElement>('input[type="number"][min="1"]');
+        if (qtyInputs[rowIndex]) {
+          qtyInputs[rowIndex].focus();
+          qtyInputs[rowIndex].select();
+        }
+      }
+    }, 50);
   };
 
   const updateRow = (index: number, partial: Partial<SalesLineItem>) => {
