@@ -1135,6 +1135,9 @@ export async function runMigrations(): Promise<void> {
   await safeDropIndex('fiscal_years', 'name');
   await safeAddUniqueIndex('fiscal_years', 'uq_fiscal_years_biz_name', '`business_id`, `name`');
 
+  // Add discount_pct to sales_return_items if missing
+  await safeAddColumn('sales_return_items', 'discount_pct', 'DOUBLE DEFAULT 0.0');
+
   // ============================================================
   // EXISTING BUSINESS DATA MIGRATION TO FIRST TENANT (BIZ-0001)
   // ============================================================

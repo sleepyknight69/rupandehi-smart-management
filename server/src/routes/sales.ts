@@ -996,7 +996,7 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
     settlementMode, // 'CREDIT_NOTE' or 'REFUND'
     refundAccountId,
     reason,
-    items // array of { originalItemId, itemId, quantity, unitId, unitPrice, lineTotal }
+    items // array of { originalItemId, itemId, quantity, unitId, unitPrice, discountPct, discountAmount, lineTotal }
   } = req.body;
 
   if (!fiscalYearId || !customerAccountId || !items || items.length === 0) {
@@ -1065,10 +1065,12 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
           }
         }
 
+        const discountAmount = parseFloat(line.discountAmount) || 0;
+        const discountPct = parseFloat(line.discountPct) || 0;
         await dbHelper.run(
           `INSERT INTO sales_return_items 
-           (sales_return_id, original_item_id, item_id, quantity, unit_id, unit_price, line_total)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+           (sales_return_id, original_item_id, item_id, quantity, unit_id, unit_price, discount_pct, discount_amount, line_total)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             sReturnId,
             line.originalItemId || null,
@@ -1076,6 +1078,8 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
             line.quantity,
             line.unitId || line.unit_id || 1,
             line.unitPrice,
+            discountPct,
+            discountAmount,
             line.lineTotal
           ]
         );

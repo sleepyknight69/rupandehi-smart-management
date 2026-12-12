@@ -656,8 +656,8 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
   }
 
   const rawTotal = roundMoney(netBeforeTotalDiscount - calculatedInvoiceDiscountAmount);
-  const grandTotal = Math.round(rawTotal); // clean integer cash rounding
-  const roundingAdjustment = roundMoney(grandTotal - rawTotal);
+  const grandTotal = rawTotal; // Keep decimals (e.g., 10.96) instead of rounding to integer
+  const roundingAdjustment = 0; // No rounding adjustment needed when keeping decimals
 
   // Validate and Initiate Save
   const handleInitiateSave = () => {

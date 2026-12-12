@@ -314,6 +314,8 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
           quantity: r.returnQty,
           unitId: r.unitId,
           unitPrice: r.unitPrice,
+          discountPct: r.discountType === '%' ? r.discountValue : 0,
+          discountAmount: r.discountType === 'NPR' ? r.discountValue : 0,
           lineTotal: r.lineTotal
         }))
       };
@@ -573,6 +575,7 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
                 <th className="px-3 py-2.5 text-right w-24">Return Qty</th>
                 <th className="px-3 py-2.5 text-center w-20">Unit</th>
                 <th className="px-3 py-2.5 text-right w-28">Rate (NPR)</th>
+                <th className="px-3 py-2.5 text-right w-36">Discount (% / NPR)</th>
                 <th className="px-3 py-2.5 text-right w-32 font-bold text-slate-900">Credit Total (NPR)</th>
                 <th className="px-3 py-2.5 text-center w-12"></th>
               </tr>
@@ -663,6 +666,28 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
                         className="w-24 px-2 py-1 text-right text-xs border border-slate-300 rounded tabular-nums font-medium bg-white"
                       />
                     )}
+                  </td>
+
+                  {/* Discount % / NPR */}
+                  <td className="px-3 py-2 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <select
+                        value={row.discountType}
+                        onChange={(e) => updateRow(idx, { discountType: e.target.value as '%' | 'NPR' })}
+                        className="w-16 px-1.5 py-1 text-xs border border-slate-300 rounded bg-white"
+                      >
+                        <option value="%">%</option>
+                        <option value="NPR">NPR</option>
+                      </select>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={row.discountValue || ''}
+                        onChange={(e) => updateRow(idx, { discountValue: parseFloat(e.target.value) || 0 })}
+                        className="w-20 px-2 py-1 text-right text-xs border border-slate-300 rounded font-medium bg-white"
+                      />
+                    </div>
                   </td>
 
                   {/* Line Total */}

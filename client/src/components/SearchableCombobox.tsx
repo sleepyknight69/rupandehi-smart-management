@@ -76,8 +76,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
-      const placeAbove = spaceBelow < 280 && rect.top > 280;
-      const calculatedWidth = Math.min(window.innerWidth - 16, Math.max(rect.width, 280));
+      const placeAbove = spaceBelow < 320 && rect.top > 320;
+      // Increased min width from 280 to 420 to show full item names
+      const calculatedWidth = Math.min(window.innerWidth - 16, Math.max(rect.width, 420));
       const calculatedLeft = Math.max(8, Math.min(rect.left, window.innerWidth - calculatedWidth - 8));
       setMenuPos({
         top: placeAbove ? rect.top - 4 : rect.bottom + 4,
