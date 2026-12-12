@@ -113,7 +113,8 @@ export class AIAssistantService {
     return {
       enabled: false,
       provider: 'nvidia',
-      model: 'nvidia/nemotron-3-ultra',
+      // Use a model known to be available on integrate.api.nvidia.com
+      model: 'nvidia/llama-3.1-nemotron-70b-instruct',
       endpoint: 'https://integrate.api.nvidia.com/v1',
       apiKey: '',
       maxTokens: 4096,

@@ -232,7 +232,8 @@ export async function seedInitialData(): Promise<void> {
   const aiSettings = {
     ai_enabled: 'false',
     ai_provider: 'nvidia',
-    ai_model: 'nvidia/nemotron-3-ultra',
+    // Use a model known to be available on integrate.api.nvidia.com
+    ai_model: 'nvidia/llama-3.1-nemotron-70b-instruct',
     ai_endpoint: 'https://integrate.api.nvidia.com/v1',
     ai_api_key: process.env.AI_API_KEY || '',
     ai_max_tokens: '4096',
