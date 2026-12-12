@@ -10,7 +10,8 @@ import {
   Eye,
   Edit2,
   Power,
-  RefreshCw
+  RefreshCw,
+  Trash2
 } from 'lucide-react';
 import { Item, ItemGroup, Unit } from '../../types';
 import { api } from '../../services/api';
@@ -97,6 +98,33 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
       fetchItems();
     } catch (err: any) {
       alert(err.message || 'Failed to toggle item status.');
+    }
+  };
+
+  const handleDeleteItem = async (item: Item) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${item.name}"?\n\n` +
+      'Note: If this item has any sales, purchases, or stock movements, ' +
+      'it will be deactivated instead of deleted.\n\n' +
+      'This action cannot be undone.'
+    );
+    
+    if (!confirmed) return;
+
+    try {
+      const res = await api.delete(`/items/${item.id}`);
+      if (res.success) {
+        if (res.deactivated) {
+          alert(`Item "${item.name}" has transaction history and has been deactivated instead of deleted.`);
+        } else {
+          alert(`Item "${item.name}" has been permanently deleted.`);
+        }
+        fetchItems();
+      } else {
+        alert(res.error || 'Failed to delete item');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error deleting item');
     }
   };
 
@@ -374,6 +402,14 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
                             title={itm.is_active ? 'Deactivate Item' : 'Reactivate Item'}
                           >
                             <Power className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteItem(itm)}
+                            className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
+                            title="Delete Item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </td>
                       </tr>
