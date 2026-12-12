@@ -233,8 +233,8 @@ export async function seedInitialData(): Promise<void> {
     ai_enabled: 'false',
     ai_provider: 'nvidia',
     // Use a model known to be available on integrate.api.nvidia.com
-    ai_model: 'nvidia/llama-3.1-nemotron-70b-instruct',
-    ai_endpoint: 'https://integrate.api.nvidia.com/v1',
+    ai_model: process.env.AI_MODEL || 'nvidia/llama-3.1-nemotron-70b-instruct',
+    ai_endpoint: process.env.AI_ENDPOINT || 'https://integrate.api.nvidia.com/v1',
     ai_api_key: process.env.AI_API_KEY || '',
     ai_max_tokens: '4096',
     ai_temperature: '0.3',
@@ -252,8 +252,8 @@ export async function seedInitialData(): Promise<void> {
         'INSERT INTO platform_settings (key_name, value, updated_at) VALUES (?, ?, ?)',
         [key, value, now]
       );
-    } else if (key === 'ai_api_key' && value && value !== '') {
-      // Always update API key from environment variable if provided
+    } else if ((key === 'ai_api_key' || key === 'ai_model' || key === 'ai_endpoint') && value && value !== '') {
+      // Always update API key, model, and endpoint from environment variables if provided
       await dbHelper.run(
         'UPDATE platform_settings SET value = ?, updated_at = ? WHERE key_name = ?',
         [value, now, key]
