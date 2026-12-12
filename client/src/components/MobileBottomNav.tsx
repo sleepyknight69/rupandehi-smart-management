@@ -4,7 +4,8 @@ import {
   ShoppingBag,
   Users,
   FileSpreadsheet,
-  Menu
+  Menu,
+  Sparkles
 } from 'lucide-react';
 import { NavItemKey } from './Sidebar';
 
@@ -78,7 +79,19 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         <span className="text-[10px] mt-0.5 tracking-tight">Reports</span>
       </button>
 
-      {/* 5. More / Full Menu Drawer */}
+      {/* 5. AI Assistant */}
+      <button
+        type="button"
+        onClick={() => onNavigate('ai-assistant')}
+        className="flex-1 flex flex-col items-center justify-center py-1 px-1 rounded-lg text-slate-400 hover:text-white transition-colors"
+      >
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center mb-1">
+          <Sparkles className="w-4 h-4 text-white" />
+        </div>
+        <span className="text-[10px] mt-0.5 tracking-tight">AI</span>
+      </button>
+
+      {/* 6. More / Full Menu Drawer */}
       <button
         type="button"
         onClick={onOpenSidebar}
