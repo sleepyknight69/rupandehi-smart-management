@@ -587,34 +587,6 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
           </div>
         </div>
 
-        {/* Bill-level Discount */}
-        <div className="p-4 bg-white border-b border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
-          <div className="md:col-span-4">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Bill Discount
-            </label>
-            <div className="flex items-center gap-2">
-              <select
-                value={invoiceDiscountType}
-                onChange={(e) => setInvoiceDiscountType(e.target.value as '%' | 'NPR')}
-                className="w-16 px-1.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
-              >
-                <option value="%">%</option>
-                <option value="NPR">NPR</option>
-              </select>
-              <input
-                type="number"
-                min="0"
-                step="0.1"
-                value={invoiceDiscountValue || ''}
-                onChange={(e) => setInvoiceDiscountValue(parseFloat(e.target.value) || 0)}
-                className="flex-1 px-2.5 py-1.5 text-right text-xs border border-slate-300 rounded bg-white font-medium"
-                placeholder="0"
-              />
-            </div>
-          </div>
-        </div>
-
         {/* Interactive Book Details / Items Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -798,24 +770,45 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
             </div>
           </div>
 
+          {/* Whole Bill Discount (at bottom like Sales Invoice) */}
+          <div className="w-full flex items-center justify-between text-slate-800 pt-2 border-t border-slate-200">
+            <div className="flex items-center gap-1 font-sans">
+              <span className="font-semibold text-slate-700">Whole Bill Discount:</span>
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                value={invoiceDiscountValue || ''}
+                onChange={(e) => setInvoiceDiscountValue(parseFloat(e.target.value) || 0)}
+                placeholder="0"
+                className="w-16 px-1.5 py-0.5 text-right text-xs border border-slate-300 rounded font-mono bg-white ml-1"
+              />
+              <button
+                type="button"
+                onClick={() => setInvoiceDiscountType(invoiceDiscountType === '%' ? 'NPR' : '%')}
+                className={`px-1.5 py-0.5 text-[10px] font-bold rounded border ${
+                  invoiceDiscountType === '%'
+                    ? 'bg-rsm-50 text-rsm-700 border-rsm-300'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                }`}
+                title="Toggle percentage vs amount"
+              >
+                {invoiceDiscountType}
+              </button>
+            </div>
+            <span className="text-rose-600 font-semibold font-mono">
+              - NPR {calculatedInvoiceDiscountAmount.toFixed(2)}
+            </span>
+          </div>
+
           <div className="flex items-center gap-4">
             <div className="text-right">
-              {calculatedInvoiceDiscountAmount > 0 && (
-                <div className="text-[11px] text-slate-500 mb-1">
-                  Subtotal: <span className="font-medium text-slate-700">NPR {subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
-                </div>
-              )}
               <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
                 Total Return Credit
               </span>
               <span className="text-2xl font-medium tabular-nums text-amber-800 font-sans" style={{ fontFamily: "'Noto Sans', 'Segoe UI', system-ui, sans-serif" }}>
                 NPR {totalReturnAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
-              {calculatedInvoiceDiscountAmount > 0 && (
-                <div className="text-[11px] text-emerald-600 mt-1 font-medium">
-                  Less Discount: NPR {calculatedInvoiceDiscountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                </div>
-              )}
             </div>
 
             <div className="flex items-center gap-2">
