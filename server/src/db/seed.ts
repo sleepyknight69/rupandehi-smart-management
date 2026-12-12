@@ -232,8 +232,9 @@ export async function seedInitialData(): Promise<void> {
   const aiSettings = {
     ai_enabled: 'false',
     ai_provider: 'nvidia',
-    // Use a model known to be available on integrate.api.nvidia.com
-    ai_model: process.env.AI_MODEL || 'nvidia/llama-3.1-nemotron-70b-instruct',
+    // Use a model currently available on integrate.api.nvidia.com (as of Dec 2026)
+    // Nemotron 4 340B is the latest Nemotron model; Llama 3.1 405B/70B are also typically available
+    ai_model: process.env.AI_MODEL || 'nvidia/nemotron-4-340b-instruct',
     ai_endpoint: process.env.AI_ENDPOINT || 'https://integrate.api.nvidia.com/v1',
     ai_api_key: process.env.AI_API_KEY || '',
     ai_max_tokens: '4096',
