@@ -174,6 +174,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <kbd className="text-[11px] text-slate-400 font-mono">Alt+A</kbd>
           </button>
 
+          {/* Items & Inventory - Below Accounts */}
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate('items');
+              onCloseMobile();
+            }}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
+              currentNav === 'items' || currentNav === 'item-add' || currentNav === 'item-group-add'
+                ? 'bg-rsm-600 text-white shadow-xs font-semibold'
+                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+            }`}
+          >
+            <Package className={`w-4 h-4 ${currentNav === 'items' || currentNav === 'item-add' || currentNav === 'item-group-add' ? 'text-white' : 'text-slate-400'}`} />
+            <span>Items & Inventory</span>
+            <kbd className="text-[11px] text-slate-400 font-mono">Alt+I</kbd>
+          </button>
+
           {/* Reports & Registers - Top Priority */}
           <button
             type="button"
@@ -597,25 +615,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Section Divider */}
           <div className="pt-3 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Catalog & System
+            System
           </div>
-
-          {/* Items */}
-          <button
-            type="button"
-            onClick={() => {
-              onNavigate('items');
-              onCloseMobile();
-            }}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
-              currentNav === 'items' || currentNav === 'item-add' || currentNav === 'item-group-add'
-                ? 'bg-rsm-600 text-white shadow-xs font-semibold'
-                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
-            }`}
-          >
-            <Package className={`w-4 h-4 ${currentNav === 'items' || currentNav === 'item-add' || currentNav === 'item-group-add' ? 'text-white' : 'text-slate-400'}`} />
-            <span>Items & Inventory</span>
-          </button>
 
           {/* Settings */}
           <button
