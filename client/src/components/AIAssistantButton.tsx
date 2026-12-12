@@ -38,38 +38,33 @@ export const AIAssistantButton: React.FC = () => {
 
   return (
     <>
-      {/* Floating Button - Fixed Bottom Right */}
-      <div className="fixed bottom-6 right-6 z-50">
-        <div className="relative">
-          {/* Main Button */}
-          <button
-            onClick={toggleChat}
-            className={`w-14 h-14 rounded-full shadow-xl transition-all duration-300 flex items-center justify-center ${
-              isOpen 
-                ? 'bg-slate-900 text-white scale-100' 
-                : 'bg-gradient-to-br from-purple-600 to-blue-600 text-white hover:scale-105 hover:shadow-2xl'
-            }`}
-            aria-label={isOpen ? 'Close AI Assistant' : 'Open AI Assistant (Alt+Shift+A)'}
-          >
-            <Sparkles className="w-7 h-7" />
-          </button>
+      {/* Floating Button - Fixed Bottom Right (hidden when chat open) */}
+      {!isOpen && (
+        <div className="fixed bottom-6 right-6 z-50">
+          <div className="relative">
+            <button
+              onClick={toggleChat}
+              className="w-14 h-14 rounded-full shadow-xl transition-all duration-300 flex items-center justify-center bg-gradient-to-br from-purple-600 to-blue-600 text-white hover:scale-105 hover:shadow-2xl"
+              aria-label="Open AI Assistant (Alt+Shift+A)"
+            >
+              <Sparkles className="w-7 h-7" />
+            </button>
 
-          {/* Notification Badge */}
-          {unreadCount > 0 && !isOpen && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
+            {/* Notification Badge */}
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
 
-          {/* Pulse Ring */}
-          {!isOpen && (
+            {/* Pulse Ring */}
             <div className="absolute inset-0 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 opacity-30 animate-ping" />
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Minimized Chat Bar */}
-      {isMinimized && (
+      {/* Minimized Chat Bar (only when chat closed) */}
+      {isMinimized && !isOpen && (
         <div
           ref={chatRef}
           className="fixed bottom-20 right-4 z-50 w-80 bg-white rounded-t-2xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-up"
