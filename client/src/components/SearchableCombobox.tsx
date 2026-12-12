@@ -273,9 +273,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="flex-1 truncate">
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="truncate">{opt.label}</span>
+                        <span className="whitespace-normal break-words">{opt.label}</span>
                         {opt.badge && (
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 ${
@@ -287,7 +287,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
                         )}
                       </div>
                       {opt.subLabel && (
-                        <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                        <div className="text-[10px] text-slate-400 whitespace-normal break-words mt-0.5">
                           {opt.subLabel}
                         </div>
                       )}
