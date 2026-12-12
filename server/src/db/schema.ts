@@ -1002,7 +1002,53 @@ export async function runMigrations(): Promise<void> {
       key_name VARCHAR(100) PRIMARY KEY,
       value LONGTEXT NOT NULL,
       updated_at VARCHAR(50) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 52. AI Conversations
+    `CREATE TABLE IF NOT EXISTS ai_conversations (
+      id VARCHAR(50) PRIMARY KEY,
+      user_id INT NOT NULL,
+      business_id VARCHAR(50) NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      created_at VARCHAR(50) NOT NULL,
+      updated_at VARCHAR(50) NOT NULL,
+      message_count INT NOT NULL DEFAULT 0,
+      INDEX idx_ai_conv_user (user_id),
+      INDEX idx_ai_conv_biz (business_id),
+      INDEX idx_ai_conv_updated (updated_at),
+      CONSTRAINT fk_ai_conv_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT fk_ai_conv_biz FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 53. AI Messages
+    `CREATE TABLE IF NOT EXISTS ai_messages (
+      id VARCHAR(50) PRIMARY KEY,
+      conversation_id VARCHAR(50) NOT NULL,
+      role VARCHAR(20) NOT NULL,
+      content LONGTEXT NOT NULL,
+      metadata JSON,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_ai_msg_conv (conversation_id),
+      INDEX idx_ai_msg_created (created_at),
+      CONSTRAINT fk_ai_msg_conv FOREIGN KEY (conversation_id) REFERENCES ai_conversations(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
+
+    // 54. AI Activity Logs
+    `CREATE TABLE IF NOT EXISTS ai_activity_logs (
+      id VARCHAR(50) PRIMARY KEY,
+      user_id INT NOT NULL,
+      business_id VARCHAR(50) NOT NULL,
+      action VARCHAR(50) NOT NULL,
+      entity_id VARCHAR(100),
+      details JSON,
+      created_at VARCHAR(50) NOT NULL,
+      INDEX idx_ai_log_user (user_id),
+      INDEX idx_ai_log_biz (business_id),
+      INDEX idx_ai_log_created (created_at),
+      CONSTRAINT fk_ai_log_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT fk_ai_log_biz FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`
+
   ];
 
   for (const ddl of tableDefinitions) {

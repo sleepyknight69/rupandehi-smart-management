@@ -31,6 +31,7 @@ import { DocumentsView } from './pages/Documents/DocumentsView';
 import { GlobalAlertModal } from './components/GlobalAlertModal';
 import { MasterPortalRoot } from './pages/MasterAdmin/MasterPortalRoot';
 import { BusinessSupportHub } from './pages/Support/BusinessSupportHub';
+import { AIAssistantPage } from './pages/AIAssistant/AIAssistantPage';
 
 export const App: React.FC = () => {
   const { user, masterAdmin, settings, loading, masterAdminLoading } = useAuth();
@@ -297,6 +298,11 @@ export const App: React.FC = () => {
       {/* 12. Business Support Desk */}
       {currentNav === 'support' && (
         <BusinessSupportHub />
+      )}
+
+      {/* 13. AI Assistant */}
+      {currentNav === 'ai-assistant' && (
+        <AIAssistantPage />
       )}
     </Layout>
     </>

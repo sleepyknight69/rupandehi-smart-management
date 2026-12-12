@@ -1,0 +1,446 @@
+import { Router, Request, Response } from 'express';
+import { requireActiveAdmin } from '../middleware/auth';
+import { aiAssistant } from '../services/aiAssistant';
+import { dbHelper } from '../db/connection';
+import crypto from 'crypto';
+
+const router = Router();
+
+// Initialize AI Assistant on first use
+let initialized = false;
+async function ensureInitialized() {
+  if (!initialized) {
+    await aiAssistant.initialize();
+    initialized = true;
+  }
+}
+
+/**
+ * POST /api/ai/chat
+ * Send a message to the AI Assistant and get a response
+ */
+router.post('/chat', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    const { messages, conversationId } = req.body;
+
+    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+      res.status(400).json({ success: false, error: 'Messages array is required' });
+      return;
+    }
+
+    if (!req.user || !req.businessId) {
+      res.status(401).json({ success: false, error: 'Authentication required' });
+      return;
+    }
+
+    const result = await aiAssistant.chat(
+      req.user.id,
+      req.businessId,
+      messages,
+      conversationId
+    );
+
+    res.json({ success: true, ...result });
+  } catch (err: any) {
+    console.error('[AI Chat Error]', err);
+    res.status(500).json({ success: false, error: err.message || 'AI chat failed' });
+  }
+});
+
+/**
+ * GET /api/ai/conversations
+ * Get all conversations for the current user/business
+ */
+router.get('/conversations', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    if (!req.user || !req.businessId) {
+      res.status(401).json({ success: false, error: 'Authentication required' });
+      return;
+    }
+
+    const conversations = await aiAssistant.getConversations(req.user.id, req.businessId);
+    res.json({ success: true, conversations });
+  } catch (err: any) {
+    console.error('[AI Conversations Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/ai/conversations/:id/messages
+ * Get messages for a specific conversation
+ */
+router.get('/conversations/:id/messages', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    const { id } = req.params;
+    const messages = await aiAssistant.getConversationMessages(id);
+    res.json({ success: true, messages });
+  } catch (err: any) {
+    console.error('[AI Messages Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * DELETE /api/ai/conversations/:id
+ * Delete a conversation
+ */
+router.delete('/conversations/:id', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    if (!req.user) {
+      res.status(401).json({ success: false, error: 'Authentication required' });
+      return;
+    }
+
+    const { id } = req.params;
+    const deleted = await aiAssistant.deleteConversation(req.user.id, id);
+    
+    if (!deleted) {
+      res.status(404).json({ success: false, error: 'Conversation not found' });
+      return;
+    }
+
+    res.json({ success: true, message: 'Conversation deleted' });
+  } catch (err: any) {
+    console.error('[AI Delete Conversation Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PUT /api/ai/conversations/:id
+ * Rename a conversation
+ */
+router.put('/conversations/:id', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    if (!req.user) {
+      res.status(401).json({ success: false, error: 'Authentication required' });
+      return;
+    }
+
+    const { id } = req.params;
+    const { title } = req.body;
+
+    if (!title || title.trim().length === 0) {
+      res.status(400).json({ success: false, error: 'Title is required' });
+      return;
+    }
+
+    const renamed = await aiAssistant.renameConversation(req.user.id, id, title.trim());
+    
+    if (!renamed) {
+      res.status(404).json({ success: false, error: 'Conversation not found' });
+      return;
+    }
+
+    res.json({ success: true, message: 'Conversation renamed' });
+  } catch (err: any) {
+    console.error('[AI Rename Conversation Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/ai/config
+ * Get AI Assistant configuration (admin only)
+ */
+router.get('/config', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    const config = aiAssistant.getConfig();
+    if (!config) {
+      res.json({ success: true, config: null });
+      return;
+    }
+
+    // Don't expose API key in response
+    const safeConfig = {
+      ...config,
+      apiKey: config.apiKey ? '****' : '',
+    };
+
+    res.json({ success: true, config: safeConfig });
+  } catch (err: any) {
+    console.error('[AI Config Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PUT /api/ai/config
+ * Update AI Assistant configuration (admin only)
+ */
+router.put('/config', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    const updates = req.body;
+    const allowedKeys = [
+      'enabled',
+      'provider',
+      'model',
+      'endpoint',
+      'apiKey',
+      'maxTokens',
+      'temperature',
+      'systemPrompt',
+      'allowedFeatures',
+      'conversationRetentionDays',
+      'rateLimitPerMinute',
+      'rateLimitPerDay',
+    ];
+
+    const filteredUpdates: any = {};
+    for (const key of allowedKeys) {
+      if (updates[key] !== undefined) {
+        // Convert camelCase to snake_case for config keys
+        const configKey = key.replace(/([A-Z])/g, '_$1').toLowerCase();
+        filteredUpdates[configKey] = updates[key];
+      }
+    }
+
+    await aiAssistant.updateConfig(filteredUpdates);
+    res.json({ success: true, message: 'AI configuration updated' });
+  } catch (err: any) {
+    console.error('[AI Config Update Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/ai/test-connection
+ * Test the AI API connection
+ */
+router.post('/test-connection', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+    const result = await aiAssistant.testConnection();
+    res.json(result);
+  } catch (err: any) {
+    console.error('[AI Test Connection Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/ai/available-tools
+ * Get list of available AI tools
+ */
+router.get('/available-tools', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+    const tools = aiAssistant.getAvailableTools();
+    res.json({ success: true, tools });
+  } catch (err: any) {
+    console.error('[AI Tools Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/ai/suggestions
+ * Get contextual suggested questions based on current page
+ */
+router.get('/suggestions', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    const { page, businessId } = req.query;
+    const suggestions = getContextualSuggestions(page as string);
+    
+    res.json({ success: true, suggestions });
+  } catch (err: any) {
+    console.error('[AI Suggestions Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/ai/activity-logs
+ * Get AI activity logs (admin only)
+ */
+router.get('/activity-logs', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
+    const offset = parseInt(req.query.offset as string) || 0;
+    const userId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
+    const businessId = req.query.businessId as string | undefined;
+
+    let whereClause = 'WHERE 1=1';
+    const params: any[] = [];
+
+    if (userId) {
+      whereClause += ' AND user_id = ?';
+      params.push(userId);
+    }
+    if (businessId) {
+      whereClause += ' AND business_id = ?';
+      params.push(businessId);
+    }
+
+    const totalRow = await dbHelper.get<{ c: number }>(
+      `SELECT COUNT(*) as c FROM ai_activity_logs ${whereClause}`,
+      params
+    );
+
+    const logs = await dbHelper.all(
+      `SELECT al.*, u.username, u.email 
+       FROM ai_activity_logs al
+       LEFT JOIN users u ON al.user_id = u.id
+       ${whereClause}
+       ORDER BY al.created_at DESC
+       LIMIT ? OFFSET ?`,
+      [...params, limit, offset]
+    );
+
+    res.json({
+      success: true,
+      logs: logs.map(log => ({
+        ...log,
+        details: log.details ? JSON.parse(log.details) : null,
+      })),
+      total: totalRow?.c || 0,
+      limit,
+      offset,
+    });
+  } catch (err: any) {
+    console.error('[AI Activity Logs Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/ai/usage-stats
+ * Get AI usage statistics (admin only)
+ */
+router.get('/usage-stats', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    const periodDays = parseInt(req.query.periodDays as string) || 30;
+    const cutoffDate = new Date(Date.now() - periodDays * 24 * 60 * 60 * 1000).toISOString();
+
+    const totalConversations = await dbHelper.get<{ c: number }>(
+      'SELECT COUNT(*) as c FROM ai_conversations WHERE created_at >= ?',
+      [cutoffDate]
+    );
+
+    const totalMessages = await dbHelper.get<{ c: number }>(
+      'SELECT COUNT(*) as c FROM ai_messages WHERE created_at >= ?',
+      [cutoffDate]
+    );
+
+    const uniqueUsers = await dbHelper.get<{ c: number }>(
+      'SELECT COUNT(DISTINCT user_id) as c FROM ai_conversations WHERE created_at >= ?',
+      [cutoffDate]
+    );
+
+    const avgMessagesPerConv = await dbHelper.get<{ avg: number }>(
+      'SELECT AVG(message_count) as avg FROM ai_conversations WHERE created_at >= ?',
+      [cutoffDate]
+    );
+
+    const toolCalls = await dbHelper.all(
+      `SELECT JSON_EXTRACT(metadata, '$.toolCalls') as tool_calls, created_at
+       FROM ai_messages
+       WHERE role = 'assistant' AND created_at >= ? AND JSON_EXTRACT(metadata, '$.toolCalls') IS NOT NULL`,
+      [cutoffDate]
+    );
+
+    const toolUsage: Record<string, number> = {};
+    for (const msg of toolCalls) {
+      if (msg.tool_calls) {
+        try {
+          const calls = JSON.parse(msg.tool_calls);
+          for (const call of calls) {
+            toolUsage[call.function?.name || 'unknown'] = (toolUsage[call.function?.name || 'unknown'] || 0) + 1;
+          }
+        } catch {}
+      }
+
+    res.json({
+      success: true,
+      stats: {
+        periodDays,
+        totalConversations: totalConversations?.c || 0,
+        totalMessages: totalMessages?.c || 0,
+        uniqueUsers: uniqueUsers?.c || 0,
+        avgMessagesPerConversation: Math.round(avgMessagesPerConv?.avg || 0),
+        toolUsage,
+      },
+    });
+  } // Close try block
+  } catch (err: any) {
+    console.error('[AI Usage Stats Error]', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+function getContextualSuggestions(page?: string): string[] {
+  const baseSuggestions = [
+    'How is my business performing this month?',
+    'Who owes me the most money?',
+    'Which products should I restock?',
+    'Show my current financial position',
+    'Compare sales with last month',
+    'Review my accounting records',
+    'How do I create a credit note?',
+  ];
+
+  const pageSuggestions: Record<string, string[]> = {
+    'sales-add': [
+      'How do I create a sales invoice?',
+      'What payment modes are available?',
+      'How to apply discounts on items?',
+    ],
+    'purchases-add': [
+      'How do I record a purchase invoice?',
+      'How to handle purchase returns?',
+    ],
+    'items': [
+      'Which items are low on stock?',
+      'Show me top selling products',
+      'How to add a new item?',
+    ],
+    'accounts': [
+      'Show outstanding receivables',
+      'Show outstanding payables',
+      'How to add a new customer?',
+    ],
+    'reports': [
+      'Generate trial balance',
+      'Show profit and loss statement',
+      'Sales register for this month',
+    ],
+    'receipts-add': [
+      'How to record a receipt?',
+      'What payment modes for receipts?',
+    ],
+    'payments-add': [
+      'How to record a payment to supplier?',
+      'Cheque payment entry process',
+    ],
+    'vouchers': [
+      'How to create a journal voucher?',
+      'Difference between payment and receipt',
+    ],
+    'returns-sales-add': [
+      'How to process a sales return?',
+      'Credit note vs refund difference',
+    ],
+  };
+
+  const pageKey = page || 'overview';
+  return [...(pageSuggestions[pageKey] || []), ...baseSuggestions].slice(0, 8);
+}
+
+export default router;

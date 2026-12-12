@@ -21,7 +21,9 @@ import {
   FileCheck,
   Command,
   X,
-  LifeBuoy
+  LifeBuoy,
+  Bot,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -58,7 +60,8 @@ export type NavItemKey =
   | 'reports'
   | 'documents'
   | 'settings'
-  | 'support';
+  | 'support'
+  | 'ai-assistant';
 
 interface SidebarProps {
   currentNav: NavItemKey;
@@ -228,6 +231,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <FolderArchive className={`w-4 h-4 ${currentNav === 'documents' ? 'text-white' : 'text-slate-400'}`} />
               <span>Documents Vault</span>
             </div>
+          </button>
+
+          {/* AI Assistant - Top Priority */}
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate('ai-assistant');
+              onCloseMobile();
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md font-medium text-sm transition-colors ${
+              currentNav === 'ai-assistant'
+                ? 'bg-purple-600 text-white shadow-xs font-semibold'
+                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                <Sparkles className="w-4 h-4 text-white" />
+              </div>
+              <span>AI Assistant</span>
+            </div>
+            <Bot className={`w-4 h-4 ${currentNav === 'ai-assistant' ? 'text-white' : 'text-slate-400'}`} />
+            <kbd className="text-[11px] text-slate-400 font-mono">Alt+Shift+A</kbd>
           </button>
 
           {/* Section Divider */}

@@ -4,6 +4,7 @@ import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { MobileBottomNav } from './MobileBottomNav';
 import { AnnouncementsBanner } from './AnnouncementsBanner';
+import { AIAssistantButton } from './AIAssistantButton';
 
 interface LayoutProps {
   currentNav: NavItemKey;
@@ -110,6 +111,9 @@ export const Layout: React.FC<LayoutProps> = ({ currentNav, onNavigate, onOpenMa
         onNavigate={onNavigate}
         onOpenSidebar={() => setMobileOpen(true)}
       />
+
+      {/* AI Assistant Floating Button */}
+      <AIAssistantButton />
     </div>
   );
 };

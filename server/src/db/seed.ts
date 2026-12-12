@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+﻿import bcrypt from 'bcryptjs';
 import { dbHelper } from './connection';
 
 export async function seedInitialData(): Promise<void> {
@@ -225,6 +225,32 @@ export async function seedInitialData(): Promise<void> {
       console.warn('[RSM Bootstrap] Notice: Could not auto-sync masters during seed:', e.message);
     } finally {
       (global as any).__RSM_IMPORTING_BUSY__ = false;
+    }
+  }
+
+  // 9. Default AI Assistant Configuration
+  const aiSettings = {
+    ai_enabled: 'false',
+    ai_provider: 'nvidia',
+    ai_model: 'nvidia/nemotron-3-ultra',
+    ai_endpoint: 'https://integrate.api.nvidia.com/v1',
+    ai_api_key: '',
+    ai_max_tokens: '4096',
+    ai_temperature: '0.3',
+    ai_system_prompt: 'You are RSM AI Assistant, an intelligent business assistant for Rupandehi Smart Management ERP. You help users with accounting, inventory, sales, purchases, and software guidance. You have access to real business data through secure function calls. Always be accurate, professional, and concise. Never fabricate financial figures. When unsure, say you don\'t have enough information and suggest using the appropriate reports. Support English, Nepali, and Roman Nepali queries.',
+    ai_allowed_features: JSON.stringify(['accounting', 'inventory', 'sales', 'purchases', 'support', 'navigation']),
+    ai_conversation_retention_days: '90',
+    ai_rate_limit_per_minute: '30',
+    ai_rate_limit_per_day: '500',
+  };
+
+  for (const [key, value] of Object.entries(aiSettings)) {
+    const existing = await dbHelper.get('SELECT key_name FROM platform_settings WHERE key_name = ?', [key]);
+    if (!existing) {
+      await dbHelper.run(
+        'INSERT INTO platform_settings (key_name, value, updated_at) VALUES (?, ?, ?)',
+        [key, value, now]
+      );
     }
   }
 }

@@ -163,5 +163,30 @@ export const api = {
       showPopupAlert(friendlyMsg, 'Export Error');
       throw err;
     }
+  },
+
+  // AI Assistant API
+  ai: {
+    chat: async (messages: { role: string; content: string }[], conversationId?: string) => {
+      return api.post('/ai/chat', { messages, conversationId });
+    },
+    getConversations: async () => api.get('/ai/conversations'),
+    getMessages: async (conversationId: string) => api.get(`/ai/conversations/${conversationId}/messages`),
+    deleteConversation: async (conversationId: string) => api.delete(`/ai/conversations/${conversationId}`),
+    renameConversation: async (conversationId: string, title: string) => api.put(`/ai/conversations/${conversationId}`, { title }),
+    getConfig: async () => api.get('/ai/config'),
+    updateConfig: async (config: any) => api.put('/ai/config', config),
+    testConnection: async () => api.post('/ai/test-connection'),
+    getAvailableTools: async () => api.get('/ai/available-tools'),
+    getSuggestions: async (page?: string) => api.get(`/ai/suggestions${page ? `?page=${page}` : ''}`),
+    getActivityLogs: async (params?: { limit?: number; offset?: number; userId?: number; businessId?: string }) => {
+      const query = new URLSearchParams();
+      if (params?.limit) query.set('limit', String(params.limit));
+      if (params?.offset) query.set('offset', String(params.offset));
+      if (params?.userId) query.set('userId', String(params.userId));
+      if (params?.businessId) query.set('businessId', params.businessId);
+      return api.get(`/ai/activity-logs?${query.toString()}`);
+    },
+    getUsageStats: async (periodDays?: number) => api.get(`/ai/usage-stats${periodDays ? `?periodDays=${periodDays}` : ''}`),
   }
 };

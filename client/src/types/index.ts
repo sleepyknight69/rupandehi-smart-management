@@ -659,4 +659,117 @@ export interface PlatformAuditLog {
   created_at: string;
 }
 
+// ==========================================
+// AI Assistant Types
+// ==========================================
+
+export interface AIConfig {
+  enabled: boolean;
+  provider: string;
+  model: string;
+  endpoint: string;
+  apiKey: string;
+  maxTokens: number;
+  temperature: number;
+  systemPrompt: string;
+  allowedFeatures: string[];
+  conversationRetentionDays: number;
+  rateLimitPerMinute: number;
+  rateLimitPerDay: number;
+}
+
+export interface AIConversation {
+  id: string;
+  userId: number;
+  businessId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messageCount: number;
+}
+
+export interface AIMessage {
+  id: string;
+  conversationId: string;
+  role: 'user' | 'assistant' | 'system' | 'tool';
+  content: string;
+  toolCalls?: any[];
+  toolResults?: any[];
+  metadata?: {
+    tokensUsed?: number;
+    model?: string;
+    processingTimeMs?: number;
+  };
+  createdAt: string;
+}
+
+export interface AITool {
+  name: string;
+  description: string;
+  parameters: {
+    type: 'object';
+    properties: Record<string, any>;
+    required?: string[];
+  };
+}
+
+export interface AISuggestion {
+  text: string;
+  category: string;
+  icon?: string;
+}
+
+export interface AIActivityLog {
+  id: string;
+  userId: number;
+  businessId: string;
+  action: string;
+  entityId: string;
+  details: any;
+  createdAt: string;
+  username?: string;
+  email?: string;
+}
+
+export interface AIUsageStats {
+  periodDays: number;
+  totalConversations: number;
+  totalMessages: number;
+  uniqueUsers: number;
+  avgMessagesPerConversation: number;
+  toolUsage: Record<string, number>;
+}
+
+export interface AIConfigResponse {
+  enabled: boolean;
+  provider: string;
+  model: string;
+  endpoint: string;
+  apiKey: string;
+  maxTokens: number;
+  temperature: number;
+  systemPrompt: string;
+  allowedFeatures: string[];
+  conversationRetentionDays: number;
+  rateLimitPerMinute: number;
+  rateLimitPerDay: number;
+}
+
+export interface AIChatRequest {
+  messages: { role: string; content: string }[];
+  conversationId?: string;
+}
+
+export interface AIChatResponse {
+  response: string;
+  conversationId: string;
+  messageId: string;
+  toolCalls?: any[];
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  };
+}
+
 
