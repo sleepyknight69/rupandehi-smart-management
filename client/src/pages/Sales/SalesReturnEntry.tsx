@@ -7,6 +7,7 @@ import { SearchableCombobox, ComboboxOption } from '../../components/SearchableC
 import { QuickPartyModal } from '../../components/QuickPartyModal';
 import { QuickItemModal } from '../../components/QuickItemModal';
 import { roundMoney } from '../../services/accounting';
+import { focusNextFormField } from '../../utils/keyboardNavigation';
 import {
   RotateCcw,
   Plus,
@@ -679,6 +680,12 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
                       step="1"
                       value={row.returnQty || ''}
                       onChange={(e) => updateRow(idx, { returnQty: parseFloat(e.target.value) || 0 })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          focusNextFormField(e.currentTarget);
+                        }
+                      }}
                       placeholder="0"
                       className={`w-20 px-2 py-1 text-right text-xs border rounded tabular-nums font-bold bg-white focus:ring-1 focus:ring-amber-500 ${
                         row.returnQty > 0
@@ -704,6 +711,12 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
                         step="0.01"
                         value={row.unitPrice || ''}
                         onChange={(e) => updateRow(idx, { unitPrice: parseFloat(e.target.value) || 0 })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            focusNextFormField(e.currentTarget);
+                          }
+                        }}
                         className="w-24 px-2 py-1 text-right text-xs border border-slate-300 rounded tabular-nums font-medium bg-white"
                       />
                     )}
@@ -715,6 +728,12 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
                       <select
                         value={row.discountType}
                         onChange={(e) => updateRow(idx, { discountType: e.target.value as '%' | 'NPR' })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            focusNextFormField(e.currentTarget);
+                          }
+                        }}
                         className="w-16 px-1.5 py-1 text-xs border border-slate-300 rounded bg-white"
                       >
                         <option value="%">%</option>
@@ -726,6 +745,12 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
                         step="0.1"
                         value={row.discountValue || ''}
                         onChange={(e) => updateRow(idx, { discountValue: parseFloat(e.target.value) || 0 })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            focusNextFormField(e.currentTarget);
+                          }
+                        }}
                         className="w-20 px-2 py-1 text-right text-xs border border-slate-300 rounded font-medium bg-white"
                       />
                     </div>
