@@ -35,6 +35,7 @@ interface SalesReturnRow {
   unitPrice: number;
   discountType: '%' | 'NPR';
   discountValue: number;
+  lineDiscountAmount: number;
   lineTotal: number;
 }
 
@@ -64,6 +65,10 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
   const [cashBankAccounts, setCashBankAccounts] = useState<Account[]>([]);
   const [reason, setReason] = useState('');
 
+  // Bill-level Discount
+  const [invoiceDiscountType, setInvoiceDiscountType] = useState<'%' | 'NPR'>('%');
+  const [invoiceDiscountValue, setInvoiceDiscountValue] = useState<number>(0);
+
   // Catalog items & units
   const [catalogItems, setCatalogItems] = useState<any[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
@@ -83,6 +88,7 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
       unitPrice: 0,
       discountType: '%',
       discountValue: 0,
+      lineDiscountAmount: 0,
       lineTotal: 0
     }
   ]);
@@ -180,6 +186,7 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
               unitPrice: it.unit_price,
               discountType: '%',
               discountValue: 0,
+              lineDiscountAmount: 0,
               lineTotal: 0
             };
           });
@@ -231,6 +238,7 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
           unitPrice: 0,
           discountType: '%',
           discountValue: 0,
+          lineDiscountAmount: 0,
           lineTotal: 0
         }
       ]);
@@ -254,6 +262,7 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
         unitPrice: 0,
         discountType: '%',
         discountValue: 0,
+        lineDiscountAmount: 0,
         lineTotal: 0
       }
     ]);
@@ -261,21 +270,38 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
 
   const handleSelectCatalogItem = (idx: number, itemRaw: any) => {
     const pcsUnit = units.find((u) => u.symbol?.toLowerCase().includes('pc') || u.name?.toLowerCase().includes('piece'));
+    // Apply default sales discount from item profile
+    const defaultDisc = itemRaw.default_sales_discount_pct ?? itemRaw.default_sales_discount_percent ?? 0;
+    const listPrice = itemRaw.selling_price || 0;
+    const lineDiscountAmount = roundMoney(listPrice * (defaultDisc / 100));
+    const effectiveUnitPrice = roundMoney(listPrice * (1 - defaultDisc / 100));
+    const lineTotal = roundMoney(effectiveUnitPrice);
+    
     updateRow(idx, {
       itemId: itemRaw.id,
       name: itemRaw.name,
       code: itemRaw.code,
       unitId: itemRaw.unit_id || pcsUnit?.id || 1,
       unitSymbol: itemRaw.unit_symbol || pcsUnit?.symbol || 'Pcs',
-      unitPrice: itemRaw.selling_price || 0,
-      returnQty: 1,
-      lineTotal: itemRaw.selling_price || 0
+      unitPrice: listPrice,
+      discountType: '%',
+      discountValue: defaultDisc,
+      lineDiscountAmount,
+      lineTotal
     });
   };
 
   // Totals
   const activeReturnRows = rows.filter((r) => r.itemId > 0 && r.returnQty > 0);
-  const totalReturnAmount = roundMoney(rows.reduce((sum, r) => sum + (r.returnQty > 0 ? r.lineTotal : 0), 0));
+  const subtotal = roundMoney(rows.reduce((sum, r) => sum + (r.returnQty > 0 ? r.lineTotal : 0), 0));
+  
+  let calculatedInvoiceDiscountAmount = 0;
+  if (invoiceDiscountType === '%') {
+    calculatedInvoiceDiscountAmount = roundMoney(subtotal * (Math.min(100, Math.max(0, invoiceDiscountValue)) / 100));
+  } else {
+    calculatedInvoiceDiscountAmount = roundMoney(Math.min(subtotal, Math.max(0, invoiceDiscountValue)));
+  }
+  const totalReturnAmount = roundMoney(subtotal - calculatedInvoiceDiscountAmount);
 
   // Save handler
   const handleSaveReturn = async (andAddAnother: boolean = false) => {
@@ -308,6 +334,8 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
         settlementMode,
         refundAccountId: settlementMode === 'REFUND' ? Number(refundAccountId) : null,
         reason: reason.trim() || 'Sales Return',
+        invoiceDiscountPct: invoiceDiscountType === '%' ? invoiceDiscountValue : 0,
+        invoiceDiscountAmount: invoiceDiscountType === 'NPR' ? invoiceDiscountValue : 0,
         items: activeReturnRows.map((r) => ({
           originalItemId: r.originalItemId || null,
           itemId: r.itemId,
@@ -339,6 +367,7 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
               unitPrice: 0,
               discountType: '%',
               discountValue: 0,
+              lineDiscountAmount: 0,
               lineTotal: 0
             }
           ]);
@@ -558,6 +587,34 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
           </div>
         </div>
 
+        {/* Bill-level Discount */}
+        <div className="p-4 bg-white border-b border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
+          <div className="md:col-span-4">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Bill Discount
+            </label>
+            <div className="flex items-center gap-2">
+              <select
+                value={invoiceDiscountType}
+                onChange={(e) => setInvoiceDiscountType(e.target.value as '%' | 'NPR')}
+                className="w-16 px-1.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
+              >
+                <option value="%">%</option>
+                <option value="NPR">NPR</option>
+              </select>
+              <input
+                type="number"
+                min="0"
+                step="0.1"
+                value={invoiceDiscountValue || ''}
+                onChange={(e) => setInvoiceDiscountValue(parseFloat(e.target.value) || 0)}
+                className="flex-1 px-2.5 py-1.5 text-right text-xs border border-slate-300 rounded bg-white font-medium"
+                placeholder="0"
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Interactive Book Details / Items Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -743,12 +800,22 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
 
           <div className="flex items-center gap-4">
             <div className="text-right">
+              {calculatedInvoiceDiscountAmount > 0 && (
+                <div className="text-[11px] text-slate-500 mb-1">
+                  Subtotal: <span className="font-medium text-slate-700">NPR {subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                </div>
+              )}
               <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
                 Total Return Credit
               </span>
-              <span className="text-xl font-bold font-sans tabular-nums text-amber-800">
+              <span className="text-2xl font-medium tabular-nums text-amber-800 font-sans" style={{ fontFamily: "'Noto Sans', 'Segoe UI', system-ui, sans-serif" }}>
                 NPR {totalReturnAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
+              {calculatedInvoiceDiscountAmount > 0 && (
+                <div className="text-[11px] text-emerald-600 mt-1 font-medium">
+                  Less Discount: NPR {calculatedInvoiceDiscountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-2">

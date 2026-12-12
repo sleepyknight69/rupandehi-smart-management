@@ -1138,6 +1138,10 @@ export async function runMigrations(): Promise<void> {
   // Add discount_pct to sales_return_items if missing
   await safeAddColumn('sales_return_items', 'discount_pct', 'DOUBLE DEFAULT 0.0');
 
+  // Add bill-level discount to sales_returns if missing
+  await safeAddColumn('sales_returns', 'invoice_discount_pct', 'DOUBLE DEFAULT 0.0');
+  await safeAddColumn('sales_returns', 'invoice_discount_amount', 'DOUBLE DEFAULT 0.0');
+
   // ============================================================
   // EXISTING BUSINESS DATA MIGRATION TO FIRST TENANT (BIZ-0001)
   // ============================================================

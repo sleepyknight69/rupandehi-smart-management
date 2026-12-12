@@ -996,6 +996,8 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
     settlementMode, // 'CREDIT_NOTE' or 'REFUND'
     refundAccountId,
     reason,
+    invoiceDiscountPct,
+    invoiceDiscountAmount,
     items // array of { originalItemId, itemId, quantity, unitId, unitPrice, discountPct, discountAmount, lineTotal }
   } = req.body;
 
@@ -1024,11 +1026,20 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
       }
       totalAmount = roundMoney(totalAmount);
 
+      // Apply bill-level discount
+      let calculatedInvoiceDiscountAmount = 0;
+      if (invoiceDiscountPct && invoiceDiscountPct > 0) {
+        calculatedInvoiceDiscountAmount = roundMoney(totalAmount * (Math.min(100, Math.max(0, invoiceDiscountPct)) / 100));
+      } else if (invoiceDiscountAmount && invoiceDiscountAmount > 0) {
+        calculatedInvoiceDiscountAmount = roundMoney(Math.min(totalAmount, Math.max(0, invoiceDiscountAmount)));
+      }
+      const finalTotalAmount = roundMoney(totalAmount - calculatedInvoiceDiscountAmount);
+
       // 1. Insert header
       const resRun = await dbHelper.run(
         `INSERT INTO sales_returns 
-         (fiscal_year_id, return_number, original_invoice_id, is_manual_reference, manual_reference_reason, date_ad, date_bs, customer_account_id, settlement_mode, refund_account_id, reason, total_amount, status, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+         (fiscal_year_id, return_number, original_invoice_id, is_manual_reference, manual_reference_reason, date_ad, date_bs, customer_account_id, settlement_mode, refund_account_id, reason, total_amount, invoice_discount_pct, invoice_discount_amount, status, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         [
           fiscalYearId,
           returnNumber,
@@ -1041,7 +1052,9 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
           settlementMode || 'CREDIT_NOTE',
           refundAccountId || null,
           finalReturnReason,
-          totalAmount,
+          finalTotalAmount,
+          invoiceDiscountPct || 0,
+          invoiceDiscountAmount || 0,
           req.user!.id
         ]
       );
@@ -1098,13 +1111,13 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
         });
       }
 
-      // 3. Double-entry accounting
+      // 3. Double-entry accounting - use finalTotalAmount (after bill discount)
       const salesReturnAccId = await AccountingService.getSystemAccountId('ACC-SRTN');
       const journalLines = [
         // Debit Sales Return Account
         {
           accountId: salesReturnAccId,
-          debit: totalAmount,
+          debit: finalTotalAmount,
           credit: 0,
           narration: `Sales Return #${returnNumber}`
         }
@@ -1115,7 +1128,7 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
         journalLines.push({
           accountId: cashAccId,
           debit: 0,
-          credit: totalAmount,
+          credit: finalTotalAmount,
           narration: `Cash/Bank Refund on Return #${returnNumber}`
         });
       } else {
@@ -1123,7 +1136,7 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
         journalLines.push({
           accountId: customerAccountId,
           debit: 0,
-          credit: totalAmount,
+          credit: finalTotalAmount,
           narration: `Credit Note #${returnNumber} applied to customer`
         });
 
@@ -1131,7 +1144,7 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
         if (originalInvoiceId) {
           await dbHelper.run(
             'UPDATE sales_invoices SET outstanding_balance = GREATEST(0, outstanding_balance - ?) WHERE id = ?',
-            [totalAmount, originalInvoiceId]
+            [finalTotalAmount, originalInvoiceId]
           );
         }
       }
@@ -1148,7 +1161,7 @@ router.post('/returns', requireActiveAdmin, async (req: Request, res: Response) 
       });
 
       // Audit Log
-      await dbHelper.logAudit(req.user!.id, 'POST', 'SALES_RETURN', sReturnId, JSON.stringify({ returnNumber, totalAmount }));
+      await dbHelper.logAudit(req.user!.id, 'POST', 'SALES_RETURN', sReturnId, JSON.stringify({ returnNumber, totalAmount: finalTotalAmount, invoiceDiscountAmount: calculatedInvoiceDiscountAmount }));
 
       return sReturnId;
     });

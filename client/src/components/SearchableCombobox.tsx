@@ -62,14 +62,17 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   // Determine current text displayed in the input
   const displayValue = isTyping ? query : selectedOption ? selectedOption.label : '';
 
-  // Filter options based on typed query
+  // Filter options based on typed query - fuzzy/word-by-word search
   const filteredOptions = options.filter((o) => {
     if (!isTyping || !query.trim()) return true;
-    const term = query.toLowerCase();
-    const matchLabel = o.label.toLowerCase().includes(term);
-    const matchSub = o.subLabel ? o.subLabel.toLowerCase().includes(term) : false;
-    const matchBadge = o.badge ? o.badge.toLowerCase().includes(term) : false;
-    return matchLabel || matchSub || matchBadge;
+    const terms = query.toLowerCase().split(/\s+/).filter(t => t.length > 0);
+    const label = o.label.toLowerCase();
+    const subLabel = o.subLabel?.toLowerCase() || '';
+    const badge = o.badge?.toLowerCase() || '';
+    const haystack = `${label} ${subLabel} ${badge}`;
+    
+    // All search terms must match somewhere in the combined text (word-by-word fuzzy)
+    return terms.every(term => haystack.includes(term));
   });
 
   const updatePosition = () => {
