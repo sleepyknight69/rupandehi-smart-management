@@ -1,106 +1,57 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { MessageSquare, X, Sparkles, Loader2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Sparkles } from 'lucide-react';
 import { AIAssistantChat } from './AIAssistantChat';
 
 export const AIAssistantButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const chatRef = useRef<HTMLDivElement>(null);
 
-  // Keyboard shortcut: Alt+Shift+A to toggle
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'a') {
-        e.preventDefault();
-        setIsOpen(prev => !prev);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey && event.shiftKey && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        setIsOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Auto-open on first visit (optional)
-  useEffect(() => {
-    const hasVisited = localStorage.getItem('rsm_ai_visited');
-    if (!hasVisited) {
-      setTimeout(() => {
-        setIsOpen(true);
-        localStorage.setItem('rsm_ai_visited', 'true');
-      }, 5000);
-    }
-  }, []);
-
-  const toggleChat = () => {
-    setIsOpen(prev => !prev);
-    if (isMinimized) setIsMinimized(false);
-  };
-
   return (
     <>
-      {/* Floating Button - Fixed Bottom Right (hidden when chat open) */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-50">
-          <div className="relative">
+        <div className="fixed bottom-[calc(4.9rem+env(safe-area-inset-bottom))] right-3 z-50 sm:bottom-6 sm:right-6">
+          <div className="group relative flex flex-col items-center">
+            {/* Desktop tooltip */}
+            <div className="pointer-events-none absolute bottom-full right-0 mb-2 hidden translate-y-1 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-lg transition-all group-hover:translate-y-0 group-hover:opacity-100 sm:block">
+              Ask RSM AI Staff
+              <span className="ml-1.5 rounded border border-white/20 px-1 py-0.5 text-[9px] text-slate-300">
+                Alt+Shift+A
+              </span>
+            </div>
+
             <button
-              onClick={toggleChat}
-              className="w-14 h-14 rounded-full shadow-xl transition-all duration-300 flex items-center justify-center bg-gradient-to-br from-purple-600 to-blue-600 text-white hover:scale-105 hover:shadow-2xl"
-              aria-label="Open AI Assistant (Alt+Shift+A)"
+              type="button"
+              onClick={() => setIsOpen(true)}
+              className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-600 via-violet-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30 transition-all duration-200 hover:scale-105 hover:shadow-xl hover:shadow-purple-600/40 focus:outline-none focus-visible:ring-4 focus-visible:ring-purple-400/40 active:scale-95 sm:h-14 sm:w-14"
+              aria-label="Open RSM AI Staff (Alt+Shift+A)"
+              aria-expanded={isOpen}
+              aria-controls="rsm-ai-staff-panel"
             >
-              <Sparkles className="w-7 h-7" />
+              <span className="absolute inset-0 rounded-2xl bg-gradient-to-br from-purple-400 to-indigo-400 opacity-40 blur-md" />
+              <span className="relative flex h-full w-full items-center justify-center rounded-2xl bg-gradient-to-br from-purple-600 via-violet-600 to-indigo-600">
+                <Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />
+              </span>
+              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-white" />
             </button>
 
-            {/* Notification Badge */}
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-
-            {/* Pulse Ring */}
-            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-purple-600 to-blue-600 opacity-30 animate-ping" />
+            <span className="mt-1 rounded-full bg-white/95 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-purple-700 shadow-sm ring-1 ring-purple-100 sm:hidden">
+              AI
+            </span>
           </div>
         </div>
       )}
 
-      {/* Minimized Chat Bar (only when chat closed) */}
-      {isMinimized && !isOpen && (
-        <div
-          ref={chatRef}
-          className="fixed bottom-20 right-4 z-50 w-80 bg-white rounded-t-2xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-up"
-        >
-          <div className="bg-slate-950 text-white px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-medium text-sm">RSM AI Assistant</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => { setIsMinimized(false); setIsOpen(true); }}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
-                title="Expand"
-              >
-                <Loader2 className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => { setIsMinimized(false); setIsOpen(false); }}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
-                title="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Full Chat Modal */}
-      <AIAssistantChat
-        isOpen={isOpen}
-        onClose={() => { setIsOpen(false); setIsMinimized(false); }}
-      />
+      <AIAssistantChat isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   );
 };

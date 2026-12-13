@@ -112,8 +112,8 @@ export const Layout: React.FC<LayoutProps> = ({ currentNav, onNavigate, onOpenMa
         onOpenSidebar={() => setMobileOpen(true)}
       />
 
-      {/* AI Assistant Floating Button */}
-      <AIAssistantButton />
+      {/* AI Assistant Floating Button (hidden on the dedicated AI page) */}
+      {currentNav !== 'ai-assistant' && <AIAssistantButton />}
     </div>
   );
 };

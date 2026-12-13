@@ -425,12 +425,14 @@ router.get('/usage-stats', requireActiveAdmin, async (req: Request, res: Respons
 
 function getContextualSuggestions(page?: string): string[] {
   const baseSuggestions = [
-    'How is my business performing this month?',
+    'How are my sales this week?',
     'Who owes me the most money?',
-    'Which products should I restock?',
-    'Show my current financial position',
-    'Compare sales with last month',
-    'Review my accounting records',
+    'Which items are low on stock?',
+    'Show my profit and loss this fiscal year',
+    'Show my current cash and bank position',
+    'यो हप्ताको बिक्री कस्तो छ?',
+    'Sales kasto chha yo hapta?',
+    'कसले मलाई सबैभन्दा धेरै तिर्न बाँकी छ?',
     'How do I create a credit note?',
   ];
 

@@ -250,7 +250,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
                 <Sparkles className="w-4 h-4 text-white" />
               </div>
-              <span>AI Assistant</span>
+              <span>AI Staff</span>
             </div>
             <Bot className={`w-4 h-4 ${currentNav === 'ai-assistant' ? 'text-white' : 'text-slate-400'}`} />
             <kbd className="text-[11px] text-slate-400 font-mono">Alt+Shift+A</kbd>
