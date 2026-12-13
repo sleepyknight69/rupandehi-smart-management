@@ -20,6 +20,7 @@ import { SalesConfirmation, FiscalYear } from '../../types';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { showPopupAlert } from '../../services/alert';
+import { useConfirm } from '../../components/ConfirmDialog';
 
 interface SalesConfirmationHistoryProps {
   onReopen: (confirmation: SalesConfirmation) => void;
@@ -33,6 +34,7 @@ export const SalesConfirmationHistory: React.FC<SalesConfirmationHistoryProps> =
   onNewConfirmation
 }) => {
   const { activeFiscalYear } = useAuth();
+  const { confirm } = useConfirm();
 
   const [confirmations, setConfirmations] = useState<SalesConfirmation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,9 +83,13 @@ export const SalesConfirmationHistory: React.FC<SalesConfirmationHistoryProps> =
   }, [fiscalYearId, statusFilter, search]);
 
   const handleDelete = async (conf: SalesConfirmation) => {
-    if (!window.confirm(`Are you sure you want to delete confirmation #${conf.confirmation_number} for ${conf.customer_name}?`)) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Delete confirmation #${conf.confirmation_number}?`,
+      message: `The sales confirmation for ${conf.customer_name} will be permanently removed.`,
+      confirmLabel: 'Delete confirmation',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await api.delete(`/sales-confirmations/${conf.id}`);

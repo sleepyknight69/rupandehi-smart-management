@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
+import { showPopupAlert } from '../../services/alert';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { CalendarEvent } from '../../types';
 import { DatePickerBS } from '../../components/DatePickerBS';
 import { Modal } from '../../components/Modal';
@@ -45,6 +47,7 @@ interface CalendarDayItem {
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ onNavigate }) => {
   const { activeFiscalYear, datePreference } = useAuth();
+  const { confirm } = useConfirm();
 
   // Mode Selection: BS (Nepali) or AD (English)
   const [calendarMode, setCalendarMode] = useState<'BS' | 'AD'>(datePreference || 'BS');
@@ -319,12 +322,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onNavigate }) => {
   };
 
   const handleDeleteEvent = async (eventId: number) => {
-    if (!window.confirm('Delete this event / reminder?')) return;
+    const confirmed = await confirm({
+      title: 'Delete this event?',
+      message: 'This calendar event or reminder will be permanently removed.',
+      confirmLabel: 'Delete event',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+
     try {
       await api.delete(`/calendar/events/${eventId}`);
       fetchEvents();
     } catch {
-      alert('Failed to delete event');
+      showPopupAlert('Failed to delete the event. Please try again.', 'Delete Failed', 'error');
     }
   };
 

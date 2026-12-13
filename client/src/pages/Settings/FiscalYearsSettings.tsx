@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { FiscalYear } from '../../types';
 import { api } from '../../services/api';
+import { showPopupAlert } from '../../services/alert';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../../components/Modal';
+import { useConfirm } from '../../components/ConfirmDialog';
 import {
   Calendar,
   Plus,
@@ -17,6 +19,7 @@ import {
 
 export const FiscalYearsSettings: React.FC = () => {
   const { fiscalYears, refreshMe } = useAuth();
+  const { confirm } = useConfirm();
 
   const [loading, setLoading] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -73,15 +76,19 @@ export const FiscalYearsSettings: React.FC = () => {
   };
 
   const handleCloseYear = async (fy: FiscalYear) => {
-    if (!window.confirm(`Are you sure you want to CLOSE Fiscal Year ${fy.name}? Once closed, further edits will be locked.`)) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Close Fiscal Year ${fy.name}?`,
+      message: 'Once closed, further edits in this fiscal year will be locked.',
+      confirmLabel: 'Close fiscal year',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
 
     try {
       await api.put(`/fiscal-years/${fy.id}`, { isClosed: true });
       await refreshMe();
     } catch (err: any) {
-      alert(err.message || 'Failed to close fiscal year.');
+      showPopupAlert(err.message || 'Failed to close fiscal year.', 'Close Failed', 'error');
     }
   };
 

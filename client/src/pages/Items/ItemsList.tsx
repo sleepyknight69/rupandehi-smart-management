@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { Item, ItemGroup, Unit } from '../../types';
 import { api } from '../../services/api';
+import { showPopupAlert } from '../../services/alert';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { useAuth } from '../../context/AuthContext';
 import { ItemModal } from './ItemModal';
 import { ItemDetailModal } from './ItemDetailModal';
@@ -27,6 +29,7 @@ interface ItemsListProps {
 
 export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
   const { activeFiscalYear } = useAuth();
+  const { confirm } = useConfirm();
   const [activeTab, setActiveTab] = useState<'items' | 'groups' | 'units'>('items');
   const [itemTypeFilter, setItemTypeFilter] = useState<'ALL' | 'BOOK' | 'STATIONERY'>('ALL');
 
@@ -102,29 +105,34 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
   };
 
   const handleDeleteItem = async (item: Item) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${item.name}"?\n\n` +
-      'Note: If this item has any sales, purchases, or stock movements, ' +
-      'it will be deactivated instead of deleted.\n\n' +
-      'This action cannot be undone.'
-    );
-    
+    const confirmed = await confirm({
+      title: `Delete "${item.name}"?`,
+      message:
+        'If this item has any sales, purchases, or stock movements, it will be deactivated instead of deleted.\n\nThis action cannot be undone.',
+      confirmLabel: 'Delete item',
+      tone: 'danger',
+    });
+
     if (!confirmed) return;
 
     try {
       const res = await api.delete(`/items/${item.id}`);
       if (res.success) {
         if (res.deactivated) {
-          alert(`Item "${item.name}" has transaction history and has been deactivated instead of deleted.`);
+          showPopupAlert(
+            `Item "${item.name}" has transaction history and was deactivated instead of deleted.`,
+            'Item Deactivated',
+            'info'
+          );
         } else {
-          alert(`Item "${item.name}" has been permanently deleted.`);
+          showPopupAlert(`Item "${item.name}" was permanently deleted.`, 'Item Deleted', 'info');
         }
         fetchItems();
       } else {
-        alert(res.error || 'Failed to delete item');
+        showPopupAlert(res.error || 'Failed to delete item', 'Delete Failed', 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error deleting item');
+      showPopupAlert(err.message || 'Error deleting item', 'Delete Failed', 'error');
     }
   };
 

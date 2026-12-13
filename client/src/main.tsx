@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { AuthProvider } from './context/AuthContext';
 import { App } from './App';
+import { ConfirmProvider } from './components/ConfirmDialog';
 import { initFontSize } from './utils/fontSize';
 import './index.css';
 
@@ -18,6 +19,21 @@ if (typeof window !== 'undefined') {
   window.addEventListener('submit', (e) => {
     e.preventDefault();
   }, true);
+}
+
+// Route any remaining native alert() calls to the in-app RSM notice modal so
+// the application never falls back to a browser-generated popup.
+if (typeof window !== 'undefined') {
+  window.alert = (message?: any) => {
+    const text = String(message ?? '');
+    const lower = text.toLowerCase();
+    const type = /(fail|error|cannot|unable|denied)/.test(lower) ? 'error' : 'info';
+    window.dispatchEvent(
+      new CustomEvent('rsm_popup_alert', {
+        detail: { title: 'Notice', message: text, type },
+      })
+    );
+  };
 }
 
 // Initialize user's preferred font size scaling
@@ -37,7 +53,9 @@ if (rootElement) {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <AuthProvider>
-        <App />
+        <ConfirmProvider>
+          <App />
+        </ConfirmProvider>
       </AuthProvider>
     </React.StrictMode>
   );

@@ -24,6 +24,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.body.dataset.rsmConfirmOpen === 'true') return;
       if (e.key === 'Escape' && isOpen) {
         onClose();
       }

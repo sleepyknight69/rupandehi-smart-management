@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { Account, AccountGroup } from '../../types';
 import { api } from '../../services/api';
+import { showPopupAlert } from '../../services/alert';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { useAuth } from '../../context/AuthContext';
 import { AccountModal } from './AccountModal';
 import { AccountDetailModal } from './AccountDetailModal';
@@ -32,6 +34,7 @@ export const AccountsList: React.FC<AccountsListProps> = ({
   onSelectAccountForLedger
 }) => {
   const { activeFiscalYear } = useAuth();
+  const { confirm } = useConfirm();
   const [activeTab, setActiveTab] = useState<'accounts' | 'groups'>('accounts');
 
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -104,29 +107,34 @@ export const AccountsList: React.FC<AccountsListProps> = ({
   };
 
   const handleDeleteAccount = async (account: Account) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${account.name}"?\n\n` +
-      'Note: If this account has any transactions (sales, purchases, vouchers, journals), ' +
-      'it will be deactivated instead of deleted.\n\n' +
-      'This action cannot be undone.'
-    );
-    
+    const confirmed = await confirm({
+      title: `Delete "${account.name}"?`,
+      message:
+        'If this account has any transactions (sales, purchases, vouchers, journals), it will be deactivated instead of deleted.\n\nThis action cannot be undone.',
+      confirmLabel: 'Delete account',
+      tone: 'danger',
+    });
+
     if (!confirmed) return;
 
     try {
       const res = await api.delete(`/accounts/${account.id}`);
       if (res.success) {
         if (res.deactivated) {
-          alert(`Account "${account.name}" has transaction history and has been deactivated instead of deleted.`);
+          showPopupAlert(
+            `Account "${account.name}" has transaction history and was deactivated instead of deleted.`,
+            'Account Deactivated',
+            'info'
+          );
         } else {
-          alert(`Account "${account.name}" has been permanently deleted.`);
+          showPopupAlert(`Account "${account.name}" was permanently deleted.`, 'Account Deleted', 'info');
         }
         fetchAccounts();
       } else {
-        alert(res.error || 'Failed to delete account');
+        showPopupAlert(res.error || 'Failed to delete account', 'Delete Failed', 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error deleting account');
+      showPopupAlert(err.message || 'Error deleting account', 'Delete Failed', 'error');
     }
   };
 

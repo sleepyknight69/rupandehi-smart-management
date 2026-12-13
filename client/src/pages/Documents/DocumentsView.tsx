@@ -17,6 +17,8 @@ import {
   X
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { showPopupAlert } from '../../services/alert';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../../components/Modal';
 import { formatDateDisplay } from '../../services/dateUtils';
@@ -48,6 +50,7 @@ const CATEGORIES = [
 
 export const DocumentsView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ onNavigate }) => {
   const { activeFiscalYear, datePreference, settings } = useAuth();
+  const { confirm } = useConfirm();
 
   const [documents, setDocuments] = useState<BusinessDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -160,9 +163,13 @@ export const DocumentsView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ o
   };
 
   const handleDelete = async (id: number, title: string) => {
-    if (!window.confirm(`Are you sure you want to permanently delete document '${title}'?`)) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Delete "${title}"?`,
+      message: 'This document will be permanently removed from the business document vault.',
+      confirmLabel: 'Delete document',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await api.delete(`/documents/${id}`);
@@ -172,7 +179,7 @@ export const DocumentsView: React.FC<{ onNavigate?: (nav: any) => void }> = ({ o
         fetchDocuments();
       }
     } catch {
-      alert('Failed to delete document.');
+      showPopupAlert('Failed to delete the document. Please try again.', 'Delete Failed', 'error');
     }
   };
 

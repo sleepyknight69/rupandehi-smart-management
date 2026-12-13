@@ -8,6 +8,7 @@ import { getTodayDatePair } from '../../services/dateUtils';
 import { SearchableCombobox, ComboboxOption } from '../../components/SearchableCombobox';
 import { PaymentSettlementModal, PaymentSettlementData } from '../../components/PaymentSettlementModal';
 import { showPopupAlert } from '../../services/alert';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { focusNextFormField } from '../../utils/keyboardNavigation';
 import {
   ShoppingCart,
@@ -52,6 +53,7 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
   onNavigate
 }) => {
   const { activeFiscalYear, datePreference, settings } = useAuth();
+  const { confirm } = useConfirm();
 
   // Header State
   const [purchaseNumber, setPurchaseNumber] = useState('');
@@ -592,11 +594,16 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
     });
   };
 
-  const handleResetForm = () => {
+  const handleResetForm = async () => {
     if (rows.some((r) => r.itemId > 0) || supplierId > 0) {
-      if (!window.confirm('Reset this purchase voucher? All unsaved details and line items will be cleared.')) {
-        return;
-      }
+      const confirmed = await confirm({
+        title: 'Reset this purchase voucher?',
+        message: 'All unsaved details and line items will be cleared.',
+        confirmLabel: 'Reset form',
+        cancelLabel: 'Keep editing',
+        tone: 'warning',
+      });
+      if (!confirmed) return;
     }
     sessionStorage.removeItem('rsm_purchase_draft');
     fetchNextPurchaseNumber();

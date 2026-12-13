@@ -10,6 +10,7 @@ import { PrintPromptModal } from '../../components/PrintPromptModal';
 import { PrintInvoice } from './PrintInvoice';
 import { getTodayDatePair } from '../../services/dateUtils';
 import { showPopupAlert } from '../../services/alert';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { handleFormEnterKeyDown, focusNextFormField } from '../../utils/keyboardNavigation';
 import {
   ShoppingBag,
@@ -55,6 +56,7 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
   onNavigate
 }) => {
   const { activeFiscalYear, datePreference, settings, refreshMe } = useAuth();
+  const { confirm } = useConfirm();
 
   // Invoice Header State
   const [currentEditingInvoiceId, setCurrentEditingInvoiceId] = useState<number | null>(editInvoiceId || null);
@@ -629,11 +631,16 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
     });
   };
 
-  const handleResetForm = () => {
+  const handleResetForm = async () => {
     if (rows.some((r) => r.itemId > 0) || customerId > 0) {
-      if (!window.confirm('Reset this invoice form? All unsaved details and line items will be cleared.')) {
-        return;
-      }
+      const confirmed = await confirm({
+        title: 'Reset this invoice?',
+        message: 'All unsaved details and line items will be cleared.',
+        confirmLabel: 'Reset form',
+        cancelLabel: 'Keep editing',
+        tone: 'warning',
+      });
+      if (!confirmed) return;
     }
     sessionStorage.removeItem('rsm_sales_draft');
     fetchNextInvoiceNumber();

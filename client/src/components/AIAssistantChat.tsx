@@ -34,6 +34,7 @@ import { api, apiRequest } from '../services/api';
 import { AIConversation, AIMessage, AIPendingAction, AITool } from '../types';
 import { showPopupAlert } from '../services/alert';
 import { AIMarkdown } from './AIMarkdown';
+import { useConfirm } from './ConfirmDialog';
 
 const PROVIDER_DEFAULTS: Record<string, { label: string; model: string; endpoint: string }> = {
   deepseek: { label: 'DeepSeek', model: 'deepseek-flash', endpoint: 'https://api.deepseek.com' },
@@ -464,6 +465,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   initialPage,
   mode = 'overlay',
 }) => {
+  const { confirm, prompt } = useConfirm();
   const [conversations, setConversations] = useState<AIConversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AIMessage[]>([]);
@@ -565,6 +567,8 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
     if (!isOpen) return;
     const handler = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // A confirmation dialog owns Escape while it is open.
+      if (document.body.dataset.rsmConfirmOpen === 'true') return;
       if (showConfig) {
         event.stopPropagation();
         setShowConfig(false);
@@ -659,7 +663,13 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
 
   const handleDeleteConversation = async (conversationId: string, event: React.MouseEvent) => {
     event.stopPropagation();
-    if (!window.confirm('Delete this conversation?')) return;
+    const confirmed = await confirm({
+      title: 'Delete this conversation?',
+      message: 'This chat and all of its messages will be permanently removed. This cannot be undone.',
+      confirmLabel: 'Delete conversation',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       const res = await api.ai.deleteConversation(conversationId);
@@ -678,11 +688,23 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
 
   const handleRenameConversation = async (conversationId: string, event: React.MouseEvent) => {
     event.stopPropagation();
-    const newTitle = window.prompt('Enter new title:');
-    if (!newTitle || !newTitle.trim()) return;
+    const conversation = conversations.find((item) => item.id === conversationId);
+    const newTitle = await prompt({
+      title: 'Rename conversation',
+      message: 'Give this chat a short, clear title so it is easy to find later.',
+      confirmLabel: 'Rename',
+      tone: 'primary',
+      input: {
+        label: 'Conversation title',
+        placeholder: 'e.g. Weekly sales review',
+        defaultValue: conversation?.title || '',
+        required: true,
+      },
+    });
+    if (!newTitle) return;
 
     try {
-      const res = await api.ai.renameConversation(conversationId, newTitle.trim());
+      const res = await api.ai.renameConversation(conversationId, newTitle);
       if (res.success) {
         setConversations((prev) =>
           prev.map((c) => (c.id === conversationId ? { ...c, title: newTitle.trim() } : c))
@@ -873,6 +895,18 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
     } finally {
       executingActionsRef.current.delete(action.id);
     }
+  };
+
+  const handleConfirmAction = async (action: AIPendingAction) => {
+    const confirmed = await confirm({
+      title: action.confirmText || 'Apply this change?',
+      message: `${action.summary}\n\nThis will be applied using your current RSM login and business.`,
+      confirmLabel: 'Confirm and apply',
+      cancelLabel: 'Go back',
+      tone: action.risk === 'high' ? 'danger' : action.risk === 'medium' ? 'warning' : 'primary',
+    });
+    if (!confirmed) return;
+    await handleExecuteAction(action);
   };
 
   const handleCancelAction = (action: AIPendingAction) => {
@@ -1435,7 +1469,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                         actionStates={actionStates}
                         onCopy={() => handleCopy(message.id, message.content)}
                         onRegenerate={() => handleRegenerate(message.id)}
-                        onConfirmAction={handleExecuteAction}
+                        onConfirmAction={handleConfirmAction}
                         onCancelAction={handleCancelAction}
                       />
                     )

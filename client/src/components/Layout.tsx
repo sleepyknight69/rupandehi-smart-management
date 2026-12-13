@@ -20,6 +20,9 @@ export const Layout: React.FC<LayoutProps> = ({ currentNav, onNavigate, onOpenMa
   // Global hotkeys for rapid ERP navigation (Alt+K for search, Alt+S, Alt+P, etc.)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // A modal confirmation owns the keyboard while it is open.
+      if (document.body.dataset.rsmConfirmOpen === 'true') return;
+
       // Alt+K or Ctrl+K / Cmd+K triggers universal feature search palette
       if ((e.altKey && e.key.toLowerCase() === 'k') || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
         e.preventDefault();

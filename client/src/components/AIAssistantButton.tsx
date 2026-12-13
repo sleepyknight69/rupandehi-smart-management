@@ -7,6 +7,7 @@ export const AIAssistantButton: React.FC = () => {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (document.body.dataset.rsmConfirmOpen === 'true') return;
       if (event.altKey && event.shiftKey && event.key.toLowerCase() === 'a') {
         event.preventDefault();
         setIsOpen((prev) => !prev);
