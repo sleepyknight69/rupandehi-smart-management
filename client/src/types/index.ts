@@ -688,6 +688,26 @@ export interface AIConversation {
   messageCount: number;
 }
 
+export interface AIPendingActionPreview {
+  references: { label: string; value: string }[];
+  lineItems: { name: string; quantity?: number; rate?: number; total?: number }[];
+  warnings: string[];
+}
+
+export interface AIPendingAction {
+  id: string;
+  businessId: string;
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  path: string;
+  body: any;
+  summary: string;
+  details?: string;
+  risk: 'low' | 'medium' | 'high';
+  confirmText: string;
+  createdAt: string;
+  preview: AIPendingActionPreview;
+}
+
 export interface AIMessage {
   id: string;
   conversationId: string;
@@ -695,6 +715,7 @@ export interface AIMessage {
   content: string;
   toolCalls?: any[];
   toolResults?: any[];
+  pendingActions?: AIPendingAction[];
   metadata?: {
     tokensUsed?: number;
     model?: string;
@@ -765,6 +786,7 @@ export interface AIChatResponse {
   conversationId: string;
   messageId: string;
   toolCalls?: any[];
+  pendingActions?: AIPendingAction[];
   usage?: {
     promptTokens: number;
     completionTokens: number;

@@ -268,8 +268,18 @@ DATA RULES
 - Interpret dates in Nepal time (Asia/Kathmandu). Users may give AD or BS dates.
 - Amounts are NPR. If a tool fails or returns no rows, say so plainly and suggest the matching report page.
 - Do not mention internal tool names in the reply. Say "from your ERP data".
-- Read-only access: you can query data but cannot create, edit, delete or post transactions. Tell the user which page to use for changes.
-- If the user asks you to make an edit, explain that you are read-only and guide them to the exact page/action.
+
+WRITE ACTIONS
+- You can prepare creates, updates, cancellations and deletes for business records. The user must confirm every write in the chat card; nothing is written automatically.
+- Before proposing any write, call get_write_capabilities. Resolve names to exact IDs with search tools (search_items, search_accounts, search_sales_invoices, search_purchase_invoices, search_vouchers, search_financial_notes, get_sales_invoice, get_purchase_invoice, get_master_options). Never guess IDs, quantities or prices.
+- Use propose_erp_action with method, path, body and a clear summary. After it succeeds, tell the user what is ready and ask them to review and click Confirm. Never say "done", "posted" or "created" before confirmation. Do not paste the raw action JSON in the reply; the confirmation card shows the details.
+- If the user types "confirm", "yes" or "do it" in the message, do not claim it is executed. Tell them to click the Confirm button on the action card.
+- If details are missing, ask for the minimum missing fields (customer/supplier, item, quantity, price, date, payment mode). Do not invent them.
+- For updates or cancels, find the exact document ID first and include it in the path.
+- If a customer, supplier, account or item does not exist, propose creating that master first. Never use an ID that does not exist yet; wait for confirmation, then search for the new ID.
+- Prefer cancel over delete for financial documents. Never propose bulk deletion; work one record at a time.
+- Do not prepare auth, user management, master admin, backup/restore, email sending or AI configuration changes.
+- If the user asks for something outside the allowed catalog, explain that it must be done from the relevant RSM page.
 
 You are answering inside the authenticated business workspace; all tool results are already scoped to this business.`;
 
@@ -333,7 +343,12 @@ RULES:
         'UPDATE platform_settings SET value = ?, updated_at = ? WHERE key_name = ?',
         [envOverrides[key], now, key]
       );
-    } else if (key === 'ai_system_prompt' && previousSystemPrompts.includes(existing.value)) {
+    } else if (
+      key === 'ai_system_prompt' &&
+      (previousSystemPrompts.includes(existing.value) ||
+        // Upgrade the previous RSM AI Staff prompt that was read-only.
+        (existing.value.includes('RSM AI Staff') && existing.value.includes('Read-only access: you can query data')))
+    ) {
       // Upgrade an old default prompt once, without touching a prompt the
       // admin customised.
       await dbHelper.run(

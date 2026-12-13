@@ -48,10 +48,10 @@ Access the system at `http://localhost:5000` (or your local network IP).
 
 ### RSM AI Staff (DeepSeek)
 
-The built-in AI Staff answers internal ERP questions from live data — outstanding receivables/payables, stock, top items/customers, cash flow, trial balance, and P&L — through read-only, business-scoped tools. Replies use markdown tables and short insights, and mirror English, Nepali (Devanagari), or Roman Nepali.
+The built-in AI Staff answers internal ERP questions from live data — outstanding receivables/payables, stock, top items/customers, cash flow, trial balance, and P&L — through business-scoped tools. It can also prepare sales, purchases, receipts, payments, returns, accounts, items and other changes. Every write is shown as a confirmation card; nothing is posted until you click **Confirm**. Replies use markdown tables and short insights, and mirror English, Nepali (Devanagari), or Roman Nepali.
 
 1. Create a key at <https://platform.deepseek.com/api_keys>.
 2. In the app, open the purple sparkle button → **Settings**.
 3. Choose **DeepSeek**, keep model `deepseek-flash`, paste the key, tick **Enable AI Staff**, then **Test & Save**.
 
-For deployments, set `AI_PROVIDER=deepseek`, `AI_MODEL=deepseek-flash`, `AI_ENDPOINT=https://api.deepseek.com`, `AI_API_KEY=...`, and `AI_ENABLED=true` as environment variables (Docker/Render/host). The in-app **AI Settings** screen is the easiest way to configure a local install. The assistant is read-only: it never creates, edits, or deletes records.
+For deployments, set `AI_PROVIDER=deepseek`, `AI_MODEL=deepseek-flash`, `AI_ENDPOINT=https://api.deepseek.com`, `AI_API_KEY=...`, and `AI_ENABLED=true` as environment variables (Docker/Render/host). The in-app **AI Settings** screen is the easiest way to configure a local install. Writes always require your confirmation; auth, user management, master-admin, backup/restore, email sending and AI configuration changes are blocked.

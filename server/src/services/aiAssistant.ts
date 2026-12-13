@@ -33,6 +33,7 @@ export interface Message {
   content: string;
   toolCalls?: any[];
   toolResults?: any[];
+  pendingActions?: PendingAction[];
   metadata?: {
     tokensUsed?: number;
     model?: string;
@@ -56,6 +57,87 @@ export interface FunctionCallResult {
   data?: any;
   error?: string;
 }
+
+export interface ActionPreviewRow {
+  label: string;
+  value: string;
+}
+
+export interface ActionLineItem {
+  name: string;
+  quantity?: number;
+  rate?: number;
+  total?: number;
+}
+
+export interface PendingActionPreview {
+  references: ActionPreviewRow[];
+  lineItems: ActionLineItem[];
+  warnings: string[];
+}
+
+export interface PendingAction {
+  id: string;
+  businessId: string;
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  path: string;
+  body: any;
+  summary: string;
+  details?: string;
+  risk: 'low' | 'medium' | 'high';
+  confirmText: string;
+  createdAt: string;
+  preview: PendingActionPreview;
+}
+
+const WRITE_ROUTE_RULES: {
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  pattern: RegExp;
+  label: string;
+  risk: 'low' | 'medium' | 'high';
+}[] = [
+  { method: 'POST', pattern: /^\/accounts$/, label: 'Create account', risk: 'low' },
+  { method: 'PUT', pattern: /^\/accounts\/\d+$/, label: 'Update account', risk: 'medium' },
+  { method: 'DELETE', pattern: /^\/accounts\/\d+$/, label: 'Delete account', risk: 'high' },
+  { method: 'POST', pattern: /^\/accounts\/groups$/, label: 'Create account group', risk: 'low' },
+  { method: 'PUT', pattern: /^\/accounts\/groups\/\d+$/, label: 'Update account group', risk: 'medium' },
+  { method: 'POST', pattern: /^\/items$/, label: 'Create item', risk: 'low' },
+  { method: 'PUT', pattern: /^\/items\/\d+$/, label: 'Update item', risk: 'medium' },
+  { method: 'DELETE', pattern: /^\/items\/\d+$/, label: 'Delete item', risk: 'high' },
+  { method: 'POST', pattern: /^\/items\/units$/, label: 'Create unit', risk: 'low' },
+  { method: 'PUT', pattern: /^\/items\/units\/\d+$/, label: 'Update unit', risk: 'medium' },
+  { method: 'POST', pattern: /^\/items\/groups$/, label: 'Create item group', risk: 'low' },
+  { method: 'PUT', pattern: /^\/items\/groups\/\d+$/, label: 'Update item group', risk: 'medium' },
+  { method: 'POST', pattern: /^\/sales$/, label: 'Create sales invoice', risk: 'medium' },
+  { method: 'PUT', pattern: /^\/sales\/\d+$/, label: 'Update sales invoice', risk: 'high' },
+  { method: 'POST', pattern: /^\/sales\/\d+\/cancel$/, label: 'Cancel sales invoice', risk: 'high' },
+  { method: 'POST', pattern: /^\/sales\/returns$/, label: 'Create sales return', risk: 'medium' },
+  { method: 'POST', pattern: /^\/purchases$/, label: 'Create purchase invoice', risk: 'medium' },
+  { method: 'PUT', pattern: /^\/purchases\/\d+$/, label: 'Update purchase invoice', risk: 'high' },
+  { method: 'POST', pattern: /^\/purchases\/\d+\/cancel$/, label: 'Cancel purchase invoice', risk: 'high' },
+  { method: 'POST', pattern: /^\/purchases\/returns$/, label: 'Create purchase return', risk: 'medium' },
+  { method: 'POST', pattern: /^\/vouchers$/, label: 'Create receipt/payment', risk: 'medium' },
+  { method: 'PUT', pattern: /^\/vouchers\/\d+$/, label: 'Update receipt/payment', risk: 'high' },
+  { method: 'POST', pattern: /^\/vouchers\/\d+\/cancel$/, label: 'Cancel receipt/payment', risk: 'high' },
+  { method: 'POST', pattern: /^\/financial-notes$/, label: 'Create credit/debit note', risk: 'medium' },
+  { method: 'PUT', pattern: /^\/financial-notes\/\d+$/, label: 'Update credit/debit note', risk: 'high' },
+  { method: 'POST', pattern: /^\/financial-notes\/\d+\/cancel$/, label: 'Cancel credit/debit note', risk: 'high' },
+  { method: 'POST', pattern: /^\/calendar\/events$/, label: 'Create calendar event', risk: 'low' },
+  { method: 'PUT', pattern: /^\/calendar\/events\/\d+$/, label: 'Update calendar event', risk: 'medium' },
+  { method: 'DELETE', pattern: /^\/calendar\/events\/\d+$/, label: 'Delete calendar event', risk: 'high' },
+  { method: 'POST', pattern: /^\/documents$/, label: 'Add document', risk: 'low' },
+  { method: 'DELETE', pattern: /^\/documents\/\d+$/, label: 'Delete document', risk: 'high' },
+  { method: 'POST', pattern: /^\/sales-confirmations$/, label: 'Create sales confirmation', risk: 'low' },
+  { method: 'PUT', pattern: /^\/sales-confirmations\/\d+$/, label: 'Update sales confirmation', risk: 'medium' },
+  { method: 'DELETE', pattern: /^\/sales-confirmations\/\d+$/, label: 'Delete sales confirmation', risk: 'high' },
+  { method: 'POST', pattern: /^\/sales-confirmations\/templates$/, label: 'Create confirmation template', risk: 'low' },
+  { method: 'POST', pattern: /^\/sales-confirmations\/templates\/restore-default$/, label: 'Restore default template', risk: 'medium' },
+  { method: 'POST', pattern: /^\/fiscal-years$/, label: 'Create fiscal year', risk: 'high' },
+  { method: 'PUT', pattern: /^\/fiscal-years\/\d+$/, label: 'Update fiscal year', risk: 'high' },
+  { method: 'PUT', pattern: /^\/settings$/, label: 'Update business settings', risk: 'high' },
+  { method: 'POST', pattern: /^\/business\/support$/, label: 'Create support ticket', risk: 'low' },
+  { method: 'POST', pattern: /^\/business\/support\/\d+\/reply$/, label: 'Reply to support ticket', risk: 'low' },
+];
 
 /**
  * AI Assistant Service - Handles OpenAI-compatible providers (DeepSeek, NVIDIA,
@@ -254,8 +336,18 @@ DATA RULES
 - Interpret dates in Nepal time (Asia/Kathmandu). Users may give AD or BS dates.
 - Amounts are NPR. If a tool fails or returns no rows, say so plainly and suggest the matching report page.
 - Do not mention internal tool names in the reply. Say "from your ERP data".
-- Read-only access: you can query data but cannot create, edit, delete or post transactions. Tell the user which page to use for changes.
-- If the user asks you to make an edit, explain that you are read-only and guide them to the exact page/action.
+
+WRITE ACTIONS
+- You can prepare creates, updates, cancellations and deletes for business records. The user must confirm every write in the chat card; nothing is written automatically.
+- Before proposing any write, call get_write_capabilities. Resolve names to exact IDs with search tools (search_items, search_accounts, search_sales_invoices, search_purchase_invoices, search_vouchers, search_financial_notes, get_sales_invoice, get_purchase_invoice, get_master_options). Never guess IDs, quantities or prices.
+- Use propose_erp_action with method, path, body and a clear summary. After it succeeds, tell the user what is ready and ask them to review and click Confirm. Never say "done", "posted" or "created" before confirmation. Do not paste the raw action JSON in the reply; the confirmation card shows the details.
+- If the user types "confirm", "yes" or "do it" in the message, do not claim it is executed. Tell them to click the Confirm button on the action card.
+- If details are missing, ask for the minimum missing fields (customer/supplier, item, quantity, price, date, payment mode). Do not invent them.
+- For updates or cancels, find the exact document ID first and include it in the path.
+- If a customer, supplier, account or item does not exist, propose creating that master first. Never use an ID that does not exist yet; wait for confirmation, then search for the new ID.
+- Prefer cancel over delete for financial documents. Never propose bulk deletion; work one record at a time.
+- Do not prepare auth, user management, master admin, backup/restore, email sending or AI configuration changes.
+- If the user asks for something outside the allowed catalog, explain that it must be done from the relevant RSM page.
 
 You are answering inside the authenticated business workspace; all tool results are already scoped to this business.`;
   }
@@ -270,6 +362,138 @@ You are answering inside the authenticated business workspace; all tool results 
         properties: {},
       },
     }, this.handleGetBusinessContext.bind(this));
+
+    this.registerTool({
+      name: 'get_write_capabilities',
+      description: 'Get the catalog of create/update/cancel/delete actions the assistant can prepare. Call this before proposing any write action.',
+      parameters: {
+        type: 'object',
+        properties: {},
+      },
+    }, this.handleGetWriteCapabilities.bind(this));
+
+    this.registerTool({
+      name: 'propose_erp_action',
+      description: 'Prepare a create, update, cancel or delete action for the user to confirm. This does NOT execute anything. The user must click Confirm in the chat card. Use get_write_capabilities first and resolve IDs with search tools.',
+      parameters: {
+        type: 'object',
+        properties: {
+          method: { type: 'string', enum: ['POST', 'PUT', 'PATCH', 'DELETE'], description: 'HTTP method for the RSM endpoint' },
+          path: { type: 'string', description: 'RSM API path without /api, e.g. /sales or /sales/123/cancel' },
+          body: { type: 'object', description: 'JSON body for the endpoint (empty object for DELETE when not needed)' },
+          summary: { type: 'string', description: 'Short human summary shown on the confirmation card, with names and amounts' },
+          details: { type: 'string', description: 'Optional extra explanation for the user' },
+          confirmText: { type: 'string', description: 'Short button label, e.g. Post sales invoice' },
+        },
+        required: ['method', 'path', 'summary'],
+      },
+    }, this.handleProposeErpAction.bind(this));
+
+    this.registerTool({
+      name: 'search_sales_invoices',
+      description: 'Find sales invoices by number, customer, date range or status. Returns invoice IDs needed for update/cancel actions.',
+      parameters: {
+        type: 'object',
+        properties: {
+          invoiceNumber: { type: 'string', description: 'Invoice number (partial match)' },
+          customerId: { type: 'number', description: 'Customer account ID' },
+          customerName: { type: 'string', description: 'Customer name (partial match)' },
+          startDateAd: { type: 'string', description: 'Start date (AD) YYYY-MM-DD' },
+          endDateAd: { type: 'string', description: 'End date (AD) YYYY-MM-DD' },
+          status: { type: 'string', enum: ['POSTED', 'DRAFT', 'CANCELLED', 'ALL'], description: 'Default POSTED' },
+          limit: { type: 'number', description: 'Number of results', default: 20 },
+        },
+      },
+    }, this.handleSearchSalesInvoices.bind(this));
+
+    this.registerTool({
+      name: 'search_purchase_invoices',
+      description: 'Find purchase invoices by number, supplier, date range or status. Returns purchase IDs needed for update/cancel actions.',
+      parameters: {
+        type: 'object',
+        properties: {
+          purchaseNumber: { type: 'string', description: 'Purchase number (partial match)' },
+          supplierId: { type: 'number', description: 'Supplier account ID' },
+          supplierName: { type: 'string', description: 'Supplier name (partial match)' },
+          startDateAd: { type: 'string', description: 'Start date (AD) YYYY-MM-DD' },
+          endDateAd: { type: 'string', description: 'End date (AD) YYYY-MM-DD' },
+          status: { type: 'string', enum: ['POSTED', 'DRAFT', 'CANCELLED', 'ALL'], description: 'Default POSTED' },
+          limit: { type: 'number', description: 'Number of results', default: 20 },
+        },
+      },
+    }, this.handleSearchPurchaseInvoices.bind(this));
+
+    this.registerTool({
+      name: 'search_vouchers',
+      description: 'Find receipts and payments by voucher number, party, type or date range. Returns voucher IDs needed for update/cancel actions.',
+      parameters: {
+        type: 'object',
+        properties: {
+          voucherNumber: { type: 'string', description: 'Voucher number (partial match)' },
+          voucherType: { type: 'string', enum: ['RECEIPT', 'PAYMENT'], description: 'Optional voucher type' },
+          partyName: { type: 'string', description: 'Party account name (partial match)' },
+          startDateAd: { type: 'string', description: 'Start date (AD) YYYY-MM-DD' },
+          endDateAd: { type: 'string', description: 'End date (AD) YYYY-MM-DD' },
+          limit: { type: 'number', description: 'Number of results', default: 20 },
+        },
+      },
+    }, this.handleSearchVouchers.bind(this));
+
+    this.registerTool({
+      name: 'search_financial_notes',
+      description: 'Find credit/debit notes by number, type, party or date. Returns note IDs needed for cancel actions.',
+      parameters: {
+        type: 'object',
+        properties: {
+          voucherNumber: { type: 'string', description: 'Note/voucher number (partial match)' },
+          noteType: { type: 'string', enum: ['CREDIT_NOTE', 'DEBIT_NOTE'], description: 'Optional note type' },
+          partyName: { type: 'string', description: 'Party account name (partial match)' },
+          startDateAd: { type: 'string', description: 'Start date (AD) YYYY-MM-DD' },
+          endDateAd: { type: 'string', description: 'End date (AD) YYYY-MM-DD' },
+          limit: { type: 'number', description: 'Number of results', default: 20 },
+        },
+      },
+    }, this.handleSearchFinancialNotes.bind(this));
+
+    this.registerTool({
+      name: 'get_sales_invoice',
+      description: 'Get a sales invoice with its line items. Use this before updating an invoice.',
+      parameters: {
+        type: 'object',
+        properties: {
+          invoiceId: { type: 'number', description: 'Invoice ID' },
+          invoiceNumber: { type: 'string', description: 'Invoice number if ID is unknown' },
+        },
+      },
+    }, this.handleGetSalesInvoice.bind(this));
+
+    this.registerTool({
+      name: 'get_purchase_invoice',
+      description: 'Get a purchase invoice with its line items. Use this before updating a purchase.',
+      parameters: {
+        type: 'object',
+        properties: {
+          purchaseId: { type: 'number', description: 'Purchase ID' },
+          purchaseNumber: { type: 'string', description: 'Purchase number if ID is unknown' },
+        },
+      },
+    }, this.handleGetPurchaseInvoice.bind(this));
+
+    this.registerTool({
+      name: 'get_master_options',
+      description: 'List account groups, item groups or units. Use these IDs when creating or updating accounts and items.',
+      parameters: {
+        type: 'object',
+        properties: {
+          type: {
+            type: 'string',
+            enum: ['account_groups', 'item_groups', 'units'],
+            description: 'Which master list to return',
+          },
+        },
+        required: ['type'],
+      },
+    }, this.handleGetMasterOptions.bind(this));
 
     this.registerTool({
       name: 'get_account_balance',
@@ -766,6 +990,7 @@ You are answering inside the authenticated business workspace; all tool results 
     conversationId: string;
     messageId: string;
     toolCalls?: any[];
+    pendingActions?: PendingAction[];
     usage?: { promptTokens: number; completionTokens: number; totalTokens: number };
   }> {
     if (!this.config?.enabled) {
@@ -827,13 +1052,14 @@ You are answering inside the authenticated business workspace; all tool results 
 
     const allToolCalls: any[] = [];
     const allToolResults: any[] = [];
+    const pendingActions: PendingAction[] = [];
     let finalContent = '';
     let usage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
 
     try {
-      // Up to 3 tool rounds, then one final call without tools so the model
-      // summarises the retrieved data instead of looping forever.
-      const maxRounds = tools.length > 0 ? 4 : 1;
+      // Up to 5 tool rounds, then one final call without tools so the model
+      // can search, inspect, propose and then summarise without looping.
+      const maxRounds = tools.length > 0 ? 6 : 1;
 
       for (let round = 0; round < maxRounds; round++) {
         const allowTools = tools.length > 0 && round < maxRounds - 1;
@@ -875,6 +1101,12 @@ You are answering inside the authenticated business workspace; all tool results 
           }
 
           allToolResults.push({ tool_call_id: toolCall.id, name, result });
+
+          const proposal = result?.success && result?.data?.proposal;
+          if (proposal?.id && proposal?.method && proposal?.path) {
+            pendingActions.push(proposal as PendingAction);
+          }
+
           apiMessages.push({
             role: 'tool',
             tool_call_id: toolCall.id,
@@ -884,14 +1116,26 @@ You are answering inside the authenticated business workspace; all tool results 
       }
 
       if (!finalContent) {
-        finalContent = allToolResults.length > 0
-          ? 'I retrieved your ERP data but could not summarise it. Please try rephrasing the question.'
-          : 'I could not generate a response. Please try again.';
+        finalContent = pendingActions.length > 0
+          ? 'I prepared the action below. Review the details and click Confirm to apply it.'
+          : allToolResults.length > 0
+            ? 'I retrieved your ERP data but could not summarise it. Please try rephrasing the question.'
+            : 'I could not generate a response. Please try again.';
       }
+
+      const uniqueActions = Array.from(
+        new Map(
+          pendingActions.map((action) => [
+            `${action.method} ${action.path} ${JSON.stringify(action.body)}`,
+            action,
+          ])
+        ).values()
+      );
 
       const messageId = await this.saveMessage(convId, 'assistant', finalContent, {
         toolCalls: allToolCalls,
         toolResults: allToolResults,
+        pendingActions: uniqueActions,
         model: this.config.model,
         processingTimeMs: Date.now() - startedAt,
         usage,
@@ -900,6 +1144,7 @@ You are answering inside the authenticated business workspace; all tool results 
       await this.updateConversationTimestamp(convId);
       await this.logActivity(userId, businessId, 'chat', convId, {
         toolCalls: allToolCalls.map(t => ({ name: t?.function?.name || 'unknown' })),
+        pendingActions: uniqueActions.map((action) => `${action.method} ${action.path}`),
         model: this.config.model,
       });
 
@@ -908,6 +1153,7 @@ You are answering inside the authenticated business workspace; all tool results 
         conversationId: convId,
         messageId,
         toolCalls: allToolCalls.length > 0 ? allToolCalls : undefined,
+        pendingActions: uniqueActions.length > 0 ? uniqueActions : undefined,
         usage,
       };
     } catch (err: any) {
@@ -1129,6 +1375,7 @@ You are answering inside the authenticated business workspace; all tool results 
         content: row.content,
         toolCalls: metadata?.toolCalls,
         toolResults: metadata?.toolResults,
+        pendingActions: metadata?.pendingActions,
         metadata,
         createdAt: row.created_at,
       };
@@ -1227,6 +1474,1006 @@ You are answering inside the authenticated business workspace; all tool results 
           note: 'fiscalYearId is optional on all tools; omit it to use the active fiscal year.',
         },
       };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleGetWriteCapabilities(): Promise<FunctionCallResult> {
+    return {
+      success: true,
+      data: {
+        mode: 'propose-then-confirm',
+        note: 'Examples use placeholder IDs and dates. Always resolve real IDs with search tools before proposing.',
+        rules: [
+          'Resolve names to IDs with search tools first. Never guess IDs.',
+          'Call propose_erp_action, then tell the user to review and click Confirm.',
+          'Never claim a write is complete until the user confirms the card.',
+          'Auth, user management, master admin, backups, restores, email sending and AI configuration are not allowed.',
+        ],
+        actions: [
+          {
+            action: 'create_sales_invoice',
+            method: 'POST',
+            path: '/sales',
+            body: {
+              customerAccountId: 123,
+              dateAd: 'YYYY-MM-DD',
+              paymentMode: 'CASH | CREDIT | PARTIAL | CHEQUE',
+              settlementAccountId: 123,
+              paidAmount: 0,
+              narration: '',
+              status: 'POSTED',
+              items: [{ itemId: 456, quantity: 2, listPrice: 250, discountPct: 0, taxCategory: 'VAT_13 | EXEMPT', unitId: 1 }],
+            },
+            note: 'fiscalYearId is optional; the active year is injected automatically.',
+          },
+          {
+            action: 'update_sales_invoice',
+            method: 'PUT',
+            path: '/sales/{id}',
+            body: 'Same fields as create_sales_invoice. Find the ID with search_sales_invoices.',
+          },
+          { action: 'cancel_sales_invoice', method: 'POST', path: '/sales/{id}/cancel', body: { reason: 'Customer cancelled' } },
+          {
+            action: 'create_sales_return',
+            method: 'POST',
+            path: '/sales/returns',
+            body: {
+              customerAccountId: 123,
+              originalInvoiceId: 0,
+              dateBs: 'YYYY-MM-DD',
+              settlementMode: 'CREDIT_NOTE | REFUND',
+              refundAccountId: 0,
+              reason: '',
+              items: [{ originalItemId: 0, itemId: 456, quantity: 1, unitId: 1, unitPrice: 250, discountPct: 0, discountAmount: 0, lineTotal: 250 }],
+            },
+          },
+          {
+            action: 'create_purchase_invoice',
+            method: 'POST',
+            path: '/purchases',
+            body: {
+              supplierAccountId: 123,
+              supplierBillNo: '',
+              dateAd: 'YYYY-MM-DD',
+              paymentMode: 'CASH | CREDIT | PARTIAL | CHEQUE',
+              settlementAccountId: 123,
+              paidAmount: 0,
+              narration: '',
+              status: 'POSTED',
+              items: [{ itemId: 456, quantity: 10, listPrice: 100, discountPct: 0, taxCategory: 'VAT_13 | EXEMPT', unitId: 1 }],
+            },
+          },
+          {
+            action: 'update_purchase_invoice',
+            method: 'PUT',
+            path: '/purchases/{id}',
+            body: 'Same fields as create_purchase_invoice. Find the ID with search_purchase_invoices.',
+          },
+          { action: 'cancel_purchase_invoice', method: 'POST', path: '/purchases/{id}/cancel', body: { reason: 'Supplier cancelled' } },
+          {
+            action: 'create_purchase_return',
+            method: 'POST',
+            path: '/purchases/returns',
+            body: {
+              supplierAccountId: 123,
+              originalInvoiceId: 0,
+              dateBs: 'YYYY-MM-DD',
+              settlementMode: 'DEBIT_NOTE | REFUND',
+              refundAccountId: 0,
+              reason: '',
+              items: [{ originalItemId: 0, itemId: 456, quantity: 1, unitId: 1, unitPrice: 100, lineTotal: 100 }],
+            },
+          },
+          {
+            action: 'create_receipt_or_payment',
+            method: 'POST',
+            path: '/vouchers',
+            body: {
+              voucherType: 'RECEIPT | PAYMENT',
+              partyAccountId: 123,
+              cashBankAccountId: 123,
+              amount: 1000,
+              dateAd: 'YYYY-MM-DD',
+              paymentMethod: 'CASH | BANK_TRANSFER | CHEQUE | MOBILE_BANKING | OTHER',
+              referenceNumber: '',
+              shortNarration: '',
+              allocations: [{ documentId: 0, documentType: 'SALES_INVOICE | PURCHASE_INVOICE', allocatedAmount: 1000 }],
+            },
+            note: 'Find vouchers with search_vouchers.',
+          },
+          { action: 'cancel_voucher', method: 'POST', path: '/vouchers/{id}/cancel', body: { reason: 'Entered by mistake' } },
+          {
+            action: 'create_credit_or_debit_note',
+            method: 'POST',
+            path: '/financial-notes',
+            body: {
+              noteType: 'CREDIT_NOTE | DEBIT_NOTE',
+              series: 'Main',
+              partyAccountId: 123,
+              narration: '',
+              lines: [
+                { dcType: 'DR', accountId: 123, debitAmount: 1000, creditAmount: 0, shortNarration: '' },
+                { dcType: 'CR', accountId: 456, debitAmount: 0, creditAmount: 1000, shortNarration: '' },
+              ],
+            },
+            note: 'Lines must balance exactly.',
+          },
+          {
+            action: 'create_account',
+            method: 'POST',
+            path: '/accounts',
+            body: {
+              name: 'Customer or supplier name',
+              group_id: 123,
+              code: '',
+              phone: '',
+              address: '',
+              opening_balance: 0,
+              opening_balance_type: 'DR | CR',
+            },
+            note: 'Use get_master_options with type account_groups to find group_id.',
+          },
+          {
+            action: 'update_account',
+            method: 'PUT',
+            path: '/accounts/{id}',
+            body: 'Editable account fields. Find the ID with search_accounts.',
+          },
+          { action: 'delete_account', method: 'DELETE', path: '/accounts/{id}', body: {}, note: 'Fails if the account is used in transactions.' },
+          {
+            action: 'create_item',
+            method: 'POST',
+            path: '/items',
+            body: {
+              name: 'Item name',
+              item_group_id: 123,
+              unit_id: 1,
+              item_type: 'book | stationery',
+              selling_price: 250,
+              purchase_price: 180,
+              mrp: 250,
+              tax_category: 'VAT_13 | EXEMPT',
+              opening_qty: 0,
+              opening_value: 0,
+            },
+            note: 'Use get_master_options for item_groups and units IDs.',
+          },
+          {
+            action: 'update_item',
+            method: 'PUT',
+            path: '/items/{id}',
+            body: 'Editable item fields. Find the ID with search_items.',
+          },
+          { action: 'delete_item', method: 'DELETE', path: '/items/{id}', body: {}, note: 'Fails if the item is used in transactions.' },
+          {
+            action: 'create_calendar_event',
+            method: 'POST',
+            path: '/calendar/events',
+            body: { eventType: 'CUSTOM_EVENT', title: '', dateAd: 'YYYY-MM-DD', amount: 0, partyAccountId: 0, description: '' },
+          },
+          {
+            action: 'create_business_document',
+            method: 'POST',
+            path: '/documents',
+            body: { title: '', category: 'GENERAL', document_number: '', notes: '', file_name: '', mime_type: 'application/pdf', file_data: '<base64>' },
+            note: 'Only use this when the user provides an actual file payload.',
+          },
+          {
+            action: 'create_fiscal_year',
+            method: 'POST',
+            path: '/fiscal-years',
+            body: { name: '2084/85', startDateBs: '2084-04-01', endDateBs: '2085-03-30' },
+            note: 'Dates use BS (YYYY-MM-DD). Only create a year when the user explicitly asks.',
+          },
+          {
+            action: 'create_unit',
+            method: 'POST',
+            path: '/items/units',
+            body: { name: 'Piece', symbol: 'pc' },
+          },
+          {
+            action: 'create_item_group',
+            method: 'POST',
+            path: '/items/groups',
+            body: { name: 'Grade 11 Books', description: '' },
+          },
+          {
+            action: 'create_account_group',
+            method: 'POST',
+            path: '/accounts/groups',
+            body: { name: 'Sundry Debtors', nature: 'ASSET', parent_id: 0 },
+            note: 'nature must be ASSET, LIABILITY, REVENUE, EXPENSE or EQUITY.',
+          },
+          {
+            action: 'update_business_settings',
+            method: 'PUT',
+            path: '/settings',
+            body: {
+              business_name: 'New Rupandehi Books and Stationers',
+              phone: '',
+              address: '',
+              pan_number: '',
+              date_preference: 'BS',
+              allow_negative_stock: false,
+              sales_invoice_prefix: 'INV-',
+              purchase_prefix: 'PUR-',
+            },
+            note: 'Omitted fields keep their current values.',
+          },
+        ],
+        otherSupportedRoutes: [
+          'POST/PUT /accounts/groups',
+          'POST/PUT /items/units',
+          'POST/PUT /items/groups',
+          'PUT /vouchers/{id}',
+          'PUT/DELETE /calendar/events/{id}',
+          'DELETE /documents/{id}',
+          'PUT/DELETE /sales-confirmations/{id}',
+          'POST/PUT /fiscal-years',
+          'PUT /settings',
+          'POST /business/support',
+        ],
+      },
+    };
+  }
+
+  private findWriteRoute(method: string, path: string) {
+    return WRITE_ROUTE_RULES.find((route) => route.method === method && route.pattern.test(path));
+  }
+
+  private async enrichProposalBody(
+    method: string,
+    path: string,
+    body: any,
+    businessId: string,
+    actionId: string
+  ): Promise<any> {
+    const enriched = JSON.parse(JSON.stringify(body || {}));
+    const needsFiscalYear =
+      method === 'POST' &&
+      ['/sales', '/purchases', '/vouchers', '/sales/returns', '/purchases/returns', '/accounts', '/items', '/financial-notes', '/calendar/events'].includes(path);
+
+    if (needsFiscalYear && !enriched.fiscalYearId) {
+      const fiscalYear = await this.resolveFiscalYear(undefined, businessId);
+      if (fiscalYear) enriched.fiscalYearId = fiscalYear.id;
+    }
+
+    if (method === 'POST' && ['/sales', '/purchases', '/vouchers', '/financial-notes'].includes(path) && !enriched.idempotencyKey) {
+      enriched.idempotencyKey = `ai-${actionId}`;
+    }
+
+    // Return endpoints expect lineTotal from the client; derive it when the
+    // model supplied quantity and unit price but omitted the line total.
+    if (path.endsWith('/returns') && Array.isArray(enriched.items)) {
+      enriched.items = enriched.items.map((line: any) => {
+        const next = { ...line };
+        if (next.lineTotal === undefined || next.lineTotal === null) {
+          const quantity = Number(next.quantity) || 0;
+          const rate = Number(next.unitPrice ?? next.listPrice) || 0;
+          const discount = Number(next.discountAmount) || 0;
+          next.lineTotal = Math.max(0, quantity * rate - discount);
+        }
+        return next;
+      });
+    }
+
+    return enriched;
+  }
+
+  private async buildActionPreview(
+    method: string,
+    path: string,
+    body: any,
+    businessId: string
+  ): Promise<PendingActionPreview> {
+    const references: ActionPreviewRow[] = [];
+    const lineItems: ActionLineItem[] = [];
+    const warnings: string[] = [];
+    const accountIds = new Set<number>();
+    const itemIds = new Set<number>();
+    const groupIds = new Set<number>();
+    const unitIds = new Set<number>();
+    const fiscalYearIds = new Set<number>();
+
+    const walk = (value: any) => {
+      if (!value || typeof value !== 'object') return;
+      for (const [key, val] of Object.entries(value)) {
+        if (Array.isArray(val)) {
+          for (const entry of val) walk(entry);
+          continue;
+        }
+        if (val && typeof val === 'object') {
+          walk(val);
+          continue;
+        }
+
+        const numeric =
+          typeof val === 'number'
+            ? val
+            : typeof val === 'string' && /^\d+$/.test(val)
+              ? Number(val)
+              : NaN;
+        if (!Number.isFinite(numeric)) continue;
+
+        const k = key.toLowerCase();
+        if (k.endsWith('accountid') || k.endsWith('account_id')) accountIds.add(numeric);
+        else if (k === 'itemid' || k === 'item_id' || k === 'originalitemid' || k === 'original_item_id') itemIds.add(numeric);
+        else if (k === 'group_id' || k === 'groupid' || k.endsWith('item_group_id') || k.endsWith('itemgroupid')) groupIds.add(numeric);
+        else if (k === 'unit_id' || k === 'unitid') unitIds.add(numeric);
+        else if (k === 'fiscalyearid' || k === 'fiscal_year_id') fiscalYearIds.add(numeric);
+      }
+    };
+    walk(body);
+
+    const accountNames = new Map<number, string>();
+    const itemNames = new Map<number, string>();
+    const groupNames = new Map<number, string>();
+    const unitNames = new Map<number, string>();
+    const fiscalYearNames = new Map<number, string>();
+
+    if (accountIds.size > 0) {
+      const ids = Array.from(accountIds);
+      const rows = await dbHelper.all(
+        `SELECT id, name FROM accounts WHERE business_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+        [businessId, ...ids]
+      );
+      for (const row of rows) accountNames.set(Number(row.id), row.name);
+    }
+
+    if (itemIds.size > 0) {
+      const ids = Array.from(itemIds);
+      const rows = await dbHelper.all(
+        `SELECT id, name FROM items WHERE business_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+        [businessId, ...ids]
+      );
+      for (const row of rows) itemNames.set(Number(row.id), row.name);
+    }
+
+    if (groupIds.size > 0) {
+      const ids = Array.from(groupIds);
+      const table = path.startsWith('/accounts') ? 'account_groups' : 'item_groups';
+      const rows = await dbHelper.all(
+        `SELECT id, name FROM ${table} WHERE business_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+        [businessId, ...ids]
+      );
+      for (const row of rows) groupNames.set(Number(row.id), row.name);
+    }
+
+    if (unitIds.size > 0) {
+      const ids = Array.from(unitIds);
+      const rows = await dbHelper.all(
+        `SELECT id, name, symbol FROM units WHERE business_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+        [businessId, ...ids]
+      );
+      for (const row of rows) unitNames.set(Number(row.id), row.symbol || row.name);
+    }
+
+    if (fiscalYearIds.size > 0) {
+      const ids = Array.from(fiscalYearIds);
+      const rows = await dbHelper.all(
+        `SELECT id, name FROM fiscal_years WHERE business_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+        [businessId, ...ids]
+      );
+      for (const row of rows) fiscalYearNames.set(Number(row.id), row.name);
+    }
+
+    const addReference = (label: string, value?: string) => {
+      if (!value) return;
+      if (references.some((reference) => reference.label === label && reference.value === value)) return;
+      references.push({ label, value });
+    };
+    const accountName = (id: any) => {
+      const numeric = Number(id);
+      return numeric ? accountNames.get(numeric) || `Account #${numeric}` : '';
+    };
+    const itemName = (id: any) => {
+      const numeric = Number(id);
+      return numeric ? itemNames.get(numeric) || `Item #${numeric}` : '';
+    };
+
+    if (body.customerAccountId) addReference('Customer', accountName(body.customerAccountId));
+    if (body.supplierAccountId) addReference('Supplier', accountName(body.supplierAccountId));
+    if (body.partyAccountId) addReference('Party', accountName(body.partyAccountId));
+    if (body.cashBankAccountId) addReference('Cash / bank', accountName(body.cashBankAccountId));
+    if (body.settlementAccountId) addReference('Settlement account', accountName(body.settlementAccountId));
+    if (body.refundAccountId) addReference('Refund account', accountName(body.refundAccountId));
+    if (body.accountId) addReference('Account', accountName(body.accountId));
+    if (body.group_id || body.groupId) {
+      const id = Number(body.group_id || body.groupId);
+      addReference(path.startsWith('/accounts') ? 'Account group' : 'Item group', groupNames.get(id) || `Group #${id}`);
+    }
+    if (body.item_group_id || body.itemGroupId) {
+      const id = Number(body.item_group_id || body.itemGroupId);
+      addReference('Item group', groupNames.get(id) || `Group #${id}`);
+    }
+    if (body.unit_id || body.unitId) {
+      const id = Number(body.unit_id || body.unitId);
+      addReference('Unit', unitNames.get(id) || `Unit #${id}`);
+    }
+    if (body.fiscalYearId) {
+      const id = Number(body.fiscalYearId);
+      addReference('Fiscal year', fiscalYearNames.get(id) || `FY #${id}`);
+    }
+    if (body.voucherType) addReference('Voucher type', String(body.voucherType));
+    if (body.paymentMode) addReference('Payment mode', String(body.paymentMode));
+    if (body.paymentMethod) addReference('Payment method', String(body.paymentMethod));
+
+    if (Array.isArray(body.items)) {
+      for (let index = 0; index < body.items.length; index++) {
+        const line = body.items[index];
+        const quantity = Number(line.quantity) || 0;
+        const rate = Number(line.listPrice ?? line.unitPrice ?? line.unit_price) || 0;
+        const total = Number(line.lineTotal ?? line.line_total) || quantity * rate;
+        lineItems.push({
+          name: itemName(line.itemId ?? line.item_id) || `Line ${index + 1}`,
+          quantity,
+          rate,
+          total,
+        });
+      }
+    }
+
+    if (Array.isArray(body.lines)) {
+      body.lines.forEach((line: any, index: number) => {
+        const debit = Number(line.debitAmount) || 0;
+        const credit = Number(line.creditAmount) || 0;
+        const side = line.dcType === 'CR' ? 'CR' : 'DR';
+        lineItems.push({
+          name: `${accountName(line.accountId) || `Account #${line.accountId}`} (${side})`,
+          total: debit || credit,
+        });
+      });
+    }
+
+    const cancelMatch = path.match(/^\/(sales|purchases|vouchers|financial-notes)\/(\d+)\/cancel$/);
+    if (cancelMatch) {
+      const [, type, id] = cancelMatch;
+      let document: any;
+      if (type === 'sales') {
+        document = await dbHelper.get(
+          'SELECT invoice_number AS number, date_ad, total_amount AS total FROM sales_invoices WHERE id = ? AND business_id = ?',
+          [id, businessId]
+        );
+      } else if (type === 'purchases') {
+        document = await dbHelper.get(
+          'SELECT purchase_number AS number, date_ad, total_amount AS total FROM purchase_invoices WHERE id = ? AND business_id = ?',
+          [id, businessId]
+        );
+      } else if (type === 'vouchers') {
+        document = await dbHelper.get(
+          'SELECT voucher_number AS number, voucher_type AS type, date_ad, amount AS total FROM vouchers WHERE id = ? AND business_id = ?',
+          [id, businessId]
+        );
+      } else {
+        document = await dbHelper.get(
+          'SELECT voucher_number AS number, note_type AS type, date_ad, total_amount AS total FROM financial_notes WHERE id = ? AND business_id = ?',
+          [id, businessId]
+        );
+      }
+      if (document) {
+        addReference(
+          'Document',
+          `${document.type ? `${document.type} ` : ''}${document.number || `#${id}`} • ${document.date_ad || ''} • Rs ${Number(document.total || 0).toLocaleString('en-US')}`
+        );
+      }
+    }
+
+    const directMatch = path.match(/^\/(accounts|items|documents)\/(\d+)$/);
+    if (directMatch) {
+      const [, type, id] = directMatch;
+      const table = type === 'accounts' ? 'accounts' : type === 'items' ? 'items' : 'business_documents';
+      const column = type === 'documents' ? 'title' : 'name';
+      const record = await dbHelper.get(
+        `SELECT ${column} AS label FROM ${table} WHERE id = ? AND business_id = ?`,
+        [id, businessId]
+      );
+      if (record) addReference('Record', record.label);
+    }
+
+    if (method === 'POST' && ['/sales', '/purchases'].includes(path)) {
+      warnings.push(
+        body.status === 'DRAFT'
+          ? 'This saves a draft. Stock and the ledger are not affected until it is posted.'
+          : 'This posts to the ledger and updates stock.'
+      );
+    }
+    if ((path === '/vouchers' || /^\/vouchers\/\d+$/.test(path)) && (method === 'POST' || method === 'PUT')) {
+      warnings.push('This posts a receipt/payment to the ledger.');
+    }
+    if ((path === '/financial-notes' || /^\/financial-notes\/\d+$/.test(path)) && (method === 'POST' || method === 'PUT')) {
+      warnings.push('This posts a credit/debit note to the ledger.');
+    }
+    if (method === 'PUT' && (/^\/sales\/\d+$/.test(path) || /^\/purchases\/\d+$/.test(path))) {
+      warnings.push('Updating reverses the old ledger and stock effects, then reposts the document.');
+    }
+    if (path.endsWith('/cancel')) {
+      warnings.push("Cancelling reverses the document's ledger and stock effects.");
+    }
+    if (method === 'DELETE') {
+      warnings.push('Deleting a record used in transactions can fail. Prefer marking it inactive where possible.');
+    }
+    if (path === '/settings') {
+      warnings.push('This changes business-wide settings.');
+    }
+    if (path.startsWith('/fiscal-years')) {
+      warnings.push('This changes fiscal-year configuration and can affect reporting.');
+    }
+
+    return { references, lineItems, warnings };
+  }
+
+  private async validateProposalBody(
+    method: string,
+    path: string,
+    body: any,
+    businessId: string
+  ): Promise<string | null> {
+    const accountExists = async (id: any, label: string): Promise<string | null> => {
+      const numeric = Number(id);
+      if (!numeric) return `${label} is required.`;
+      const row = await dbHelper.get('SELECT id FROM accounts WHERE id = ? AND business_id = ?', [numeric, businessId]);
+      return row ? null : `${label} was not found in this business.`;
+    };
+
+    const itemsExist = async (items: any[]): Promise<string | null> => {
+      if (!Array.isArray(items) || items.length === 0) return 'At least one line item is required.';
+      const ids = Array.from(
+        new Set(
+          items
+            .map((line) => Number(line?.itemId ?? line?.item_id))
+            .filter((id) => Number.isFinite(id) && id > 0)
+        )
+      );
+      if (ids.length !== items.length) return 'Every line item must have a valid itemId.';
+      const rows = await dbHelper.all(
+        `SELECT id FROM items WHERE business_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+        [businessId, ...ids]
+      );
+      if (rows.length !== ids.length) return 'One or more items were not found in this business.';
+      for (const line of items) {
+        if (!(Number(line.quantity) > 0)) return 'Every line item must have a quantity greater than zero.';
+      }
+      return null;
+    };
+
+    const isSalesInvoicePath = path === '/sales' || /^\/sales\/\d+$/.test(path);
+    const isPurchaseInvoicePath = path === '/purchases' || /^\/purchases\/\d+$/.test(path);
+
+    if ((isSalesInvoicePath || isPurchaseInvoicePath) && (method === 'POST' || method === 'PUT')) {
+      const accountError = await accountExists(
+        isSalesInvoicePath ? body.customerAccountId : body.supplierAccountId,
+        isSalesInvoicePath ? 'Customer' : 'Supplier'
+      );
+      if (accountError) return accountError;
+      return await itemsExist(body.items);
+    }
+
+    if (['/sales/returns', '/purchases/returns'].includes(path) && method === 'POST') {
+      const isSalesReturn = path === '/sales/returns';
+      const accountError = await accountExists(
+        isSalesReturn ? body.customerAccountId : body.supplierAccountId,
+        isSalesReturn ? 'Customer' : 'Supplier'
+      );
+      if (accountError) return accountError;
+      return await itemsExist(body.items);
+    }
+
+    if ((path === '/vouchers' || /^\/vouchers\/\d+$/.test(path)) && (method === 'POST' || method === 'PUT')) {
+      if (!['RECEIPT', 'PAYMENT'].includes(String(body.voucherType || '').toUpperCase())) {
+        return 'voucherType must be RECEIPT or PAYMENT.';
+      }
+      if (!(Number(body.amount) > 0)) return 'Amount must be greater than zero.';
+      const partyError = await accountExists(body.partyAccountId, 'Party account');
+      if (partyError) return partyError;
+      return await accountExists(body.cashBankAccountId, 'Cash/bank account');
+    }
+
+    if (path === '/financial-notes' && method === 'POST') {
+      if (!Array.isArray(body.lines) || body.lines.length < 2) return 'At least two debit/credit lines are required.';
+      let debit = 0;
+      let credit = 0;
+      for (const line of body.lines) {
+        debit += Number(line.debitAmount) || 0;
+        credit += Number(line.creditAmount) || 0;
+        const error = await accountExists(line.accountId, 'Line account');
+        if (error) return error;
+      }
+      if (Math.abs(debit - credit) > 0.01) return 'Debit and credit lines must balance.';
+    }
+
+    if (path === '/accounts' && method === 'POST') {
+      if (!String(body.name || '').trim()) return 'Account name is required.';
+    }
+
+    if (path === '/items' && method === 'POST') {
+      if (!String(body.name || '').trim()) return 'Item name is required.';
+      if (!body.item_group_id && !body.itemGroupId) return 'item_group_id is required.';
+      if (!body.unit_id && !body.unitId) return 'unit_id is required.';
+    }
+
+    return null;
+  }
+
+  private async handleProposeErpAction(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      const method = String(args.method || '').trim().toUpperCase();
+      const path = String(args.path || '').trim();
+      const body = args.body === undefined || args.body === null ? {} : args.body;
+
+      if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        return { success: false, error: 'method must be POST, PUT, PATCH or DELETE' };
+      }
+      if (!path.startsWith('/') || path.includes('..') || path.includes('?') || path.includes('#')) {
+        return { success: false, error: 'path must be a clean RSM API path such as /sales or /sales/123/cancel' };
+      }
+      if (typeof body !== 'object' || Array.isArray(body)) {
+        return { success: false, error: 'body must be a JSON object' };
+      }
+      if (JSON.stringify(body).length > 100000) {
+        return { success: false, error: 'Action body is too large' };
+      }
+
+      const route = this.findWriteRoute(method, path);
+      if (!route) {
+        return {
+          success: false,
+          error: `The write route ${method} ${path} is not allowed. Call get_write_capabilities for supported actions.`,
+        };
+      }
+
+      const actionId = crypto.randomUUID();
+      const enrichedBody = await this.enrichProposalBody(method, path, body, context.businessId, actionId);
+
+      const validationError = await this.validateProposalBody(method, path, enrichedBody, context.businessId);
+      if (validationError) {
+        return { success: false, error: validationError };
+      }
+
+      const preview = await this.buildActionPreview(method, path, enrichedBody, context.businessId);
+
+      const proposal: PendingAction = {
+        id: actionId,
+        businessId: context.businessId,
+        method: method as PendingAction['method'],
+        path,
+        body: enrichedBody,
+        summary: String(args.summary || '').trim() || route.label,
+        details: args.details ? String(args.details) : undefined,
+        risk: route.risk,
+        confirmText: String(args.confirmText || '').trim() || route.label,
+        createdAt: new Date().toISOString(),
+        preview,
+      };
+
+      return {
+        success: true,
+        data: {
+          proposal,
+          note: 'Prepared only. The user must click Confirm in the chat before anything is written.',
+        },
+      };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleSearchFinancialNotes(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 100);
+      let where = 'WHERE fn.business_id = ?';
+      const params: any[] = [context.businessId];
+
+      if (args.noteType) {
+        where += ' AND fn.note_type = ?';
+        params.push(String(args.noteType).toUpperCase());
+      }
+      if (args.voucherNumber) {
+        where += ' AND fn.voucher_number LIKE ?';
+        params.push(`%${String(args.voucherNumber).trim()}%`);
+      }
+      if (args.partyName) {
+        where += ' AND LOWER(p.name) LIKE ?';
+        params.push(`%${String(args.partyName).toLowerCase()}%`);
+      }
+      if (args.startDateAd) {
+        where += ' AND fn.date_ad >= ?';
+        params.push(args.startDateAd);
+      }
+      if (args.endDateAd) {
+        where += ' AND fn.date_ad <= ?';
+        params.push(args.endDateAd);
+      }
+
+      const notes = await dbHelper.all(
+        `SELECT fn.id, fn.voucher_number, fn.note_type, fn.date_ad, fn.date_bs,
+                fn.total_amount, fn.status, p.id AS party_id, p.name AS party_name
+         FROM financial_notes fn
+         LEFT JOIN accounts p ON p.id = fn.party_account_id
+         ${where}
+         ORDER BY fn.date_ad DESC, fn.id DESC
+         LIMIT ?`,
+        [...params, limit]
+      );
+
+      return { success: true, data: { notes } };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleGetSalesInvoice(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      let invoice: any;
+      if (args.invoiceId) {
+        invoice = await dbHelper.get(
+          'SELECT * FROM sales_invoices WHERE id = ? AND business_id = ?',
+          [args.invoiceId, context.businessId]
+        );
+      } else if (args.invoiceNumber) {
+        invoice = await dbHelper.get(
+          'SELECT * FROM sales_invoices WHERE invoice_number = ? AND business_id = ?',
+          [String(args.invoiceNumber).trim(), context.businessId]
+        );
+      }
+      if (!invoice) return { success: false, error: 'Sales invoice not found' };
+
+      const items = await dbHelper.all(
+        `SELECT sii.*, i.name AS item_name, i.code AS item_code
+         FROM sales_invoice_items sii
+         JOIN items i ON i.id = sii.item_id
+         WHERE sii.sales_invoice_id = ?`,
+        [invoice.id]
+      );
+      const customer = await dbHelper.get('SELECT id, name, code FROM accounts WHERE id = ?', [invoice.customer_account_id]);
+
+      return {
+        success: true,
+        data: {
+          invoice,
+          customer,
+          items: items.map((line: any) => ({
+            ...line,
+            quantity: Number(line.quantity),
+            listPrice: Number(line.list_price),
+            discountPct: Number(line.discount_pct),
+            taxCategory: line.tax_category,
+            unitId: line.unit_id,
+          })),
+        },
+      };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleGetPurchaseInvoice(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      let purchase: any;
+      if (args.purchaseId) {
+        purchase = await dbHelper.get(
+          'SELECT * FROM purchase_invoices WHERE id = ? AND business_id = ?',
+          [args.purchaseId, context.businessId]
+        );
+      } else if (args.purchaseNumber) {
+        purchase = await dbHelper.get(
+          'SELECT * FROM purchase_invoices WHERE purchase_number = ? AND business_id = ?',
+          [String(args.purchaseNumber).trim(), context.businessId]
+        );
+      }
+      if (!purchase) return { success: false, error: 'Purchase invoice not found' };
+
+      const items = await dbHelper.all(
+        `SELECT pii.*, i.name AS item_name, i.code AS item_code
+         FROM purchase_invoice_items pii
+         JOIN items i ON i.id = pii.item_id
+         WHERE pii.purchase_invoice_id = ?`,
+        [purchase.id]
+      );
+      const supplier = await dbHelper.get('SELECT id, name, code FROM accounts WHERE id = ?', [purchase.supplier_account_id]);
+
+      return {
+        success: true,
+        data: {
+          purchase,
+          supplier,
+          items: items.map((line: any) => ({
+            ...line,
+            quantity: Number(line.quantity),
+            listPrice: Number(line.list_price),
+            discountPct: Number(line.discount_pct),
+            taxCategory: line.tax_category,
+            unitId: line.unit_id,
+          })),
+        },
+      };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleGetMasterOptions(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      const type = String(args.type || '').trim();
+      if (!['account_groups', 'item_groups', 'units'].includes(type)) {
+        return { success: false, error: 'type must be account_groups, item_groups or units' };
+      }
+
+      if (type === 'account_groups') {
+        const rows = await dbHelper.all(
+          `SELECT id, name, nature FROM account_groups
+           WHERE business_id = ? AND is_active = 1
+           ORDER BY nature, name`,
+          [context.businessId]
+        );
+        return { success: true, data: { account_groups: rows } };
+      }
+
+      if (type === 'item_groups') {
+        const rows = await dbHelper.all(
+          `SELECT id, name FROM item_groups
+           WHERE business_id = ? AND is_active = 1
+           ORDER BY name`,
+          [context.businessId]
+        );
+        return { success: true, data: { item_groups: rows } };
+      }
+
+      const rows = await dbHelper.all(
+        `SELECT id, name, symbol FROM units
+         WHERE business_id = ? AND is_active = 1
+         ORDER BY name`,
+        [context.businessId]
+      );
+      return { success: true, data: { units: rows } };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleSearchSalesInvoices(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 100);
+      const status = String(args.status || 'POSTED').toUpperCase();
+      let where = 'WHERE si.business_id = ?';
+      const params: any[] = [context.businessId];
+
+      if (status !== 'ALL') {
+        where += ' AND si.status = ?';
+        params.push(status);
+      }
+      if (args.invoiceNumber) {
+        where += ' AND si.invoice_number LIKE ?';
+        params.push(`%${String(args.invoiceNumber).trim()}%`);
+      }
+      if (args.customerId) {
+        where += ' AND si.customer_account_id = ?';
+        params.push(args.customerId);
+      }
+      if (args.customerName) {
+        where += ' AND LOWER(a.name) LIKE ?';
+        params.push(`%${String(args.customerName).toLowerCase()}%`);
+      }
+      if (args.startDateAd) {
+        where += ' AND si.date_ad >= ?';
+        params.push(args.startDateAd);
+      }
+      if (args.endDateAd) {
+        where += ' AND si.date_ad <= ?';
+        params.push(args.endDateAd);
+      }
+
+      const invoices = await dbHelper.all(
+        `SELECT si.id, si.invoice_number, si.date_ad, si.date_bs, si.total_amount,
+                si.paid_amount, si.outstanding_balance, si.status,
+                a.id AS customer_id, a.name AS customer_name
+         FROM sales_invoices si
+         JOIN accounts a ON a.id = si.customer_account_id
+         ${where}
+         ORDER BY si.date_ad DESC, si.id DESC
+         LIMIT ?`,
+        [...params, limit]
+      );
+
+      return { success: true, data: { invoices } };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleSearchPurchaseInvoices(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 100);
+      const status = String(args.status || 'POSTED').toUpperCase();
+      let where = 'WHERE pi.business_id = ?';
+      const params: any[] = [context.businessId];
+
+      if (status !== 'ALL') {
+        where += ' AND pi.status = ?';
+        params.push(status);
+      }
+      if (args.purchaseNumber) {
+        where += ' AND pi.purchase_number LIKE ?';
+        params.push(`%${String(args.purchaseNumber).trim()}%`);
+      }
+      if (args.supplierId) {
+        where += ' AND pi.supplier_account_id = ?';
+        params.push(args.supplierId);
+      }
+      if (args.supplierName) {
+        where += ' AND LOWER(a.name) LIKE ?';
+        params.push(`%${String(args.supplierName).toLowerCase()}%`);
+      }
+      if (args.startDateAd) {
+        where += ' AND pi.date_ad >= ?';
+        params.push(args.startDateAd);
+      }
+      if (args.endDateAd) {
+        where += ' AND pi.date_ad <= ?';
+        params.push(args.endDateAd);
+      }
+
+      const purchases = await dbHelper.all(
+        `SELECT pi.id, pi.purchase_number, pi.date_ad, pi.date_bs, pi.total_amount,
+                pi.paid_amount, pi.outstanding_balance, pi.status,
+                a.id AS supplier_id, a.name AS supplier_name
+         FROM purchase_invoices pi
+         JOIN accounts a ON a.id = pi.supplier_account_id
+         ${where}
+         ORDER BY pi.date_ad DESC, pi.id DESC
+         LIMIT ?`,
+        [...params, limit]
+      );
+
+      return { success: true, data: { purchases } };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleSearchVouchers(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 100);
+      let where = 'WHERE v.business_id = ?';
+      const params: any[] = [context.businessId];
+
+      if (args.voucherType) {
+        where += ' AND v.voucher_type = ?';
+        params.push(String(args.voucherType).toUpperCase());
+      }
+      if (args.voucherNumber) {
+        where += ' AND v.voucher_number LIKE ?';
+        params.push(`%${String(args.voucherNumber).trim()}%`);
+      }
+      if (args.partyName) {
+        where += ' AND LOWER(p.name) LIKE ?';
+        params.push(`%${String(args.partyName).toLowerCase()}%`);
+      }
+      if (args.startDateAd) {
+        where += ' AND v.date_ad >= ?';
+        params.push(args.startDateAd);
+      }
+      if (args.endDateAd) {
+        where += ' AND v.date_ad <= ?';
+        params.push(args.endDateAd);
+      }
+
+      const vouchers = await dbHelper.all(
+        `SELECT v.id, v.voucher_number, v.voucher_type, v.date_ad, v.date_bs,
+                v.amount, v.payment_method, v.status,
+                p.id AS party_id, p.name AS party_name,
+                cb.id AS cash_bank_id, cb.name AS cash_bank_name
+         FROM vouchers v
+         JOIN accounts p ON p.id = v.party_account_id
+         JOIN accounts cb ON cb.id = v.cash_bank_account_id
+         ${where}
+         ORDER BY v.date_ad DESC, v.id DESC
+         LIMIT ?`,
+        [...params, limit]
+      );
+
+      return { success: true, data: { vouchers } };
     } catch (err: any) {
       return { success: false, error: err.message };
     }
@@ -1921,8 +3168,7 @@ You are answering inside the authenticated business workspace; all tool results 
       params.push(limit);
 
       const items = await dbHelper.all(
-        `SELECT i.id, i.code, i.name, i.alias, i.item_type, i.selling_price,
-                i.purchase_price, i.mrp, u.symbol AS unit_symbol, ig.name AS group_name
+        `SELECT i.*, u.symbol AS unit_symbol, ig.name AS group_name
          FROM items i
          LEFT JOIN item_groups ig ON i.item_group_id = ig.id
          LEFT JOIN units u ON u.id = i.unit_id

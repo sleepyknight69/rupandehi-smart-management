@@ -30,8 +30,8 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { api } from '../services/api';
-import { AIConversation, AIMessage, AITool } from '../types';
+import { api, apiRequest } from '../services/api';
+import { AIConversation, AIMessage, AIPendingAction, AITool } from '../types';
 import { showPopupAlert } from '../services/alert';
 import { AIMarkdown } from './AIMarkdown';
 
@@ -90,6 +90,20 @@ const QUICK_PROMPTS: {
     icon: Languages,
     accent: 'bg-purple-50 text-purple-600 ring-purple-100',
   },
+  {
+    label: 'Create a sales bill',
+    caption: 'Prepare, then confirm',
+    prompt: 'I want to create a sales invoice. Ask me for the customer, items, quantities, prices and payment mode, then prepare it for confirmation.',
+    icon: Plus,
+    accent: 'bg-indigo-50 text-indigo-600 ring-indigo-100',
+  },
+  {
+    label: 'Edit a transaction',
+    caption: 'Find it, prepare a change',
+    prompt: 'I want to edit a transaction. Ask me which one, find it in the ERP, and prepare the change for my confirmation.',
+    icon: Pencil,
+    accent: 'bg-teal-50 text-teal-600 ring-teal-100',
+  },
 ];
 
 const TOOL_LABELS: Record<string, string> = {
@@ -114,6 +128,7 @@ const TOOL_LABELS: Record<string, string> = {
 };
 
 type SidebarTab = 'chats' | 'prompts' | 'about';
+type ActionStatus = 'idle' | 'executing' | 'done' | 'error' | 'cancelled';
 
 interface AIAssistantChatProps {
   isOpen: boolean;
@@ -183,12 +198,182 @@ const UserMessage: React.FC<{ message: AIMessage }> = ({ message }) => (
   </div>
 );
 
+const PendingActionCard: React.FC<{
+  action: AIPendingAction;
+  status: ActionStatus;
+  message?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}> = ({ action, status, message, onConfirm, onCancel }) => {
+  const ActionIcon = action.method === 'POST' ? Plus : action.method === 'DELETE' ? Trash2 : Pencil;
+  const riskClass =
+    action.risk === 'high'
+      ? 'bg-red-50 text-red-700 ring-red-100'
+      : action.risk === 'medium'
+        ? 'bg-amber-50 text-amber-700 ring-amber-100'
+        : 'bg-emerald-50 text-emerald-700 ring-emerald-100';
+
+  return (
+    <div className="animate-message-in overflow-hidden rounded-2xl border border-purple-200/80 bg-gradient-to-br from-purple-50/70 via-white to-white shadow-sm">
+      <div className="flex items-start gap-2.5 border-b border-purple-100/80 px-3 py-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-purple-600 shadow-sm ring-1 ring-purple-100">
+          <ActionIcon className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="text-[12px] font-bold text-slate-900">{action.confirmText || action.summary}</p>
+            <span className={`rounded-full px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wide ring-1 ${riskClass}`}>
+              {action.risk} risk
+            </span>
+          </div>
+          <p className="mt-0.5 font-mono text-[9px] text-slate-400">
+            {action.method} /api{action.path}
+          </p>
+        </div>
+      </div>
+
+      <div className="px-3 py-2.5">
+        <p className="text-[12px] font-medium leading-5 text-slate-700">{action.summary}</p>
+        {action.details && <p className="mt-1 text-[11px] leading-5 text-slate-500">{action.details}</p>}
+
+        {(action.preview?.references || []).length > 0 && (
+          <div className="mt-2 grid gap-1 sm:grid-cols-2">
+            {(action.preview?.references || []).map((reference, index) => (
+              <div
+                key={`${reference.label}-${index}`}
+                className="flex items-baseline justify-between gap-2 rounded-lg bg-white/80 px-2 py-1 text-[10.5px] ring-1 ring-slate-200/70"
+              >
+                <span className="shrink-0 text-slate-500">{reference.label}</span>
+                <span className="text-right font-semibold text-slate-800">{reference.value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {(action.preview?.lineItems || []).length > 0 && (
+          <div className="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table className="w-full min-w-[320px] border-collapse text-[10.5px]">
+              <thead>
+                <tr className="bg-slate-50 text-left text-[9px] font-bold uppercase tracking-wide text-slate-500">
+                  <th className="px-2 py-1.5">Line</th>
+                  <th className="px-2 py-1.5 text-right">Qty</th>
+                  <th className="px-2 py-1.5 text-right">Rate</th>
+                  <th className="px-2 py-1.5 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(action.preview?.lineItems || []).map((line, index) => (
+                  <tr key={`${line.name}-${index}`} className="border-t border-slate-100">
+                    <td className="px-2 py-1.5 text-slate-700">{line.name}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-600">
+                      {line.quantity !== undefined ? line.quantity : '—'}
+                    </td>
+                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-600">
+                      {line.rate !== undefined ? `Rs ${Number(line.rate).toLocaleString('en-US')}` : '—'}
+                    </td>
+                    <td className="px-2 py-1.5 text-right font-semibold tabular-nums text-slate-800">
+                      {line.total !== undefined ? `Rs ${Number(line.total).toLocaleString('en-US')}` : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {(action.preview?.warnings || []).length > 0 && (
+          <div className="mt-2 space-y-1 rounded-lg bg-amber-50 px-2.5 py-2 ring-1 ring-amber-100">
+            {(action.preview?.warnings || []).map((warning, index) => (
+              <p key={index} className="flex items-start gap-1.5 text-[10.5px] leading-5 text-amber-800">
+                <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+                {warning}
+              </p>
+            ))}
+          </div>
+        )}
+
+        <details className="mt-2">
+          <summary className="cursor-pointer select-none text-[9.5px] font-semibold text-slate-400 hover:text-slate-600">
+            Technical details
+          </summary>
+          <pre className="ai-scroll mt-1 max-h-44 overflow-auto rounded-lg bg-slate-900 p-2 text-[9px] leading-4 text-slate-200">
+            {JSON.stringify({ method: action.method, path: action.path, body: action.body }, null, 2)}
+          </pre>
+        </details>
+
+        <div className="mt-3">
+          {status === 'idle' && (
+            <div className="flex gap-2">
+              <button
+                onClick={onCancel}
+                className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={onConfirm}
+                className={`flex flex-[1.4] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold text-white shadow-sm transition-all hover:brightness-110 active:scale-[0.99] ${
+                  action.risk === 'high'
+                    ? 'bg-red-600 shadow-red-600/20'
+                    : 'bg-purple-600 shadow-purple-600/20'
+                }`}
+              >
+                <Zap className="h-3.5 w-3.5" />
+                Confirm {action.confirmText || 'action'}
+              </button>
+            </div>
+          )}
+
+          {status === 'executing' && (
+            <div className="flex items-center justify-center gap-2 rounded-xl bg-purple-50 px-3 py-2 text-[11px] font-semibold text-purple-700 ring-1 ring-purple-100">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Applying changes safely…
+            </div>
+          )}
+
+          {status === 'done' && (
+            <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-100">
+              <Check className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1">{message || 'Completed successfully'}</span>
+            </div>
+          )}
+
+          {status === 'cancelled' && (
+            <div className="flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500">
+              <X className="h-3.5 w-3.5" />
+              Cancelled — nothing was written.
+            </div>
+          )}
+
+          {status === 'error' && (
+            <div className="rounded-xl bg-red-50 px-3 py-2 ring-1 ring-red-100">
+              <p className="flex items-start gap-1.5 text-[11px] font-medium leading-5 text-red-700">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                {message || 'The action could not be completed.'}
+              </p>
+              <button
+                onClick={onConfirm}
+                className="mt-1.5 rounded-lg border border-red-200 bg-white px-2 py-1 text-[10px] font-semibold text-red-700 hover:bg-red-50"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const AssistantMessage: React.FC<{
   message: AIMessage;
   copied: boolean;
+  actionStates: Record<string, { status: ActionStatus; message?: string }>;
   onCopy: () => void;
   onRegenerate: () => void;
-}> = ({ message, copied, onCopy, onRegenerate }) => {
+  onConfirmAction: (action: AIPendingAction) => void;
+  onCancelAction: (action: AIPendingAction) => void;
+}> = ({ message, copied, actionStates, onCopy, onRegenerate, onConfirmAction, onCancelAction }) => {
   const tools = uniqueToolNames(message);
   const isError = message.id.startsWith('error-') || message.content.startsWith('Error:');
 
@@ -256,6 +441,18 @@ const AssistantMessage: React.FC<{
             </div>
           )}
         </div>
+
+        {(message.pendingActions || []).map((action) => (
+          <div key={action.id} className="mt-2">
+            <PendingActionCard
+              action={action}
+              status={actionStates[action.id]?.status || 'idle'}
+              message={actionStates[action.id]?.message}
+              onConfirm={() => onConfirmAction(action)}
+              onCancel={() => onCancelAction(action)}
+            />
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -285,6 +482,9 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [tools, setTools] = useState<AITool[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [actionStates, setActionStates] = useState<
+    Record<string, { status: ActionStatus; message?: string }>
+  >({});
   const [isSavingConfig, setIsSavingConfig] = useState(false);
   const [thinkingLabel, setThinkingLabel] = useState('Reading your ERP data...');
 
@@ -292,6 +492,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const isMountedRef = useRef(true);
+  const executingActionsRef = useRef<Set<string>>(new Set());
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -542,6 +743,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
           role: 'assistant',
           content: res.response,
           toolCalls: res.toolCalls,
+          pendingActions: res.pendingActions,
           createdAt: new Date().toISOString(),
         },
       ]);
@@ -595,6 +797,89 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
     } catch {
       showPopupAlert('Could not copy the response', 'Error');
     }
+  };
+
+  const describeActionResult = (action: AIPendingAction, res: any): string => {
+    const document =
+      res?.invoice ||
+      res?.purchase ||
+      res?.voucher ||
+      res?.financialNote ||
+      res?.note ||
+      res?.account ||
+      res?.item ||
+      res?.document ||
+      res?.event ||
+      res?.confirmation ||
+      res?.data ||
+      {};
+
+    const number =
+      document?.invoice_number ||
+      document?.purchase_number ||
+      document?.voucher_number ||
+      document?.return_number ||
+      document?.confirmation_number ||
+      document?.name ||
+      document?.title;
+
+    return number
+      ? `${action.confirmText || 'Action completed'}: ${number}`
+      : `${action.confirmText || 'Action completed'}`;
+  };
+
+  const handleExecuteAction = async (action: AIPendingAction) => {
+    if (executingActionsRef.current.has(action.id) || actionStates[action.id]?.status === 'executing') {
+      return;
+    }
+
+    const activeBusinessId = localStorage.getItem('rsm_active_business_id') || 'BIZ-0001';
+    if (action.businessId && action.businessId !== activeBusinessId) {
+      const message = 'This action was prepared for a different business. Switch back to that business and try again.';
+      setActionStates((prev) => ({ ...prev, [action.id]: { status: 'error', message } }));
+      showPopupAlert(message, 'Action Blocked');
+      return;
+    }
+
+    executingActionsRef.current.add(action.id);
+    setActionStates((prev) => ({ ...prev, [action.id]: { status: 'executing' } }));
+
+    try {
+      const hasBody = action.body && Object.keys(action.body).length > 0;
+      const options: RequestInit = {
+        method: action.method,
+        ...(hasBody ? { body: JSON.stringify(action.body) } : {}),
+      };
+
+      const res: any = await apiRequest(action.path, options);
+      if (res?.success === false) {
+        throw new Error(res?.error || 'The action was rejected by RSM.');
+      }
+
+      const successMessage = describeActionResult(action, res);
+      setActionStates((prev) => ({
+        ...prev,
+        [action.id]: { status: 'done', message: successMessage },
+      }));
+      showPopupAlert(successMessage, 'Success');
+      window.dispatchEvent(new CustomEvent('rsm_data_changed', { detail: { action } }));
+    } catch (err: any) {
+      const message = err?.message || 'The action could not be completed.';
+      setActionStates((prev) => ({
+        ...prev,
+        [action.id]: { status: 'error', message },
+      }));
+      // apiRequest already surfaces mutation errors in a popup.
+    } finally {
+      executingActionsRef.current.delete(action.id);
+    }
+  };
+
+  const handleCancelAction = (action: AIPendingAction) => {
+    setActionStates((prev) => ({
+      ...prev,
+      [action.id]: { status: 'cancelled' },
+    }));
   };
 
   const openConfig = () => {
@@ -896,6 +1181,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                   { icon: Package, text: 'Stock, low stock and top items' },
                   { icon: Users, text: 'Receivables, payables and overdue khatas' },
                   { icon: Wallet, text: 'Cash, bank and profit & loss' },
+                  { icon: Zap, text: 'Prepare invoices, receipts, edits and cancellations' },
                   { icon: BookOpen, text: 'How-to help for every RSM page' },
                   { icon: Languages, text: 'English, नेपाली and Roman Nepali' },
                 ].map((item) => (
@@ -910,10 +1196,11 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
             <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3">
               <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Read-only by design
+                You stay in control
               </p>
               <p className="mt-1 text-[10.5px] leading-5 text-emerald-700">
-                I can read your business data, but I never create, edit, delete or post transactions.
+                I can prepare creates, edits, cancellations and deletes. Nothing is written until you
+                review the card and click Confirm.
               </p>
             </div>
 
@@ -952,7 +1239,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
         </div>
         <p className="mt-2 flex items-center justify-center gap-1 text-[9.5px] text-slate-400">
           <ShieldCheck className="h-3 w-3" />
-          Read-only • Live ERP data
+          Confirm-before-write • Live ERP data
         </p>
       </div>
     </div>
@@ -1078,8 +1365,8 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                         Tapai ko store ko AI staff
                       </h3>
                       <p className="mt-1.5 max-w-md text-[12.5px] leading-6 text-slate-500">
-                        Sales, stock, khatas and profit — explained simply. Ask in English, नेपाली, or
-                        Roman Nepali and I will reply the same way.
+                        Sales, stock, khatas and profit — or ask me to create, edit or cancel an entry.
+                        I reply in English, नेपाली, or Roman Nepali.
                       </p>
                     </div>
 
@@ -1109,7 +1396,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                     </div>
 
                     <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
-                      {['Sales', 'Inventory', 'Khatas', 'VAT', 'P&L', 'Nepali'].map((chip) => (
+                      {['Sales', 'Inventory', 'Khatas', 'VAT', 'P&L', 'Create / edit', 'Nepali'].map((chip) => (
                         <span
                           key={chip}
                           className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-medium text-slate-500"
@@ -1122,7 +1409,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
 
                     <p className="mt-4 flex items-center justify-center gap-1 text-[10px] text-slate-400">
                       <ShieldCheck className="h-3 w-3" />
-                      Read-only. I never create, edit or delete records.
+                      Every create, edit or cancel needs your confirmation before it touches your books.
                     </p>
                   </div>
                 )}
@@ -1145,8 +1432,11 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                         key={message.id}
                         message={message}
                         copied={copiedId === message.id}
+                        actionStates={actionStates}
                         onCopy={() => handleCopy(message.id, message.content)}
                         onRegenerate={() => handleRegenerate(message.id)}
+                        onConfirmAction={handleExecuteAction}
+                        onCancelAction={handleCancelAction}
                       />
                     )
                   )}
@@ -1290,7 +1580,8 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                         <span className="text-[12px] font-semibold text-slate-700">Enable AI Staff</span>
                       </label>
                       <p className="ml-7 mt-1 text-[10px] leading-5 text-slate-500">
-                        Read-only ERP access. It never creates, edits, deletes or posts records.
+                        Writes are prepared as confirmation cards. Nothing is posted until you click
+                        Confirm.
                       </p>
                     </div>
 
