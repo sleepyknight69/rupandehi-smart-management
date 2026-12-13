@@ -48,7 +48,7 @@ Access the system at `http://localhost:5000` (or your local network IP).
 
 ### RSM AI Staff (DeepSeek)
 
-The built-in AI Staff answers internal ERP questions from live data — outstanding receivables/payables, stock, top items/customers, cash flow, trial balance, and P&L — through business-scoped tools. It can also prepare sales, purchases, receipts, payments, returns, accounts, items and other changes. Every write is shown as a confirmation card; nothing is posted until you click **Confirm**. Replies use markdown tables and short insights, and mirror English, Nepali (Devanagari), or Roman Nepali.
+The built-in AI Staff answers internal ERP questions from live data — outstanding receivables/payables, stock, top items/customers, cash flow, trial balance, P&L, and the calendar — through business-scoped tools. It can read cheque reminders and upcoming events, flag overdue or near-due dates, and prepare sales, purchases, receipts, payments, returns, accounts, items, calendar events and other changes. Every write is shown as a confirmation card; nothing is posted until you click **Confirm**. Replies use markdown tables and short insights, and mirror English, Nepali (Devanagari), or Roman Nepali.
 
 1. Create a key at <https://platform.deepseek.com/api_keys>.
 2. In the app, open the purple sparkle button → **Settings**.

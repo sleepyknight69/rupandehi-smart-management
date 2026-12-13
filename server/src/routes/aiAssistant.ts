@@ -430,6 +430,7 @@ function getContextualSuggestions(page?: string): string[] {
     'Which items are low on stock?',
     'Show my profit and loss this fiscal year',
     'Show my current cash and bank position',
+    'Check my calendar and show pending cheques with dates',
     'यो हप्ताको बिक्री कस्तो छ?',
     'Sales kasto chha yo hapta?',
     'कसले मलाई सबैभन्दा धेरै तिर्न बाँकी छ?',

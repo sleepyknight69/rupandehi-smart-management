@@ -13,14 +13,15 @@ router.get('/events', requireActiveAdmin, async (req: Request, res: Response) =>
   const status = req.query.status as string;
   const eventType = req.query.eventType as string;
 
+  const businessId = req.businessId || 'BIZ-0001';
   let sql = `
     SELECT ce.*, 
       p.name as party_name, p.phone as party_phone
     FROM calendar_events ce
     LEFT JOIN accounts p ON ce.party_account_id = p.id
-    WHERE 1=1
+    WHERE (ce.business_id = ? OR ce.business_id IS NULL)
   `;
-  const params: any[] = [];
+  const params: any[] = [businessId];
 
   if (fiscalYearId) {
     sql += ' AND (ce.fiscal_year_id = ? OR ce.fiscal_year_id IS NULL)';
@@ -55,6 +56,7 @@ router.get('/events', requireActiveAdmin, async (req: Request, res: Response) =>
 
 // GET /api/calendar/reminders/due
 router.get('/reminders/due', requireActiveAdmin, async (req: Request, res: Response) => {
+  const businessId = req.businessId || 'BIZ-0001';
   const now = new Date();
   const todayAd = now.toISOString().slice(0, 10);
   const todayBs = adToBs(now);
@@ -68,9 +70,10 @@ router.get('/reminders/due', requireActiveAdmin, async (req: Request, res: Respo
     `SELECT ce.*, p.name as party_name, p.phone as party_phone
      FROM calendar_events ce
      LEFT JOIN accounts p ON ce.party_account_id = p.id
-     WHERE ce.date_ad = ? AND ce.status = 'PENDING'
+     WHERE (ce.business_id = ? OR ce.business_id IS NULL)
+       AND ce.date_ad = ? AND ce.status = 'PENDING'
      ORDER BY ce.amount DESC`,
-    [todayAd]
+    [businessId, todayAd]
   );
 
   // Upcoming in the next 7 days (pending)
@@ -78,9 +81,10 @@ router.get('/reminders/due', requireActiveAdmin, async (req: Request, res: Respo
     `SELECT ce.*, p.name as party_name, p.phone as party_phone
      FROM calendar_events ce
      LEFT JOIN accounts p ON ce.party_account_id = p.id
-     WHERE ce.date_ad > ? AND ce.date_ad <= ? AND ce.status = 'PENDING'
+     WHERE (ce.business_id = ? OR ce.business_id IS NULL)
+       AND ce.date_ad > ? AND ce.date_ad <= ? AND ce.status = 'PENDING'
      ORDER BY ce.date_ad ASC, ce.amount DESC`,
-    [todayAd, nextWeekAd]
+    [businessId, todayAd, nextWeekAd]
   );
 
   // Overdue pending cheques from past
@@ -88,9 +92,18 @@ router.get('/reminders/due', requireActiveAdmin, async (req: Request, res: Respo
     `SELECT ce.*, p.name as party_name, p.phone as party_phone
      FROM calendar_events ce
      LEFT JOIN accounts p ON ce.party_account_id = p.id
-     WHERE ce.date_ad < ? AND ce.status = 'PENDING'
+     WHERE (ce.business_id = ? OR ce.business_id IS NULL)
+       AND ce.date_ad < ? AND ce.status = 'PENDING'
      ORDER BY ce.date_ad ASC LIMIT 20`,
-    [todayAd]
+    [businessId, todayAd]
+  );
+
+  const pendingCheques = await dbHelper.get(
+    `SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total
+     FROM calendar_events
+     WHERE (business_id = ? OR business_id IS NULL)
+       AND status = 'PENDING' AND event_type = 'CHEQUE_REMINDER'`,
+    [businessId]
   );
 
   res.json({
@@ -100,6 +113,10 @@ router.get('/reminders/due', requireActiveAdmin, async (req: Request, res: Respo
     dueToday,
     upcoming,
     overdue,
+    pendingCheques: {
+      count: Number(pendingCheques?.count) || 0,
+      total: Number(pendingCheques?.total) || 0
+    },
     totalPendingCount: dueToday.length + overdue.length
   });
 });
@@ -138,11 +155,13 @@ router.post('/events', requireActiveAdmin, async (req: Request, res: Response) =
     finalDateBs = adToBs(now);
   }
 
+  const businessId = req.businessId || 'BIZ-0001';
   const result = await dbHelper.run(
     `INSERT INTO calendar_events
-     (fiscal_year_id, event_type, title, description, date_ad, date_bs, amount, cheque_number, bank_name, party_account_id, status, related_document_type, related_document_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+     (business_id, fiscal_year_id, event_type, title, description, date_ad, date_bs, amount, cheque_number, bank_name, party_account_id, status, related_document_type, related_document_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
     [
+      businessId,
       fiscalYearId || null,
       eventType,
       title.trim(),
@@ -167,7 +186,11 @@ router.post('/events', requireActiveAdmin, async (req: Request, res: Response) =
 // PUT /api/calendar/events/:id
 router.put('/events/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const existing = await dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [id]);
+  const businessId = req.businessId || 'BIZ-0001';
+  const existing = await dbHelper.get(
+    'SELECT * FROM calendar_events WHERE id = ? AND (business_id = ? OR business_id IS NULL)',
+    [id, businessId]
+  );
   if (!existing) {
     res.status(404).json({ success: false, error: 'Calendar event not found.' });
     return;
@@ -196,7 +219,7 @@ router.put('/events/:id', requireActiveAdmin, async (req: Request, res: Response
     `UPDATE calendar_events
      SET title = ?, description = ?, status = ?, amount = ?, cheque_number = ?, bank_name = ?,
          date_ad = ?, date_bs = ?, updated_at = CURRENT_TIMESTAMP
-     WHERE id = ?`,
+     WHERE id = ? AND (business_id = ? OR business_id IS NULL)`,
     [
       title !== undefined ? title.trim() : existing.title,
       description !== undefined ? description.trim() : existing.description,
@@ -206,7 +229,8 @@ router.put('/events/:id', requireActiveAdmin, async (req: Request, res: Response
       bankName !== undefined ? bankName : existing.bank_name,
       finalDateAd,
       finalDateBs,
-      id
+      id,
+      businessId
     ]
   );
 
@@ -217,13 +241,20 @@ router.put('/events/:id', requireActiveAdmin, async (req: Request, res: Response
 // DELETE /api/calendar/events/:id
 router.delete('/events/:id', requireActiveAdmin, async (req: Request, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const existing = await dbHelper.get('SELECT * FROM calendar_events WHERE id = ?', [id]);
+  const businessId = req.businessId || 'BIZ-0001';
+  const existing = await dbHelper.get(
+    'SELECT * FROM calendar_events WHERE id = ? AND (business_id = ? OR business_id IS NULL)',
+    [id, businessId]
+  );
   if (!existing) {
     res.status(404).json({ success: false, error: 'Calendar event not found.' });
     return;
   }
 
-  await dbHelper.run('DELETE FROM calendar_events WHERE id = ?', [id]);
+  await dbHelper.run(
+    'DELETE FROM calendar_events WHERE id = ? AND (business_id = ? OR business_id IS NULL)',
+    [id, businessId]
+  );
   res.json({ success: true, message: 'Event deleted successfully.' });
 });
 

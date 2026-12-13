@@ -102,6 +102,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onNavigate }) => {
     fetchEvents();
   }, [activeFiscalYear]);
 
+  useEffect(() => {
+    const handleDataChanged = () => {
+      fetchEvents();
+    };
+    window.addEventListener('rsm_data_changed', handleDataChanged);
+    return () => window.removeEventListener('rsm_data_changed', handleDataChanged);
+  }, []);
+
   // Month navigation handlers
   const handlePrevMonth = () => {
     if (calendarMode === 'BS') {

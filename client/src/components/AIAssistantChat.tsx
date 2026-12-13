@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   AlertCircle,
+  Bell,
   BookOpen,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -90,6 +92,13 @@ const QUICK_PROMPTS: {
     prompt: 'यो हप्ताको बिक्री कस्तो छ? गत हप्तासँग तुलना गरेर तालिकामा देखाउनुहोस्।',
     icon: Languages,
     accent: 'bg-purple-50 text-purple-600 ring-purple-100',
+  },
+  {
+    label: 'Calendar & cheques',
+    caption: 'Pending events and due dates',
+    prompt: 'Check my calendar and give me all events and cheques pending with dates. Highlight anything overdue or due in the next 7 days.',
+    icon: CalendarDays,
+    accent: 'bg-amber-50 text-amber-600 ring-amber-100',
   },
   {
     label: 'Create a sales bill',
@@ -483,6 +492,8 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tools, setTools] = useState<AITool[]>([]);
+  const [dueReminders, setDueReminders] = useState<any>(null);
+  const [remindersDismissed, setRemindersDismissed] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [actionStates, setActionStates] = useState<
     Record<string, { status: ActionStatus; message?: string }>
@@ -510,8 +521,17 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
       loadConfig();
       loadSuggestions();
       loadTools();
+      loadDueReminders();
     }
   }, [isOpen, initialPage]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = window.setInterval(() => {
+      loadDueReminders(false);
+    }, 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [isOpen]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -626,6 +646,18 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
       }
     } catch (err) {
       console.error('[AI Assistant] Failed to load tools:', err);
+    }
+  };
+
+  const loadDueReminders = async (resetDismissed = true) => {
+    try {
+      const res = await api.get('/calendar/reminders/due');
+      if (res.success) {
+        setDueReminders(res);
+        if (resetDismissed) setRemindersDismissed(false);
+      }
+    } catch (err) {
+      console.error('[AI Assistant] Failed to load due reminders:', err);
     }
   };
 
@@ -885,6 +917,9 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
       }));
       showPopupAlert(successMessage, 'Success');
       window.dispatchEvent(new CustomEvent('rsm_data_changed', { detail: { action } }));
+      if (action.path.startsWith('/calendar/events')) {
+        loadDueReminders(false);
+      }
     } catch (err: any) {
       const message = err?.message || 'The action could not be completed.';
       setActionStates((prev) => ({
@@ -985,6 +1020,17 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   const hasApiKey = Boolean(config?.apiKey);
   const isConfigured = Boolean(config?.enabled && hasApiKey);
   const isOverlay = mode === 'overlay';
+
+  const overdueReminderCount = dueReminders?.overdue?.length || 0;
+  const dueTodayReminderCount = dueReminders?.dueToday?.length || 0;
+  const upcomingReminderCount = dueReminders?.upcoming?.length || 0;
+  const pendingChequeCount = dueReminders?.pendingCheques?.count || 0;
+  const pendingChequeTotal = dueReminders?.pendingCheques?.total || 0;
+  const reminderAttentionCount = overdueReminderCount + dueTodayReminderCount;
+  const showReminderBanner =
+    !remindersDismissed && Boolean(dueReminders) && reminderAttentionCount + upcomingReminderCount > 0;
+  const reminderPrompt =
+    'Check my calendar and give me all events and cheques pending with dates. Highlight anything overdue or due in the next 7 days.';
 
   const filteredConversations = useMemo(
     () =>
@@ -1215,6 +1261,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                   { icon: Package, text: 'Stock, low stock and top items' },
                   { icon: Users, text: 'Receivables, payables and overdue khatas' },
                   { icon: Wallet, text: 'Cash, bank and profit & loss' },
+                  { icon: CalendarDays, text: 'Calendar events, cheque reminders and due dates' },
                   { icon: Zap, text: 'Prepare invoices, receipts, edits and cancellations' },
                   { icon: BookOpen, text: 'How-to help for every RSM page' },
                   { icon: Languages, text: 'English, नेपाली and Roman Nepali' },
@@ -1378,6 +1425,68 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
               </div>
             </header>
 
+            {showReminderBanner && (
+              <div
+                className={`shrink-0 border-b px-2.5 py-2 sm:px-4 ${
+                  reminderAttentionCount > 0
+                    ? 'border-amber-200 bg-amber-50/90'
+                    : 'border-sky-200 bg-sky-50/90'
+                }`}
+              >
+                <div className="mx-auto flex max-w-3xl items-center gap-2">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                      reminderAttentionCount > 0
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-sky-100 text-sky-700'
+                    }`}
+                  >
+                    <Bell className="h-3.5 w-3.5" />
+                  </span>
+                  <p className="min-w-0 flex-1 text-[10.5px] leading-4 text-slate-700">
+                    {reminderAttentionCount > 0 ? (
+                      <>
+                        <span className="font-bold text-amber-800">Calendar reminder:</span>{' '}
+                        {overdueReminderCount > 0 && <>{overdueReminderCount} overdue</>}
+                        {overdueReminderCount > 0 && dueTodayReminderCount > 0 && ' · '}
+                        {dueTodayReminderCount > 0 && <>{dueTodayReminderCount} due today</>}
+                        {upcomingReminderCount > 0 && ` · ${upcomingReminderCount} in the next 7 days`}
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-bold text-sky-800">Upcoming:</span>{' '}
+                        {upcomingReminderCount} reminder(s) in the next 7 days
+                      </>
+                    )}
+                    {pendingChequeCount > 0 && (
+                      <span className="text-slate-500">
+                        {' '}
+                        · {pendingChequeCount} pending cheque(s), Rs{' '}
+                        {Number(pendingChequeTotal).toLocaleString('en-US')}
+                      </span>
+                    )}
+                  </p>
+                  <button
+                    onClick={() => usePrompt(reminderPrompt)}
+                    className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold text-white transition-colors ${
+                      reminderAttentionCount > 0
+                        ? 'bg-amber-600 hover:bg-amber-700'
+                        : 'bg-sky-600 hover:bg-sky-700'
+                    }`}
+                  >
+                    Review
+                  </button>
+                  <button
+                    onClick={() => setRemindersDismissed(true)}
+                    className="shrink-0 rounded-md p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+                    aria-label="Dismiss reminder"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Messages */}
             <div
               ref={messagesContainerRef}
@@ -1430,7 +1539,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                     </div>
 
                     <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
-                      {['Sales', 'Inventory', 'Khatas', 'VAT', 'P&L', 'Create / edit', 'Nepali'].map((chip) => (
+                      {['Sales', 'Inventory', 'Khatas', 'VAT', 'P&L', 'Calendar', 'Create / edit', 'Nepali'].map((chip) => (
                         <span
                           key={chip}
                           className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-medium text-slate-500"

@@ -336,10 +336,11 @@ DATA RULES
 - Interpret dates in Nepal time (Asia/Kathmandu). Users may give AD or BS dates.
 - Amounts are NPR. If a tool fails or returns no rows, say so plainly and suggest the matching report page.
 - Do not mention internal tool names in the reply. Say "from your ERP data".
+- Calendar: call get_calendar_events for any question about events, cheque reminders, payment dues, tasks or due dates. Always include the date, days until/overdue, amount, cheque number, bank and party. If anything is overdue or due within 7 days, start with a clear reminder warning.
 
 WRITE ACTIONS
 - You can prepare creates, updates, cancellations and deletes for business records. The user must confirm every write in the chat card; nothing is written automatically.
-- Before proposing any write, call get_write_capabilities. Resolve names to exact IDs with search tools (search_items, search_accounts, search_sales_invoices, search_purchase_invoices, search_vouchers, search_financial_notes, get_sales_invoice, get_purchase_invoice, get_master_options). Never guess IDs, quantities or prices.
+- Before proposing any write, call get_write_capabilities. Resolve names to exact IDs with search tools (search_items, search_accounts, search_sales_invoices, search_purchase_invoices, search_vouchers, search_financial_notes, get_sales_invoice, get_purchase_invoice, get_calendar_events, get_master_options). Never guess IDs, quantities or prices.
 - Use propose_erp_action with method, path, body and a clear summary. After it succeeds, tell the user what is ready and ask them to review and click Confirm. Never say "done", "posted" or "created" before confirmation. Do not paste the raw action JSON in the reply; the confirmation card shows the details.
 - If the user types "confirm", "yes" or "do it" in the message, do not claim it is executed. Tell them to click the Confirm button on the action card.
 - If details are missing, ask for the minimum missing fields (customer/supplier, item, quantity, price, date, payment mode). Do not invent them.
@@ -362,6 +363,37 @@ You are answering inside the authenticated business workspace; all tool results 
         properties: {},
       },
     }, this.handleGetBusinessContext.bind(this));
+
+    this.registerTool({
+      name: 'get_calendar_events',
+      description: 'Read calendar events, cheque reminders, payment dues and tasks. Use mode "pending" for every pending item including overdue, "due" for today plus the next N days, or "range" for explicit dates. Returns dates, days until/overdue, cheque details, party names and totals.',
+      parameters: {
+        type: 'object',
+        properties: {
+          mode: {
+            type: 'string',
+            enum: ['pending', 'due', 'range'],
+            description: 'pending = all pending including overdue; due = today + daysAhead; range = startDateAd..endDateAd',
+            default: 'pending',
+          },
+          startDateAd: { type: 'string', description: 'Range start (AD) YYYY-MM-DD' },
+          endDateAd: { type: 'string', description: 'Range end (AD) YYYY-MM-DD' },
+          daysAhead: { type: 'number', description: 'Days ahead for mode due', default: 7 },
+          status: {
+            type: 'string',
+            enum: ['PENDING', 'CLEARED', 'BOUNCED', 'CANCELLED', 'ALL'],
+            description: 'Default PENDING for pending/due modes, ALL for range',
+          },
+          eventType: {
+            type: 'string',
+            enum: ['CHEQUE_REMINDER', 'PAYMENT_DUE', 'TASK', 'CUSTOM_EVENT', 'ALL'],
+            description: 'Optional event type filter',
+          },
+          titleContains: { type: 'string', description: 'Optional text search in title/description' },
+          limit: { type: 'number', description: 'Maximum events to return', default: 100 },
+        },
+      },
+    }, this.handleGetCalendarEvents.bind(this));
 
     this.registerTool({
       name: 'get_write_capabilities',
@@ -1247,6 +1279,7 @@ You are answering inside the authenticated business workspace; all tool results 
     prompt += `\nTimezone: Asia/Kathmandu`;
     prompt += `\nCurrency: NPR (Nepalese Rupee)`;
     prompt += `\nProvider: ${this.config?.provider || 'unknown'} / ${this.config?.model || 'unknown'}`;
+    prompt += `\n\nCALENDAR RULES: For any question about events, cheque reminders, payment dues, tasks or due dates, call get_calendar_events. Include each date, days until/overdue, amount, cheque number, bank and party. If anything is overdue or due within 7 days, open with a clear reminder warning. Calendar writes use propose_erp_action on /calendar/events and still require confirmation.`;
     return prompt;
   }
 
@@ -1306,6 +1339,22 @@ You are answering inside the authenticated business workspace; all tool results 
         };
       }
 
+      const reminders = await dbHelper.get(
+        `SELECT COUNT(*) AS pending_count,
+                COALESCE(SUM(CASE WHEN event_type = 'CHEQUE_REMINDER' THEN 1 ELSE 0 END), 0) AS cheque_count,
+                COALESCE(SUM(CASE WHEN event_type = 'CHEQUE_REMINDER' THEN amount ELSE 0 END), 0) AS cheque_total,
+                MIN(date_ad) AS next_due
+         FROM calendar_events
+         WHERE (business_id = ? OR business_id IS NULL) AND status = 'PENDING'`,
+        [businessId]
+      );
+      const overdueReminders = await dbHelper.get(
+        `SELECT COUNT(*) AS c
+         FROM calendar_events
+         WHERE (business_id = ? OR business_id IS NULL) AND status = 'PENDING' AND date_ad < ?`,
+        [businessId, today.ad]
+      );
+
       const lines = [
         'CURRENT BUSINESS SNAPSHOT (live, read-only):',
         `- Business: ${business?.name || businessId}${business?.business_type ? ` (${business.business_type})` : ''}`,
@@ -1314,6 +1363,7 @@ You are answering inside the authenticated business workspace; all tool results 
         `- Active fiscal year: ${fiscalYear ? `${fiscalYear.name} (ID ${fiscalYear.id}, ${fiscalYear.start_date_ad} to ${fiscalYear.end_date_ad})` : 'not configured'}`,
         `- Active accounts: ${Number(counts?.account_count) || 0}; active items: ${Number(counts?.item_count) || 0}`,
         `- Posted sales invoices: ${Number(counts?.sales_invoice_count) || 0}; posted purchase invoices: ${Number(counts?.purchase_invoice_count) || 0}`,
+        `- Calendar: ${Number(reminders?.pending_count) || 0} pending reminders/cheques (${Number(reminders?.cheque_count) || 0} cheques, NPR ${Number(reminders?.cheque_total || 0).toLocaleString('en-US')}); ${Number(overdueReminders?.c) || 0} overdue; earliest pending ${reminders?.next_due || 'none'}`,
       ];
 
       if (fiscalYear) {
@@ -1472,6 +1522,118 @@ You are answering inside the authenticated business workspace; all tool results 
           fiscalYears,
           counts,
           note: 'fiscalYearId is optional on all tools; omit it to use the active fiscal year.',
+        },
+      };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+
+  private async handleGetCalendarEvents(args: any, context: { userId: number; businessId: string }): Promise<FunctionCallResult> {
+    try {
+      const { getCurrentDatePair } = await import('./nepaliDate');
+      const today = getCurrentDatePair();
+      const mode = ['pending', 'due', 'range'].includes(String(args.mode || 'pending'))
+        ? String(args.mode || 'pending')
+        : 'pending';
+      const limit = Math.min(Math.max(Number(args.limit) || 100, 1), 300);
+      const defaultStatus = mode === 'range' ? 'ALL' : 'PENDING';
+      const status = String(args.status || defaultStatus).toUpperCase();
+
+      let where = 'WHERE (ce.business_id = ? OR ce.business_id IS NULL)';
+      const params: any[] = [context.businessId];
+
+      if (status !== 'ALL') {
+        where += ' AND ce.status = ?';
+        params.push(status);
+      }
+      if (args.eventType && String(args.eventType).toUpperCase() !== 'ALL') {
+        where += ' AND ce.event_type = ?';
+        params.push(String(args.eventType).toUpperCase());
+      }
+      if (args.titleContains) {
+        where += ' AND (LOWER(ce.title) LIKE ? OR LOWER(COALESCE(ce.description, \'\')) LIKE ?)';
+        const term = `%${String(args.titleContains).toLowerCase()}%`;
+        params.push(term, term);
+      }
+
+      let startDateAd: string | undefined;
+      let endDateAd: string | undefined;
+      if (mode === 'range') {
+        if (args.startDateAd) startDateAd = String(args.startDateAd);
+        if (args.endDateAd) endDateAd = String(args.endDateAd);
+      } else if (mode === 'due') {
+        const daysAhead = Math.min(Math.max(Number(args.daysAhead) || 7, 1), 90);
+        startDateAd = today.ad;
+        const base = new Date(`${today.ad}T00:00:00Z`);
+        base.setUTCDate(base.getUTCDate() + daysAhead);
+        endDateAd = base.toISOString().slice(0, 10);
+      }
+
+      if (startDateAd) {
+        where += ' AND ce.date_ad >= ?';
+        params.push(startDateAd);
+      }
+      if (endDateAd) {
+        where += ' AND ce.date_ad <= ?';
+        params.push(endDateAd);
+      }
+
+      const rows = await dbHelper.all(
+        `SELECT ce.*, p.name AS party_name, p.phone AS party_phone
+         FROM calendar_events ce
+         LEFT JOIN accounts p ON ce.party_account_id = p.id
+         ${where}
+         ORDER BY ce.date_ad ASC, ce.id ASC
+         LIMIT ?`,
+        [...params, limit]
+      );
+
+      const todayMs = Date.parse(`${today.ad}T00:00:00Z`);
+      const events = rows.map((row: any) => {
+        const eventMs = Date.parse(`${row.date_ad}T00:00:00Z`);
+        const daysUntil = Number.isFinite(eventMs) ? Math.round((eventMs - todayMs) / 86400000) : null;
+        const urgency =
+          daysUntil === null
+            ? 'unknown'
+            : daysUntil < 0
+              ? 'overdue'
+              : daysUntil === 0
+                ? 'due_today'
+                : daysUntil <= 7
+                  ? 'due_soon'
+                  : 'upcoming';
+        return {
+          ...row,
+          amount: Number(row.amount) || 0,
+          isCheque: row.event_type === 'CHEQUE_REMINDER',
+          daysUntil,
+          urgency,
+        };
+      });
+
+      const pending = events.filter((event: any) => event.status === 'PENDING');
+      const cheques = pending.filter((event: any) => event.isCheque);
+      const summary = {
+        total: events.length,
+        pendingCount: pending.length,
+        chequeCount: cheques.length,
+        chequeTotal: cheques.reduce((sum: number, event: any) => sum + event.amount, 0),
+        overdueCount: pending.filter((event: any) => event.urgency === 'overdue').length,
+        dueTodayCount: pending.filter((event: any) => event.urgency === 'due_today').length,
+        dueSoonCount: pending.filter((event: any) => event.urgency === 'due_soon').length,
+        earliestPendingDate: pending[0]?.date_ad || null,
+        nextUpcomingDate: pending.find((event: any) => Number(event.daysUntil) >= 0)?.date_ad || null,
+      };
+
+      return {
+        success: true,
+        data: {
+          today,
+          mode,
+          filters: { status, eventType: args.eventType || 'ALL', startDateAd: startDateAd || null, endDateAd: endDateAd || null },
+          summary,
+          events,
         },
       };
     } catch (err: any) {
@@ -1651,7 +1813,38 @@ You are answering inside the authenticated business workspace; all tool results 
             action: 'create_calendar_event',
             method: 'POST',
             path: '/calendar/events',
-            body: { eventType: 'CUSTOM_EVENT', title: '', dateAd: 'YYYY-MM-DD', amount: 0, partyAccountId: 0, description: '' },
+            body: {
+              eventType: 'CHEQUE_REMINDER',
+              title: 'Lumbini Pustak cheque clearance',
+              description: '',
+              dateAd: 'YYYY-MM-DD',
+              amount: 0,
+              chequeNumber: '',
+              bankName: '',
+              partyAccountId: 0,
+            },
+            note: 'eventType can be CHEQUE_REMINDER, PAYMENT_DUE, TASK or CUSTOM_EVENT. New events start as PENDING. Find party account IDs with search_accounts.',
+          },
+          {
+            action: 'update_calendar_event',
+            method: 'PUT',
+            path: '/calendar/events/{id}',
+            body: {
+              status: 'CLEARED',
+              title: 'Optional',
+              amount: 0,
+              chequeNumber: '',
+              bankName: '',
+              dateAd: 'YYYY-MM-DD',
+            },
+            note: 'status can be PENDING, CLEARED, BOUNCED or CANCELLED. Use get_calendar_events to find the event ID. Omitted fields stay unchanged.',
+          },
+          {
+            action: 'delete_calendar_event',
+            method: 'DELETE',
+            path: '/calendar/events/{id}',
+            body: {},
+            note: 'Prefer marking CLEARED or CANCELLED instead of deleting a cheque reminder.',
           },
           {
             action: 'create_business_document',
@@ -1742,6 +1935,13 @@ You are answering inside the authenticated business workspace; all tool results 
 
     if (method === 'POST' && ['/sales', '/purchases', '/vouchers', '/financial-notes'].includes(path) && !enriched.idempotencyKey) {
       enriched.idempotencyKey = `ai-${actionId}`;
+    }
+
+    if (path === '/calendar/events' && enriched.eventType) {
+      enriched.eventType = String(enriched.eventType).toUpperCase();
+    }
+    if (/^\/calendar\/events\/\d+$/.test(path) && enriched.status) {
+      enriched.status = String(enriched.status).toUpperCase();
     }
 
     // Return endpoints expect lineTotal from the client; derive it when the
@@ -1899,6 +2099,12 @@ You are answering inside the authenticated business workspace; all tool results 
     if (body.voucherType) addReference('Voucher type', String(body.voucherType));
     if (body.paymentMode) addReference('Payment mode', String(body.paymentMode));
     if (body.paymentMethod) addReference('Payment method', String(body.paymentMethod));
+    if (body.title && path.startsWith('/calendar/events')) addReference('Title', String(body.title));
+    if (body.status && path.startsWith('/calendar/events')) addReference('Status', String(body.status).toUpperCase());
+    if (body.dateAd || body.dateBs) addReference('Date', String(body.dateAd || body.dateBs));
+    if (body.amount) addReference('Amount', `Rs ${Number(body.amount).toLocaleString('en-US')}`);
+    if (body.chequeNumber) addReference('Cheque no.', String(body.chequeNumber));
+    if (body.bankName) addReference('Bank', String(body.bankName));
 
     if (Array.isArray(body.items)) {
       for (let index = 0; index < body.items.length; index++) {
@@ -1972,6 +2178,23 @@ You are answering inside the authenticated business workspace; all tool results 
       if (record) addReference('Record', record.label);
     }
 
+    const calendarMatch = path.match(/^\/calendar\/events\/(\d+)$/);
+    if (calendarMatch) {
+      const event = await dbHelper.get(
+        `SELECT title, date_ad, status, amount, cheque_number
+         FROM calendar_events
+         WHERE id = ? AND (business_id = ? OR business_id IS NULL)`,
+        [calendarMatch[1], businessId]
+      );
+      if (event) {
+        addReference(
+          'Calendar event',
+          `${event.title} • ${event.date_ad} • ${event.status}${Number(event.amount) > 0 ? ` • Rs ${Number(event.amount).toLocaleString('en-US')}` : ''}`
+        );
+        if (event.cheque_number) addReference('Cheque no.', String(event.cheque_number));
+      }
+    }
+
     if (method === 'POST' && ['/sales', '/purchases'].includes(path)) {
       warnings.push(
         body.status === 'DRAFT'
@@ -1993,6 +2216,9 @@ You are answering inside the authenticated business workspace; all tool results 
     }
     if (method === 'DELETE') {
       warnings.push('Deleting a record used in transactions can fail. Prefer marking it inactive where possible.');
+    }
+    if (path.startsWith('/calendar/events')) {
+      warnings.push('This changes your calendar, cheque reminder or payment-due list.');
     }
     if (path === '/settings') {
       warnings.push('This changes business-wide settings.');
@@ -2091,6 +2317,16 @@ You are answering inside the authenticated business workspace; all tool results 
       if (!String(body.name || '').trim()) return 'Item name is required.';
       if (!body.item_group_id && !body.itemGroupId) return 'item_group_id is required.';
       if (!body.unit_id && !body.unitId) return 'unit_id is required.';
+    }
+
+    if (path === '/calendar/events' && method === 'POST') {
+      if (!String(body.title || '').trim()) return 'Event title is required.';
+    }
+
+    if (/^\/calendar\/events\/\d+$/.test(path) && method === 'PUT' && body.status) {
+      if (!['PENDING', 'CLEARED', 'BOUNCED', 'CANCELLED'].includes(String(body.status).toUpperCase())) {
+        return 'Calendar status must be PENDING, CLEARED, BOUNCED or CANCELLED.';
+      }
     }
 
     return null;

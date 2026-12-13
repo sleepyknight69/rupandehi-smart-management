@@ -63,7 +63,7 @@ npm run dev
 4. Set **Provider** to `DeepSeek`, keep model `deepseek-flash`
 5. Paste the key → click **Test & Save** → tick **Enable AI Staff** → **Save**
 
-The assistant answers live ERP questions such as *"Who owes me the most money?"*, *"Which items are low on stock?"*, or *"What were my sales this week?"* — with tables, insights and a practical next step. Ask in English, नेपाली, or Roman Nepali and it replies in the same language.
+The assistant answers live ERP questions such as *"Who owes me the most money?"*, *"Which items are low on stock?"*, *"Check my calendar and show pending cheques with dates"*, or *"What were my sales this week?"* — with tables, insights and a practical next step. If a calendar reminder is overdue or due soon, the AI panel shows a reminder banner when it opens. Ask in English, नेपाली, or Roman Nepali and it replies in the same language.
 
 It can also prepare sales invoices, purchases, receipts, payments, returns, account/item changes and cancellations. Every write appears as a confirmation card in the chat; nothing is posted until you click **Confirm**. Auth, user management, master-admin, backup/restore, email sending and AI configuration changes are intentionally blocked.
 
