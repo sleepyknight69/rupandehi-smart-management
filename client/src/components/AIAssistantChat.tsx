@@ -961,7 +961,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
         ...prev,
         [action.id]: { status: 'done', message: successMessage },
       }));
-      showPopupAlert(successMessage, 'Success');
+      showPopupAlert(successMessage, 'Success', 'success');
       window.dispatchEvent(new CustomEvent('rsm_data_changed', { detail: { action } }));
       if (action.path.startsWith('/calendar/events')) {
         loadDueReminders(false);
@@ -1036,7 +1036,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
       setIsSavingConfig(true);
       await persistConfig(configDraft);
       setShowConfig(false);
-      showPopupAlert('AI staff settings saved', 'Success');
+      showPopupAlert('AI staff settings saved', 'Success', 'success');
     } catch (err: any) {
       showPopupAlert(err.message || 'Failed to save config', 'Error');
     } finally {
@@ -1050,7 +1050,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
       await persistConfig(configDraft);
       const res = await api.ai.testConnection();
       if (res.success) {
-        showPopupAlert(`Connection successful! Latency: ${res.latencyMs}ms`, 'Success');
+        showPopupAlert(`Connection successful! Latency: ${res.latencyMs}ms`, 'Success', 'success');
       } else {
         showPopupAlert(res.error || 'Connection failed', 'Error');
       }

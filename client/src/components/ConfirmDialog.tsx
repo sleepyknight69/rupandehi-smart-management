@@ -130,19 +130,32 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [isDialogOpen]);
 
+  // Focus only when a dialog opens. This must NOT depend on inputValue,
+  // otherwise every keystroke would re-focus and re-select the field.
   useEffect(() => {
     if (!dialog) return;
 
     const timer = window.setTimeout(() => {
       if (dialog.input) {
         inputRef.current?.focus();
-        if (inputRef.current instanceof HTMLInputElement) inputRef.current.select();
+        if (
+          inputRef.current instanceof HTMLInputElement &&
+          dialog.input.type !== 'password'
+        ) {
+          inputRef.current.select();
+        }
       } else if ((dialog.tone || 'danger') === 'danger') {
         cancelButtonRef.current?.focus();
       } else {
         confirmButtonRef.current?.focus();
       }
     }, 80);
+
+    return () => window.clearTimeout(timer);
+  }, [dialog]);
+
+  useEffect(() => {
+    if (!dialog) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -164,10 +177,7 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
 
     window.addEventListener('keydown', handleKeyDown, true);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('keydown', handleKeyDown, true);
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [dialog, cancel, accept]);
 
   const value: ConfirmContextValue = { confirm, prompt };

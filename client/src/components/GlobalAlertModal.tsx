@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AlertTriangle, Info, XCircle, Check } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle, Check } from 'lucide-react';
 import { AlertDetails } from '../services/alert';
 
 export const GlobalAlertModal: React.FC = () => {
@@ -32,6 +32,7 @@ export const GlobalAlertModal: React.FC = () => {
 
   if (!alert) return null;
 
+  const isSuccess = alert.type === 'success';
   const isWarning = alert.type === 'warning';
   const isInfo = alert.type === 'info';
 
@@ -51,14 +52,18 @@ export const GlobalAlertModal: React.FC = () => {
         <div className="flex justify-center">
           <div
             className={`w-14 h-14 rounded-full flex items-center justify-center ${
-              isInfo
+              isSuccess
+                ? 'bg-emerald-100 text-emerald-600'
+                : isInfo
                 ? 'bg-blue-100 text-blue-600'
                 : isWarning
                 ? 'bg-amber-100 text-amber-600'
                 : 'bg-rose-100 text-rose-600'
             }`}
           >
-            {isInfo ? (
+            {isSuccess ? (
+              <CheckCircle2 className="w-7 h-7" />
+            ) : isInfo ? (
               <Info className="w-7 h-7" />
             ) : isWarning ? (
               <AlertTriangle className="w-7 h-7" />
@@ -84,7 +89,11 @@ export const GlobalAlertModal: React.FC = () => {
             type="button"
             autoFocus
             onClick={() => setAlert(null)}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-rsm-600 hover:bg-rsm-700 active:bg-rsm-800 rounded-lg shadow-sm transition-colors cursor-pointer"
+            className={`w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white rounded-lg shadow-sm transition-colors cursor-pointer ${
+              isSuccess
+                ? 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800'
+                : 'bg-rsm-600 hover:bg-rsm-700 active:bg-rsm-800'
+            }`}
           >
             <Check className="w-4 h-4" />
             <span>OK, Understood</span>

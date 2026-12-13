@@ -122,10 +122,10 @@ export const ItemsList: React.FC<ItemsListProps> = ({ onNavigate }) => {
           showPopupAlert(
             `Item "${item.name}" has transaction history and was deactivated instead of deleted.`,
             'Item Deactivated',
-            'info'
+            'success'
           );
         } else {
-          showPopupAlert(`Item "${item.name}" was permanently deleted.`, 'Item Deleted', 'info');
+          showPopupAlert(`Item "${item.name}" was permanently deleted.`, 'Item Deleted', 'success');
         }
         fetchItems();
       } else {

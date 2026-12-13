@@ -1,7 +1,7 @@
 export interface AlertDetails {
   title?: string;
   message: string;
-  type?: 'error' | 'warning' | 'info';
+  type?: 'error' | 'warning' | 'info' | 'success';
 }
 
 /**
@@ -153,16 +153,22 @@ export function getFriendlyErrorMessage(err: any): string {
 export function showPopupAlert(
   message: string,
   title: string = 'Notice',
-  type: 'error' | 'warning' | 'info' = 'error'
+  type?: 'error' | 'warning' | 'info' | 'success'
 ): void {
   if (typeof window !== 'undefined') {
     const friendlyMessage = getFriendlyErrorMessage(message);
+    const resolvedType =
+      type ||
+      (/success|saved|deleted|created|updated|completed|verified|sent|restored|cleared|posted|added|removed/i.test(title)
+        ? 'success'
+        : 'error');
+
     window.dispatchEvent(
       new CustomEvent('rsm_popup_alert', {
         detail: {
           title,
           message: friendlyMessage,
-          type
+          type: resolvedType
         }
       })
     );

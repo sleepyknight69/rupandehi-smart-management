@@ -124,10 +124,10 @@ export const AccountsList: React.FC<AccountsListProps> = ({
           showPopupAlert(
             `Account "${account.name}" has transaction history and was deactivated instead of deleted.`,
             'Account Deactivated',
-            'info'
+            'success'
           );
         } else {
-          showPopupAlert(`Account "${account.name}" was permanently deleted.`, 'Account Deleted', 'info');
+          showPopupAlert(`Account "${account.name}" was permanently deleted.`, 'Account Deleted', 'success');
         }
         fetchAccounts();
       } else {
