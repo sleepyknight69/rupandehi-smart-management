@@ -99,9 +99,15 @@ Setup:
 Behaviour:
 
 - The photo is resized in the browser, sent to the server, and not stored.
-- The server extracts the party, bill number, date, items, quantity, rate and totals.
-- Scanned items are matched to the item catalog and the party is matched to suppliers/customers.
-- Unmatched lines are shown with an amber warning; pick the catalog item before saving.
-- If the bill's printed total does not match the scanned lines, a warning is shown.
+- The server extracts the party, address, PAN, bill number, BS/AD date, payment mode, item name, quantity, UoM, rate, discount %, gross amount, net amount, subtotal, trade discount and total.
+- The prompt is format-agnostic. It reads printed labels, so it works with different supplier layouts (including the Dream Publication style `Qty | Uom | Rate | Dis.% | Net Amount` table).
+- **Trade discounts are never deducted twice.** If the line discounts and the printed trade discount describe the same discount, the lines are pre-filled with the discounted rate and the bill-level discount is left at zero. If the bill has only a bill-level trade discount, it is applied once as the invoice discount.
+- Items are matched against the Item Master with grade, class, subject and edition awareness. A Grade 11 book will not match a Grade 12 book, and a 2082 edition will not match a 2083 edition.
+- When several similar items exist, the scanner shows up to three suggestions with a match score. Select the correct one before saving.
+- If no item exists, use **Create new item from this line** inside the scanner. It pre-fills the item name, unit, purchase rate and purchase discount, and prevents creating an exact duplicate.
+- Suppliers/customers are matched by **PAN first**, then by name. If the party does not exist, use the create button in the scanner to add it with the extracted name, address, phone and PAN.
+- Missing or uncertain fields are highlighted. Payment mode is shown exactly as printed; when a bill prints `Cash/Credit` (or nothing), RSM does **not** guess and asks you to choose the settlement when saving.
+- Total, quantity, rate and discount are validated. A warning appears if the printed total does not match the lines.
+- A possible duplicate invoice is detected by supplier + bill number. You must explicitly confirm that it is a different bill before the form can be filled.
 - For returns, the scanned quantities prefill the return table; change them to the actual quantity being returned.
 - Gemini's free tier may use uploaded images to improve Google products. For sensitive bills use a paid key, or test with non-sensitive bills first.

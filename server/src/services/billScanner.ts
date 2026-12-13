@@ -2,6 +2,8 @@ import { dbHelper } from '../db/connection';
 import { bsToAd, isValidBsDate } from './nepaliDate';
 
 export type BillScanKind = 'purchase' | 'sale' | 'purchaseReturn' | 'saleReturn';
+export type MatchConfidence = 'HIGH' | 'MEDIUM' | 'LOW' | 'NONE';
+export type DiscountMode = 'LINE' | 'INVOICE' | 'MIXED' | 'NONE';
 
 const KINDS: BillScanKind[] = ['purchase', 'sale', 'purchaseReturn', 'saleReturn'];
 
@@ -11,19 +13,44 @@ export interface VisionConfig {
   apiKey: string;
 }
 
+export interface ItemSuggestion {
+  itemId: number;
+  name: string;
+  code: string;
+  score: number;
+  edition: string | null;
+  gradeClass: string | null;
+}
+
 export interface ScannedLine {
   rawName: string;
   name: string;
+  nameEnglish: string | null;
   code: string | null;
   itemId: number | null;
   unitId: number | null;
   unitSymbol: string | null;
   quantity: number;
   rate: number;
+  grossAmount: number;
+  discountPct: number;
+  discountAmount: number;
+  netAmount: number;
+  /** Kept as an alias of netAmount for backward compatibility. */
   amount: number;
   matched: boolean;
   matchScore: number;
+  matchConfidence: MatchConfidence;
+  suggestions: ItemSuggestion[];
   catalogPrice: number;
+}
+
+export interface DuplicateInvoice {
+  id: number;
+  number: string;
+  dateAd: string | null;
+  total: number;
+  partyName: string | null;
 }
 
 export interface ScannedBill {
@@ -31,20 +58,28 @@ export interface ScannedBill {
   partyName: string | null;
   partyId: number | null;
   partyMatched: boolean;
+  partyMatchMethod: 'PAN' | 'NAME' | 'NONE';
   partyAddress: string | null;
   partyPhone: string | null;
   partyPan: string | null;
   billNo: string | null;
   dateAd: string | null;
   dateBs: string | null;
+  paymentMode: string | null;
+  paymentModeAmbiguous: boolean;
   items: ScannedLine[];
+  grossSubtotal: number;
+  /** Net after line discounts, before any invoice-level trade discount. */
   subtotal: number;
-  discount: number;
+  tradeDiscount: number;
+  discountMode: DiscountMode;
   vat: number;
   total: number;
   totalMatches: boolean;
+  duplicateInvoice: DuplicateInvoice | null;
   matchedDocumentId: number | null;
   matchedDocumentNumber: string | null;
+  missingFields: string[];
   confidence: number | null;
   warnings: string[];
   meta: {
@@ -63,6 +98,12 @@ interface CatalogItem {
   purchase_price: number;
   selling_price: number;
   mrp: number;
+  edition: string | null;
+  grade_class: string | null;
+  subject: string | null;
+  language: string | null;
+  publisher: string | null;
+  isbn: string | null;
 }
 
 interface CatalogAccount {
@@ -77,12 +118,36 @@ interface CatalogAccount {
 }
 
 const round2 = (value: number) => Math.round((Number(value) || 0) * 100) / 100;
-
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export function isBillScanKind(value: unknown): value is BillScanKind {
   return typeof value === 'string' && KINDS.includes(value as BillScanKind);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Text normalization and fuzzy matching                                       */
+/* -------------------------------------------------------------------------- */
+
+const TOKEN_ALIASES: Record<string, string> = {
+  gr: 'grade',
+  std: 'grade',
+  standard: 'grade',
+  class: 'grade',
+  edn: 'edition',
+  ed: 'edition',
+  phy: 'physics',
+  chem: 'chemistry',
+  maths: 'mathematics',
+  math: 'mathematics',
+  eng: 'english',
+  nep: 'nepali',
+  sci: 'science',
+  opt: 'optional',
+  pcs: '',
+  pc: '',
+  nos: '',
+  pkg: '',
+};
 
 function normalizeText(value: string | null | undefined): string {
   return String(value || '')
@@ -90,6 +155,14 @@ function normalizeText(value: string | null | undefined): string {
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function canonicalize(value: string | null | undefined): string {
+  return normalizeText(value)
+    .split(' ')
+    .map((token) => (Object.prototype.hasOwnProperty.call(TOKEN_ALIASES, token) ? TOKEN_ALIASES[token] : token))
+    .filter(Boolean)
+    .join(' ');
 }
 
 function levenshtein(a: string, b: string): number {
@@ -115,8 +188,8 @@ function levenshtein(a: string, b: string): number {
 }
 
 function textSimilarity(a: string, b: string): number {
-  const left = normalizeText(a);
-  const right = normalizeText(b);
+  const left = canonicalize(a);
+  const right = canonicalize(b);
   if (!left || !right) return 0;
   if (left === right) return 1;
 
@@ -148,6 +221,75 @@ function bestTextScore(candidate: string, targets: Array<string | null | undefin
   }
   return best;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Grade, edition and subject awareness                                        */
+/* -------------------------------------------------------------------------- */
+
+function extractGrade(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const text = canonicalize(value);
+
+  const explicit = text.match(/\bgrade\s*(\d{1,2})\b/);
+  if (explicit) return explicit[1];
+
+  const reversed = text.match(/\b(\d{1,2})\s*grade\b/);
+  if (reversed) return reversed[1];
+
+  // A grade field stored as "12" or "Grade-12".
+  const onlyNumber = text.match(/^(\d{1,2})$/);
+  return onlyNumber ? onlyNumber[1] : null;
+}
+
+function extractEdition(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const text = canonicalize(value);
+  // Matches "2082", "2082ed", "2082 edition", etc.
+  const match = text.match(/(?:^|\D)(20\d{2})(?!\d)/);
+  return match ? match[1] : null;
+}
+
+const SUBJECT_WORDS = [
+  'physics',
+  'chemistry',
+  'mathematics',
+  'english',
+  'nepali',
+  'science',
+  'accountancy',
+  'accounting',
+  'economics',
+  'social',
+  'computer',
+  'hindi',
+  'sanskrit',
+  'health',
+  'population',
+  'optional',
+];
+
+function extractSubjects(value: string | null | undefined): string[] {
+  if (!value) return [];
+  const tokens = new Set(canonicalize(value).split(' ').filter(Boolean));
+  return SUBJECT_WORDS.filter((subject) => tokens.has(subject));
+}
+
+function itemGrade(item: CatalogItem): string | null {
+  return extractGrade(item.grade_class) || extractGrade(`${item.name} ${item.alias || ''}`);
+}
+
+function itemEdition(item: CatalogItem): string | null {
+  return extractEdition(item.edition) || extractEdition(item.name);
+}
+
+function itemSubjects(item: CatalogItem): string[] {
+  const fromFields = extractSubjects(`${item.subject || ''} ${item.name} ${item.alias || ''}`);
+  return Array.from(new Set(fromFields));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Vision provider configuration and call                                      */
+/* -------------------------------------------------------------------------- */
 
 function normalizeEndpoint(endpoint: string): string {
   let value = (endpoint || '').trim().replace(/\/+$/, '');
@@ -206,16 +348,29 @@ function buildPrompt(kind: BillScanKind): string {
 
 CONTEXT: ${kindHint[kind]}
 
-RULES:
-1. Return ONLY one valid JSON object. No markdown, no code fences, no explanation.
-2. Never invent items. Only include lines that are actually printed on the bill.
-3. Convert Devanagari digits (० १ २ ३ ४ ५ ६ ७ ८ ९) to normal digits.
-4. Numbers must be plain JSON numbers without commas, currency symbols, or text.
-5. Copy item names exactly as printed. If the printed name is in Nepali, also provide a short English or romanised version in nameEnglish.
-6. If quantity is missing, use 1. If rate is missing but amount is present, compute rate = amount / quantity. If amount is missing but rate is present, compute amount = rate * quantity.
-7. billDateAd must be in YYYY-MM-DD only when the bill clearly shows an AD (Gregorian) date. If the date is Bikram Sambat, put the printed value in billDateBs and leave billDateAd null. Never guess dates.
-8. confidence is a number from 0 to 1 describing how sure you are that the extraction is correct.
-9. discount and vat are amounts in NPR, not percentages. If the bill prints only a percentage, put the computed NPR amount.
+The bill may come from ANY Nepali publisher, distributor or supplier. Different suppliers use different layouts, so read the printed labels instead of assuming a fixed format. Never hardcode or assume a specific company name.
+
+COMMON ROW FORMAT (but not the only one):
+Product description | Qty | Uom | Rate | Dis.% | Net Amount
+
+CALCULATION RULES:
+1. grossAmount = quantity * rate (the rate printed before discount).
+2. discountAmount = grossAmount * discountPct / 100 when a discount percentage is printed.
+3. netAmount = grossAmount - discountAmount. The printed "Net Amount" or "Amount" is normally this net value.
+4. Some invoices print a GROSS SUBTOTAL, a separate TRADE DISCOUNT, and a TOTAL that is ALREADY after the trade discount. In that case the line net amounts and the trade discount describe the same discount. Return both, and never subtract the discount twice.
+5. If the printed rate is already net of discount and no discount column exists, set discountPct to 0 and grossAmount = netAmount.
+6. If a bill-level discount is printed but no per-line discount exists, put it in tradeDiscount and leave per-line discountPct at 0.
+
+GENERAL RULES:
+7. Return ONLY one valid JSON object. No markdown, no code fences, no explanation.
+8. Never invent items. Only include lines actually printed on the bill.
+9. Convert Devanagari digits (० १ २ ३ ४ ५ ६ ७ ८ ९) to normal digits.
+10. Numbers must be plain JSON numbers without commas, currency symbols or text.
+11. Copy item names exactly as printed. If the printed name is in Nepali, also provide a short English or romanised version in nameEnglish. Keep grade/class and edition details in the name.
+12. If quantity is missing use 1. If rate is missing but netAmount is present, compute a best-effort rate. If netAmount is missing but rate is present, compute it.
+13. billDateAd must be YYYY-MM-DD only when the bill clearly shows an AD (Gregorian) date. If the date is Bikram Sambat, put the printed value in billDateBs and leave billDateAd null. Never guess dates.
+14. paymentModeText must copy exactly what is printed (Cash, Credit, Cash/Credit, नगद, उधार, etc.). If both cash and credit are printed, or it is blank, set paymentModeAmbiguous to true. NEVER guess cash or credit.
+15. confidence is a number from 0 to 1 describing how sure you are that the extraction is correct.
 
 Return this exact shape:
 {
@@ -226,6 +381,8 @@ Return this exact shape:
   "billNo": string | null,
   "billDateAd": string | null,
   "billDateBs": string | null,
+  "paymentModeText": string | null,
+  "paymentModeAmbiguous": boolean,
   "items": [
     {
       "name": string,
@@ -234,11 +391,13 @@ Return this exact shape:
       "quantity": number,
       "unit": string | null,
       "rate": number,
-      "amount": number
+      "discountPct": number,
+      "grossAmount": number | null,
+      "netAmount": number | null
     }
   ],
-  "subtotal": number | null,
-  "discount": number | null,
+  "grossSubtotal": number | null,
+  "tradeDiscount": number | null,
   "vat": number | null,
   "total": number | null,
   "confidence": number
@@ -350,6 +509,10 @@ async function callVisionModel(
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/* Value helpers                                                               */
+/* -------------------------------------------------------------------------- */
+
 function toNumber(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string') {
@@ -366,31 +529,65 @@ function toStringOrNull(value: unknown): string | null {
   return text && text.toLowerCase() !== 'null' ? text : null;
 }
 
+function normalizePan(value: unknown): string {
+  return String(value || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+}
+
+function parseDateParts(
+  text: string,
+  minYear: number,
+  maxYear: number
+): { year: number; month: number; day: number } | null {
+  let year = 0;
+  let month = 0;
+  let day = 0;
+
+  const yearFirst = text.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (yearFirst) {
+    year = Number(yearFirst[1]);
+    month = Number(yearFirst[2]);
+    day = Number(yearFirst[3]);
+  } else {
+    // Nepali bills often print DD/MM/YYYY (e.g. 31/02/2083).
+    const dayFirst = text.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+    if (dayFirst) {
+      day = Number(dayFirst[1]);
+      month = Number(dayFirst[2]);
+      year = Number(dayFirst[3]);
+    }
+  }
+
+  if (!year || year < minYear || year > maxYear) return null;
+  if (month < 1 || month > 12 || day < 1 || day > 32) return null;
+  return { year, month, day };
+}
+
 function parseBillDate(adRaw: unknown, bsRaw: unknown): { dateAd: string | null; dateBs: string | null } {
   const adText = toStringOrNull(adRaw);
   const bsText = toStringOrNull(bsRaw);
 
   if (adText) {
-    const match = adText.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-    if (match) {
-      const year = Number(match[1]);
-      if (year >= 1990 && year <= 2099) {
-        const value = `${year}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
-        const parsed = new Date(`${value}T00:00:00Z`);
-        if (!Number.isNaN(parsed.getTime())) return { dateAd: value, dateBs: null };
+    const parts = parseDateParts(adText, 1990, 2099);
+    if (parts) {
+      const value = `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+      const parsed = new Date(`${value}T00:00:00Z`);
+      if (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.getUTCFullYear() === parts.year &&
+        parsed.getUTCMonth() + 1 === parts.month &&
+        parsed.getUTCDate() === parts.day
+      ) {
+        return { dateAd: value, dateBs: null };
       }
     }
   }
 
   if (bsText) {
-    const match = bsText.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-    if (match) {
-      const year = Number(match[1]);
-      if (year >= 2070 && year <= 2100) {
-        const value = `${year}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
-        if (isValidBsDate(value)) {
-          return { dateAd: bsToAd(value), dateBs: value };
-        }
+    const parts = parseDateParts(bsText, 2070, 2100);
+    if (parts) {
+      const value = `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+      if (isValidBsDate(value)) {
+        return { dateAd: bsToAd(value), dateBs: value };
       }
     }
   }
@@ -402,10 +599,15 @@ function kindUsesSupplier(kind: BillScanKind): boolean {
   return kind === 'purchase' || kind === 'purchaseReturn';
 }
 
+/* -------------------------------------------------------------------------- */
+/* Catalog and matching                                                        */
+/* -------------------------------------------------------------------------- */
+
 async function loadCatalog(businessId: string): Promise<{ items: CatalogItem[]; accounts: CatalogAccount[] }> {
   const items = await dbHelper.all<CatalogItem>(
     `SELECT i.id, i.code, i.name, i.alias, i.unit_id, u.symbol AS unit_symbol,
-            i.purchase_price, i.selling_price, i.mrp
+            i.purchase_price, i.selling_price, i.mrp,
+            i.edition, i.grade_class, i.subject, i.language, i.publisher, i.isbn
      FROM items i
      LEFT JOIN units u ON i.unit_id = u.id
      WHERE i.is_active = 1`
@@ -445,10 +647,20 @@ function accountMatchesKind(account: CatalogAccount, kind: BillScanKind): boolea
 function matchAccount(
   accounts: CatalogAccount[],
   partyName: string | null,
+  partyPan: string | null,
   kind: BillScanKind
-): { account: CatalogAccount | null; score: number } {
+): { account: CatalogAccount | null; score: number; method: 'PAN' | 'NAME' | 'NONE' } {
+  const pan = normalizePan(partyPan);
+  if (pan) {
+    const panMatches = accounts.filter((account) => normalizePan(account.pan_number) === pan);
+    if (panMatches.length > 0) {
+      const preferred = panMatches.find((account) => accountMatchesKind(account, kind)) || panMatches[0];
+      return { account: preferred, score: 1, method: 'PAN' };
+    }
+  }
+
   const name = toStringOrNull(partyName);
-  if (!name) return { account: null, score: 0 };
+  if (!name) return { account: null, score: 0, method: 'NONE' };
 
   let best: CatalogAccount | null = null;
   let bestScore = 0;
@@ -462,8 +674,15 @@ function matchAccount(
     }
   }
 
-  if (!best || bestScore < 0.6) return { account: null, score: bestScore };
-  return { account: best, score: bestScore };
+  if (!best || bestScore < 0.6) return { account: null, score: bestScore, method: 'NONE' };
+  return { account: best, score: bestScore, method: 'NAME' };
+}
+
+interface ItemMatch {
+  item: CatalogItem | null;
+  score: number;
+  confidence: MatchConfidence;
+  suggestions: ItemSuggestion[];
 }
 
 function matchItem(
@@ -472,30 +691,89 @@ function matchItem(
   englishName: string | null,
   code: string | null,
   kind: BillScanKind
-): { item: CatalogItem | null; score: number } {
+): ItemMatch {
   const names = [rawName, englishName].filter(Boolean) as string[];
-  if (names.length === 0) return { item: null, score: 0 };
-
-  let best: CatalogItem | null = null;
-  let bestScore = 0;
-
-  for (const item of items) {
-    const score = Math.max(
-      ...names.map((name) => bestTextScore(name, [item.name, item.alias]))
-    );
-    if (code && item.code && normalizeText(code) === normalizeText(item.code)) {
-      best = item;
-      bestScore = 1;
-      break;
-    }
-    if (score > bestScore) {
-      best = item;
-      bestScore = score;
-    }
+  if (names.length === 0) {
+    return { item: null, score: 0, confidence: 'NONE', suggestions: [] };
   }
 
-  if (!best || bestScore < 0.62) return { item: null, score: bestScore };
-  return { item: best, score: bestScore };
+  const scannedGrade = extractGrade(names.join(' '));
+  const scannedEdition = extractEdition(names.join(' '));
+  const scannedSubjects = extractSubjects(names.join(' '));
+  const normalizedCode = code ? normalizeText(code) : '';
+
+  const scored: Array<{ item: CatalogItem; score: number }> = [];
+
+  for (const item of items) {
+    if (normalizedCode && item.code && normalizeText(item.code) === normalizedCode) {
+      scored.push({ item, score: 1 });
+      continue;
+    }
+
+    const catalogGrade = itemGrade(item);
+    if (scannedGrade && catalogGrade && scannedGrade !== catalogGrade) {
+      continue; // Never match a different grade/class.
+    }
+
+    const catalogEdition = itemEdition(item);
+    if (scannedEdition && catalogEdition && scannedEdition !== catalogEdition) {
+      continue; // Never match a different edition/year.
+    }
+
+    const catalogSubjects = itemSubjects(item);
+    if (
+      scannedSubjects.length > 0 &&
+      catalogSubjects.length > 0 &&
+      !scannedSubjects.some((subject) => catalogSubjects.includes(subject))
+    ) {
+      continue; // Never match a different subject.
+    }
+
+    let score = Math.max(...names.map((name) => bestTextScore(name, [item.name, item.alias])));
+
+    if (scannedGrade && catalogGrade) score += 0.06;
+    else if (scannedGrade || catalogGrade) score -= 0.04;
+
+    if (scannedEdition && catalogEdition) score += 0.05;
+    else if (scannedEdition || catalogEdition) score -= 0.06;
+
+    if (scannedSubjects.length > 0 && catalogSubjects.length > 0) score += 0.04;
+
+    scored.push({ item, score: clamp(score, 0, 1) });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+
+  const best = scored[0] || null;
+  const second = scored[1] || null;
+  const bestScore = best ? best.score : 0;
+  const isAmbiguous = Boolean(second && bestScore - second.score < 0.02);
+
+  const suggestions: ItemSuggestion[] = scored
+    .filter((entry) => entry.score >= 0.45)
+    .slice(0, 3)
+    .map((entry) => ({
+      itemId: entry.item.id,
+      name: entry.item.name,
+      code: entry.item.code,
+      score: round2(entry.score),
+      edition: itemEdition(entry.item),
+      gradeClass: itemGrade(entry.item),
+    }));
+
+  let confidence: MatchConfidence = 'NONE';
+  if (bestScore >= 0.8 && !isAmbiguous) confidence = 'HIGH';
+  else if (bestScore >= 0.66) confidence = 'MEDIUM';
+  else if (bestScore >= 0.5) confidence = 'LOW';
+
+  const selected = confidence === 'HIGH' ? best?.item || null : null;
+
+  return {
+    item: selected,
+    score: round2(bestScore),
+    confidence: selected ? 'HIGH' : confidence,
+    suggestions,
+  };
 }
 
 function catalogPriceFor(item: CatalogItem | null, kind: BillScanKind): number {
@@ -506,43 +784,78 @@ function catalogPriceFor(item: CatalogItem | null, kind: BillScanKind): number {
   return round2(item.mrp || item.selling_price || 0);
 }
 
-async function matchDocument(
+/* -------------------------------------------------------------------------- */
+/* Duplicate invoice detection                                                 */
+/* -------------------------------------------------------------------------- */
+
+async function findDuplicateInvoice(
   businessId: string,
   kind: BillScanKind,
   billNo: string | null,
   partyId: number | null
-): Promise<{ id: number | null; number: string | null }> {
+): Promise<DuplicateInvoice | null> {
   const number = toStringOrNull(billNo);
-  if (!number) return { id: null, number: null };
+  if (!number || !partyId) return null;
 
   try {
     if (kindUsesSupplier(kind)) {
       const row = await dbHelper.get<any>(
-        `SELECT id, purchase_number
-         FROM purchase_invoices
-         WHERE (business_id = ? OR business_id IS NULL)
-           AND (LOWER(purchase_number) = LOWER(?) OR LOWER(COALESCE(supplier_bill_no, '')) = LOWER(?))
-         ORDER BY id DESC
+        `SELECT p.id, p.purchase_number, p.date_ad, p.total_amount, a.name AS party_name
+         FROM purchase_invoices p
+         LEFT JOIN accounts a ON p.supplier_account_id = a.id
+         WHERE (p.business_id = ? OR p.business_id IS NULL)
+           AND p.supplier_account_id = ?
+           AND (
+             REPLACE(REPLACE(LOWER(TRIM(COALESCE(p.supplier_bill_no, ''))), ' ', ''), '-', '') =
+             REPLACE(REPLACE(LOWER(TRIM(?)), ' ', ''), '-', '')
+             OR
+             REPLACE(REPLACE(LOWER(TRIM(p.purchase_number)), ' ', ''), '-', '') =
+             REPLACE(REPLACE(LOWER(TRIM(?)), ' ', ''), '-', '')
+           )
+         ORDER BY p.id DESC
          LIMIT 1`,
-        [businessId, number, number]
+        [businessId, partyId, number, number]
       );
-      return row ? { id: row.id, number: row.purchase_number } : { id: null, number: null };
+      return row
+        ? {
+            id: row.id,
+            number: row.purchase_number,
+            dateAd: row.date_ad || null,
+            total: round2(toNumber(row.total_amount)),
+            partyName: row.party_name || null,
+          }
+        : null;
     }
 
     const row = await dbHelper.get<any>(
-      `SELECT id, invoice_number
-       FROM sales_invoices
-       WHERE (business_id = ? OR business_id IS NULL)
-         AND LOWER(invoice_number) = LOWER(?)
-       ORDER BY id DESC
+      `SELECT s.id, s.invoice_number, s.date_ad, s.total_amount, a.name AS party_name
+       FROM sales_invoices s
+       LEFT JOIN accounts a ON s.customer_account_id = a.id
+       WHERE (s.business_id = ? OR s.business_id IS NULL)
+         AND s.customer_account_id = ?
+         AND REPLACE(REPLACE(LOWER(TRIM(s.invoice_number)), ' ', ''), '-', '') =
+             REPLACE(REPLACE(LOWER(TRIM(?)), ' ', ''), '-', '')
+       ORDER BY s.id DESC
        LIMIT 1`,
-      [businessId, number]
+      [businessId, partyId, number]
     );
-    return row ? { id: row.id, number: row.invoice_number } : { id: null, number: null };
+    return row
+      ? {
+          id: row.id,
+          number: row.invoice_number,
+          dateAd: row.date_ad || null,
+          total: round2(toNumber(row.total_amount)),
+          partyName: row.party_name || null,
+        }
+      : null;
   } catch {
-    return { id: null, number: null };
+    return null;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Main scan                                                                   */
+/* -------------------------------------------------------------------------- */
 
 export async function scanBillImage(input: {
   businessId: string;
@@ -555,22 +868,32 @@ export async function scanBillImage(input: {
   const raw = await callVisionModel(input.config, input.imageBase64, input.mimeType, input.kind);
 
   const warnings: string[] = [];
+  const missingFields: string[] = [];
   const { items: catalogItems, accounts } = await loadCatalog(input.businessId);
 
   const partyName = toStringOrNull(raw?.partyName);
-  const partyMatch = matchAccount(accounts, partyName, input.kind);
-  if (partyName && !partyMatch.account) {
+  const partyPan = toStringOrNull(raw?.partyPan);
+  const partyMatch = matchAccount(accounts, partyName, partyPan, input.kind);
+
+  const partyLabel = kindUsesSupplier(input.kind) ? 'Supplier' : 'Customer';
+  if (!partyName) {
+    missingFields.push(`${partyLabel} name`);
+  } else if (!partyMatch.account) {
+    missingFields.push(`${partyLabel} account match`);
     warnings.push(
-      `${kindUsesSupplier(input.kind) ? 'Supplier' : 'Customer'} "${partyName}" was not found in your accounts. Select it manually before saving.`
+      `${partyLabel} "${partyName}" was not found in your accounts. Create or select it before saving.`
     );
   }
 
   const rawItems: any[] = Array.isArray(raw?.items) ? raw.items : [];
   if (rawItems.length === 0) {
+    missingFields.push('Line items');
     warnings.push('No line items were detected on this bill. You can add them manually.');
   }
 
   const lines: ScannedLine[] = [];
+  let lineDiscountTotal = 0;
+  let grossTotal = 0;
 
   for (const rawItem of rawItems) {
     const rawName = toStringOrNull(rawItem?.name) || toStringOrNull(rawItem?.nameEnglish) || '';
@@ -578,82 +901,208 @@ export async function scanBillImage(input: {
 
     const englishName = toStringOrNull(rawItem?.nameEnglish);
     const code = toStringOrNull(rawItem?.code);
-    const quantity = Math.max(0, round2(toNumber(rawItem?.quantity)));
+    const quantityRaw = round2(toNumber(rawItem?.quantity));
+    const rateRaw = round2(toNumber(rawItem?.rate));
+
     const itemMatch = matchItem(catalogItems, rawName, englishName, code, input.kind);
     const catalogPrice = catalogPriceFor(itemMatch.item, input.kind);
 
-    let rate = round2(toNumber(rawItem?.rate));
-    let amount = round2(toNumber(rawItem?.amount));
+    const quantity = quantityRaw > 0 ? quantityRaw : 1;
+    let rate = rateRaw;
 
-    const safeQty = quantity > 0 ? quantity : 1;
-    if (rate <= 0 && amount > 0) rate = round2(amount / safeQty);
-    if (amount <= 0 && rate > 0) amount = round2(rate * safeQty);
+    let gross = round2(toNumber(rawItem?.grossAmount));
+    if (quantity > 0 && rate > 0) gross = round2(quantity * rate);
+    if (gross <= 0) gross = round2(toNumber(rawItem?.netAmount) + toNumber(rawItem?.discountAmount));
+
+    let discountPct = round2(toNumber(rawItem?.discountPct));
+    let discountAmount = round2(toNumber(rawItem?.discountAmount));
+    let net = round2(toNumber(rawItem?.netAmount));
+
+    // Resolve the gross rate first, so a catalog fallback price can still receive
+    // the printed discount.
+    if (rate <= 0 && gross > 0 && quantity > 0) rate = round2(gross / quantity);
     if (rate <= 0) rate = catalogPrice;
-    if (amount <= 0) amount = round2(rate * safeQty);
+    if (gross <= 0 && rate > 0) gross = round2(rate * quantity);
+
+    // Some suppliers print the rate after discount even when a discount % is shown.
+    // If qty × rate already equals the printed net, rebuild the gross rate so the
+    // discount is not applied twice.
+    if (discountPct > 0 && discountPct < 100 && net > 0 && rate > 0 && quantity > 0) {
+      const rateTimesQty = round2(quantity * rate);
+      if (Math.abs(rateTimesQty - net) <= Math.max(1, net * 0.01)) {
+        gross = round2(net / (1 - discountPct / 100));
+        rate = round2(gross / quantity);
+        warnings.push(
+          `Line "${rawName}": the printed rate looks like a net rate. The gross rate was recalculated as NPR ${rate.toFixed(2)} so the discount is applied only once.`
+        );
+      }
+    }
+
+    if (discountPct > 0 && gross > 0) {
+      discountAmount = round2(gross * (discountPct / 100));
+    } else if (discountAmount > 0 && gross > 0) {
+      discountPct = round2((discountAmount / gross) * 100);
+    }
+
+    // If the bill only printed a net amount, derive the missing discount so the
+    // purchase/sales entry can reproduce the same net total.
+    if (discountPct <= 0 && discountAmount <= 0 && net > 0 && gross > net) {
+      discountAmount = round2(gross - net);
+      discountPct = round2((discountAmount / gross) * 100);
+    }
+
+    if (net <= 0) net = round2(gross - discountAmount);
+
+    const computedNet = round2(gross - discountAmount);
+    if (net > 0 && Math.abs(net - computedNet) > Math.max(1, gross * 0.01)) {
+      warnings.push(
+        `Line "${rawName}" net amount NPR ${net.toFixed(2)} does not match qty × rate − discount (NPR ${computedNet.toFixed(2)}). Check it.`
+      );
+    }
+    if (Math.abs(net - computedNet) <= Math.max(1, gross * 0.01)) {
+      net = computedNet;
+    }
 
     if (!itemMatch.item) {
-      warnings.push(`Item "${rawName}" is not in the catalog. Match or add it before saving.`);
+      if (itemMatch.suggestions.length > 0) {
+        warnings.push(
+          `Item "${rawName}" has ${itemMatch.suggestions.length} possible catalog match(es). Choose the correct one.`
+        );
+      } else {
+        warnings.push(`Item "${rawName}" is not in the catalog. Match or create it before saving.`);
+      }
     }
+
+    grossTotal = round2(grossTotal + gross);
+    lineDiscountTotal = round2(lineDiscountTotal + discountAmount);
 
     lines.push({
       rawName,
       name: itemMatch.item?.name || englishName || rawName,
+      nameEnglish: englishName,
       code: itemMatch.item?.code || code,
       itemId: itemMatch.item?.id || null,
       unitId: itemMatch.item?.unit_id ?? null,
-      unitSymbol: itemMatch.item?.unit_symbol ?? null,
-      quantity: safeQty,
+      unitSymbol: itemMatch.item?.unit_symbol ?? toStringOrNull(rawItem?.unit),
+      quantity,
       rate,
-      amount,
+      grossAmount: gross,
+      discountPct,
+      discountAmount,
+      netAmount: net,
+      amount: net,
       matched: Boolean(itemMatch.item),
-      matchScore: round2(itemMatch.score),
+      matchScore: itemMatch.score,
+      matchConfidence: itemMatch.confidence,
+      suggestions: itemMatch.suggestions,
       catalogPrice,
     });
   }
 
-  const computedSubtotal = round2(lines.reduce((sum, line) => sum + line.amount, 0));
-  const extractedSubtotal = round2(toNumber(raw?.subtotal));
-  const discount = round2(toNumber(raw?.discount));
+  const netSubtotal = round2(lines.reduce((sum, line) => sum + line.netAmount, 0));
+  const extractedGrossSubtotal = round2(toNumber(raw?.grossSubtotal));
+  const extractedTradeDiscount = round2(toNumber(raw?.tradeDiscount) || toNumber(raw?.discount));
   const vat = round2(toNumber(raw?.vat));
   const extractedTotal = round2(toNumber(raw?.total));
 
-  const total = extractedTotal > 0 ? extractedTotal : round2(computedSubtotal - discount + vat);
-  const expectedTotal = round2(computedSubtotal - discount + vat);
+  const grossSubtotal = extractedGrossSubtotal > 0 ? extractedGrossSubtotal : grossTotal;
+  const tradeDiscount = extractedTradeDiscount;
+
+  let discountMode: DiscountMode = 'NONE';
+  if (lineDiscountTotal > 0 && tradeDiscount > 0) {
+    discountMode =
+      Math.abs(lineDiscountTotal - tradeDiscount) <= Math.max(1, netSubtotal * 0.01) ? 'LINE' : 'MIXED';
+  } else if (lineDiscountTotal > 0) {
+    discountMode = 'LINE';
+  } else if (tradeDiscount > 0) {
+    discountMode = 'INVOICE';
+  }
+
+  if (discountMode === 'MIXED') {
+    warnings.push(
+      'The bill has both line discounts and a separate trade discount that do not match. Check whether the trade discount is already included in the line rates.'
+    );
+  }
+
+  const invoiceDiscount = discountMode === 'INVOICE' ? tradeDiscount : 0;
+  const expectedTotal = round2(netSubtotal - invoiceDiscount + vat);
+  const total = extractedTotal > 0 ? extractedTotal : expectedTotal;
   const totalMatches =
-    extractedTotal <= 0 ? true : Math.abs(extractedTotal - expectedTotal) <= Math.max(2, expectedTotal * 0.02);
+    extractedTotal <= 0
+      ? true
+      : Math.abs(extractedTotal - expectedTotal) <= Math.max(2, Math.abs(expectedTotal) * 0.02);
 
   if (!totalMatches && extractedTotal > 0) {
     warnings.push(
-      `Bill total NPR ${extractedTotal.toFixed(2)} does not match the scanned lines (NPR ${expectedTotal.toFixed(2)}). Check the quantity and rate.`
+      `Bill total NPR ${extractedTotal.toFixed(2)} does not match the scanned lines (NPR ${expectedTotal.toFixed(2)}). Check quantity, rate and discount.`
     );
   }
 
   const { dateAd, dateBs } = parseBillDate(raw?.billDateAd, raw?.billDateBs);
   if (!dateAd) {
+    missingFields.push('Bill date');
     warnings.push('Bill date could not be read. Set the date manually.');
   }
 
-  const document = await matchDocument(input.businessId, input.kind, toStringOrNull(raw?.billNo), partyMatch.account?.id ?? null);
+  const billNo = toStringOrNull(raw?.billNo);
+  if (!billNo) {
+    missingFields.push('Bill number');
+    warnings.push('Bill number could not be read. Enter it manually to detect duplicates.');
+  }
+
+  const rawPaymentMode = toStringOrNull(raw?.paymentModeText ?? raw?.paymentMode);
+  const paymentLower = (rawPaymentMode || '').toLowerCase();
+  const hasCash = paymentLower.includes('cash') || paymentLower.includes('नगद');
+  const hasCredit = paymentLower.includes('credit') || paymentLower.includes('उधार');
+  const paymentModeAmbiguous =
+    raw?.paymentModeAmbiguous === true || !rawPaymentMode || (hasCash && hasCredit);
+
+  if (paymentModeAmbiguous) {
+    missingFields.push('Payment mode (cash or credit)');
+  }
+
+  const existingInvoice =
+    billNo && partyMatch.account
+      ? await findDuplicateInvoice(input.businessId, input.kind, billNo, partyMatch.account.id)
+      : null;
+
+  const isReturnScan = input.kind === 'purchaseReturn' || input.kind === 'saleReturn';
+  // For a return scan, finding the original bill is expected, not a duplicate.
+  const duplicateInvoice = isReturnScan ? null : existingInvoice;
+  const matchedOriginal = isReturnScan ? existingInvoice : null;
+
+  if (duplicateInvoice) {
+    warnings.push(
+      `Possible duplicate: bill ${billNo} from ${partyMatch.account?.name || partyLabel} already exists as ${duplicateInvoice.number}.`
+    );
+  }
 
   return {
     kind: input.kind,
     partyName,
     partyId: partyMatch.account?.id ?? null,
     partyMatched: Boolean(partyMatch.account),
+    partyMatchMethod: partyMatch.method,
     partyAddress: partyMatch.account?.address ?? toStringOrNull(raw?.partyAddress),
     partyPhone: partyMatch.account?.phone ?? toStringOrNull(raw?.partyPhone),
-    partyPan: partyMatch.account?.pan_number ?? toStringOrNull(raw?.partyPan),
-    billNo: toStringOrNull(raw?.billNo),
+    partyPan: partyMatch.account?.pan_number ?? partyPan,
+    billNo,
     dateAd,
     dateBs,
+    paymentMode: rawPaymentMode,
+    paymentModeAmbiguous,
     items: lines,
-    subtotal: extractedSubtotal > 0 ? extractedSubtotal : computedSubtotal,
-    discount,
+    grossSubtotal,
+    subtotal: netSubtotal,
+    tradeDiscount,
+    discountMode,
     vat,
     total,
     totalMatches,
-    matchedDocumentId: document.id,
-    matchedDocumentNumber: document.number,
+    duplicateInvoice,
+    matchedDocumentId: matchedOriginal?.id ?? duplicateInvoice?.id ?? null,
+    matchedDocumentNumber: matchedOriginal?.number ?? duplicateInvoice?.number ?? null,
+    missingFields: Array.from(new Set(missingFields)),
     confidence: Number.isFinite(Number(raw?.confidence)) ? clamp(Number(raw?.confidence), 0, 1) : null,
     warnings: Array.from(new Set(warnings)),
     meta: {

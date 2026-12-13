@@ -238,15 +238,15 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
     alias,
     print_name,
     group_id,
-    opening_balance,
-    opening_balance_type,
+    opening_balance = req.body.openingBalance,
+    opening_balance_type = req.body.openingBalanceType,
     address,
     country,
-    contact_person,
+    contact_person = req.body.contactPerson,
     phone,
     whatsapp_number,
     email,
-    pan_number,
+    pan_number = req.body.panNumber,
     bank_name,
     bank_account_number,
     notes,
@@ -275,6 +275,26 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   if (existing) {
     res.status(400).json({ success: false, error: `An account named '${name}' already exists.` });
     return;
+  }
+
+  const normalizedPan = String(pan_number || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+  if (normalizedPan) {
+    const panExisting = await dbHelper.get<{ id: number; name: string }>(
+      `SELECT id, name
+       FROM accounts
+       WHERE (business_id = ? OR business_id IS NULL)
+         AND REPLACE(REPLACE(UPPER(COALESCE(pan_number, '')), ' ', ''), '-', '') = ?
+       LIMIT 1`,
+      [businessId, normalizedPan]
+    );
+    if (panExisting) {
+      res.status(409).json({
+        success: false,
+        error: `An account with PAN ${pan_number} already exists: ${panExisting.name}. Use that account instead of creating a duplicate.`,
+        existingAccountId: panExisting.id
+      });
+      return;
+    }
   }
 
   const now = new Date().toISOString();

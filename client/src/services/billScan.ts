@@ -1,20 +1,46 @@
 import { api } from './api';
 
 export type BillScanKind = 'purchase' | 'sale' | 'purchaseReturn' | 'saleReturn';
+export type MatchConfidence = 'HIGH' | 'MEDIUM' | 'LOW' | 'NONE';
+export type DiscountMode = 'LINE' | 'INVOICE' | 'MIXED' | 'NONE';
+
+export interface ItemSuggestion {
+  itemId: number;
+  name: string;
+  code: string;
+  score: number;
+  edition: string | null;
+  gradeClass: string | null;
+}
 
 export interface ScannedBillLine {
   rawName: string;
   name: string;
+  nameEnglish: string | null;
   code: string | null;
   itemId: number | null;
   unitId: number | null;
   unitSymbol: string | null;
   quantity: number;
   rate: number;
+  grossAmount: number;
+  discountPct: number;
+  discountAmount: number;
+  netAmount: number;
   amount: number;
   matched: boolean;
   matchScore: number;
+  matchConfidence: MatchConfidence;
+  suggestions: ItemSuggestion[];
   catalogPrice: number;
+}
+
+export interface DuplicateInvoice {
+  id: number;
+  number: string;
+  dateAd: string | null;
+  total: number;
+  partyName: string | null;
 }
 
 export interface ScannedBill {
@@ -22,20 +48,27 @@ export interface ScannedBill {
   partyName: string | null;
   partyId: number | null;
   partyMatched: boolean;
+  partyMatchMethod: 'PAN' | 'NAME' | 'NONE';
   partyAddress: string | null;
   partyPhone: string | null;
   partyPan: string | null;
   billNo: string | null;
   dateAd: string | null;
   dateBs: string | null;
+  paymentMode: string | null;
+  paymentModeAmbiguous: boolean;
   items: ScannedBillLine[];
+  grossSubtotal: number;
   subtotal: number;
-  discount: number;
+  tradeDiscount: number;
+  discountMode: DiscountMode;
   vat: number;
   total: number;
   totalMatches: boolean;
+  duplicateInvoice: DuplicateInvoice | null;
   matchedDocumentId: number | null;
   matchedDocumentNumber: string | null;
+  missingFields: string[];
   confidence: number | null;
   warnings: string[];
   meta: {

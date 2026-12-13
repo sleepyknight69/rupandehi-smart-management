@@ -305,9 +305,18 @@ export const PurchaseReturnEntry: React.FC<PurchaseReturnEntryProps> = ({ onNavi
       (u) => u.symbol?.toLowerCase().includes('pc') || u.name?.toLowerCase().includes('piece')
     );
 
+    const invoiceScale =
+      bill.discountMode === 'INVOICE' && bill.grossSubtotal > 0
+        ? Math.max(0, 1 - bill.tradeDiscount / bill.grossSubtotal)
+        : 1;
+
     const mappedRows: PurchaseReturnRow[] = bill.items.map((line, index) => {
       const quantity = line.quantity > 0 ? line.quantity : 1;
-      const unitPrice = line.rate > 0 ? line.rate : line.catalogPrice || 0;
+      const lineNet =
+        line.netAmount > 0
+          ? roundMoney(line.netAmount * invoiceScale)
+          : roundMoney(quantity * (line.rate > 0 ? line.rate : line.catalogPrice || 0) * (1 - line.discountPct / 100) * invoiceScale);
+      const unitPrice = quantity > 0 ? roundMoney(lineNet / quantity) : line.rate;
 
       return {
         id: `scan-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
@@ -320,7 +329,7 @@ export const PurchaseReturnEntry: React.FC<PurchaseReturnEntryProps> = ({ onNavi
         unitPrice,
         discountType: '%',
         discountValue: 0,
-        lineTotal: roundMoney(quantity * unitPrice),
+        lineTotal: lineNet,
       };
     });
 
@@ -863,6 +872,16 @@ export const PurchaseReturnEntry: React.FC<PurchaseReturnEntryProps> = ({ onNavi
         parties={scanPartyOptions}
         hasExistingData={rows.some((row) => row.itemId > 0 || Boolean(row.name))}
         onApply={handleApplyScannedBill}
+        onItemCreated={(item) =>
+          setCatalogItems((previous: any[]) =>
+            previous.some((entry) => entry.id === item.id) ? previous : [...previous, item]
+          )
+        }
+        onPartyCreated={(account) =>
+          setSuppliers((previous) =>
+            previous.some((entry) => entry.id === account.id) ? previous : [...previous, account]
+          )
+        }
       />
 
       {/* Quick Party Modal */}

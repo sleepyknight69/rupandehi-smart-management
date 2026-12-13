@@ -290,7 +290,7 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
     name,
     alias,
     print_name,
-    item_type,
+    item_type = (req.body as any).itemType,
     item_group_id,
     unit_id,
     isbn,
@@ -301,15 +301,15 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
     subject,
     grade_class,
     description,
-    purchase_price,
-    selling_price,
-    mrp,
+    purchase_price = (req.body as any).purchasePrice,
+    selling_price = (req.body as any).sellingPrice,
+    mrp = (req.body as any).mrp,
     min_selling_price,
-    default_sales_discount_pct,
-    default_purchase_discount_pct,
+    default_sales_discount_pct = (req.body as any).defaultSalesDiscountPct ?? (req.body as any).default_sales_discount_percent,
+    default_purchase_discount_pct = (req.body as any).defaultPurchaseDiscountPct ?? (req.body as any).default_purchase_discount_percent,
     tax_category,
-    opening_qty,
-    opening_value,
+    opening_qty = (req.body as any).openingStockQty,
+    opening_value = (req.body as any).openingValue,
     fiscalYearId
   } = req.body;
 
@@ -344,7 +344,8 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const now = new Date().toISOString();
   const fyId = parseInt(fiscalYearId, 10) || 1;
   const opQty = parseFloat(opening_qty) || 0;
-  const opVal = parseFloat(opening_value) || 0;
+  const openingRate = parseFloat((req.body as any).openingStockRate) || 0;
+  const opVal = parseFloat(opening_value) || opQty * openingRate;
   const opUnitCost = opQty > 0 ? roundMoney(opVal / opQty) : (parseFloat(purchase_price) || 0);
 
   const rawType = (item_type || 'book').toString().trim().toLowerCase();
@@ -354,12 +355,41 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
   const normalizedTaxCat = (rawTax === 'TAXABLE' || rawTax === 'VAT_13') ? 'VAT_13' : 'EXEMPT';
 
   const normalizedGradeClass = grade_class || (req.body as any).class_grade || null;
+  const inferredGradeClass =
+    normalizedGradeClass ||
+    (String(name).match(/(?:grade|class)\s*[-:]?\s*(\d{1,2})\b/i) || [])[1] ||
+    null;
+  const inferredEdition =
+    edition ||
+    (String(name).match(/\b(20\d{2})(?:\s*(?:ed|edition))?\b/i) || [])[1] ||
+    null;
   const salesDisc = (req.body as any).default_sales_discount_percent !== undefined
     ? parseFloat((req.body as any).default_sales_discount_percent)
     : (parseFloat(default_sales_discount_pct) || 0);
   const purchDisc = (req.body as any).default_purchase_discount_percent !== undefined
     ? parseFloat((req.body as any).default_purchase_discount_percent)
     : (parseFloat(default_purchase_discount_pct) || 0);
+
+  // Prevent duplicate items created from a scanned bill. Same name + edition + grade
+  // is treated as the same product; the user should reuse the existing item.
+  const duplicateName = await dbHelper.get<{ id: number; code: string; name: string }>(
+    `SELECT id, code, name
+     FROM items
+     WHERE (business_id = ? OR business_id IS NULL)
+       AND LOWER(TRIM(name)) = LOWER(TRIM(?))
+       AND LOWER(TRIM(COALESCE(edition, ''))) = LOWER(TRIM(COALESCE(?, '')))
+       AND LOWER(TRIM(COALESCE(grade_class, ''))) = LOWER(TRIM(COALESCE(?, '')))
+     LIMIT 1`,
+    [businessId, name.trim(), inferredEdition || '', inferredGradeClass || '']
+  );
+  if (duplicateName) {
+    res.status(409).json({
+      success: false,
+      error: `A similar item already exists: [${duplicateName.code}] ${duplicateName.name}. Use that item instead of creating a duplicate.`,
+      existingItemId: duplicateName.id
+    });
+    return;
+  }
 
   const createdItem = await dbHelper.transaction(async () => {
     const resRun = await dbHelper.run(
@@ -378,10 +408,10 @@ router.post('/', requireActiveAdmin, async (req: Request, res: Response) => {
         isbn ? isbn.trim() : null,
         author || null,
         publisher || null,
-        edition || null,
+        inferredEdition,
         language || null,
         subject || null,
-        normalizedGradeClass,
+        inferredGradeClass,
         description || null,
         parseFloat(purchase_price) || 0,
         parseFloat(selling_price) || 0,

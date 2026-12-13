@@ -10,13 +10,26 @@ interface QuickItemModalProps {
   onClose: () => void;
   onCreated: (item: Item) => void;
   defaultType?: 'BOOK' | 'STATIONERY';
+  initialValues?: {
+    name?: string;
+    code?: string;
+    itemType?: 'BOOK' | 'STATIONERY';
+    unitId?: number;
+    unitSymbol?: string;
+    purchasePrice?: number;
+    mrp?: number;
+    sellingPrice?: number;
+    defaultPurchaseDiscountPct?: number;
+    defaultSalesDiscountPct?: number;
+  };
 }
 
 export const QuickItemModal: React.FC<QuickItemModalProps> = ({
   isOpen,
   onClose,
   onCreated,
-  defaultType = 'BOOK'
+  defaultType = 'BOOK',
+  initialValues
 }) => {
   const { activeFiscalYear } = useAuth();
   const [name, setName] = useState('');
@@ -28,6 +41,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
   const [mrp, setMrp] = useState<number>(0);
   const [sellingPrice, setSellingPrice] = useState<number>(0);
   const [defaultDiscount, setDefaultDiscount] = useState<number>(0);
+  const [purchaseDiscount, setPurchaseDiscount] = useState<number>(0);
   const [openingStock, setOpeningStock] = useState<number>(0);
 
   const [units, setUnits] = useState<Unit[]>([]);
@@ -38,12 +52,30 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
+    setName(initialValues?.name || '');
+    setItemType(initialValues?.itemType || defaultType);
+    setPurchasePrice(initialValues?.purchasePrice || 0);
+    setMrp(initialValues?.mrp || 0);
+    setSellingPrice(initialValues?.sellingPrice || 0);
+    setPurchaseDiscount(initialValues?.defaultPurchaseDiscountPct || 0);
+    setDefaultDiscount(initialValues?.defaultSalesDiscountPct || 0);
+    setOpeningStock(0);
+    setError(null);
+    setCode(initialValues?.code || `ITM-${Date.now().toString().slice(-4)}`);
+
     api.get('/items/units')
       .then((res) => {
         if (res.success && res.units?.length > 0) {
           setUnits(res.units);
           const pcsUnit = res.units.find((u: any) => u.symbol?.toLowerCase().includes('pc') || u.name?.toLowerCase().includes('piece'));
-          setUnitId(pcsUnit?.id || 1);
+          const scannedUnit = initialValues?.unitSymbol
+            ? res.units.find(
+                (u: any) =>
+                  String(u.symbol || '').toLowerCase() === initialValues.unitSymbol!.toLowerCase() ||
+                  String(u.name || '').toLowerCase() === initialValues.unitSymbol!.toLowerCase()
+              )
+            : null;
+          setUnitId(initialValues?.unitId || scannedUnit?.id || pcsUnit?.id || 1);
         }
       })
       .catch(() => {});
@@ -56,8 +88,8 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
         }
       })
       .catch(() => {});
-
-    setCode(`ITM-${Date.now().toString().slice(-4)}`);
+    // Only reset when the modal opens. initialValues are applied from the latest render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -74,16 +106,17 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
       const res = await api.post('/items', {
         code: code.trim(),
         name: name.trim(),
-        itemType,
-        itemGroupId: groupId,
-        unitId,
-        purchasePrice: parseFloat(String(purchasePrice)) || 0,
+        item_type: itemType,
+        item_group_id: groupId,
+        unit_id: unitId,
+        purchase_price: parseFloat(String(purchasePrice)) || 0,
         mrp: parseFloat(String(mrp)) || parseFloat(String(sellingPrice)) || 0,
-        sellingPrice: parseFloat(String(sellingPrice)) || parseFloat(String(mrp)) || 0,
-        defaultSalesDiscountPct: parseFloat(String(defaultDiscount)) || 0,
-        taxCategory: 'EXEMPT', // Clean PAN wholesale
-        openingStockQty: parseFloat(String(openingStock)) || 0,
-        openingStockRate: parseFloat(String(purchasePrice)) || 0,
+        selling_price: parseFloat(String(sellingPrice)) || parseFloat(String(mrp)) || 0,
+        default_purchase_discount_pct: parseFloat(String(purchaseDiscount)) || 0,
+        default_sales_discount_pct: parseFloat(String(defaultDiscount)) || 0,
+        tax_category: 'EXEMPT', // Clean PAN wholesale
+        opening_qty: parseFloat(String(openingStock)) || 0,
+        opening_value: (parseFloat(String(openingStock)) || 0) * (parseFloat(String(purchasePrice)) || 0),
         fiscalYearId: activeFiscalYear?.id
       });
 
@@ -94,6 +127,7 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
         setMrp(0);
         setSellingPrice(0);
         setDefaultDiscount(0);
+        setPurchaseDiscount(0);
         setOpeningStock(0);
         onClose();
       } else {
@@ -189,6 +223,37 @@ export const QuickItemModal: React.FC<QuickItemModalProps> = ({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Purchase Rate (Cost)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={purchasePrice || ''}
+              onChange={(e) => setPurchasePrice(parseFloat(e.target.value) || 0)}
+              placeholder="0.00"
+              className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-md font-mono"
+            />
+            <p className="mt-0.5 text-[9.5px] text-slate-400">Used for inventory valuation and purchase entry.</p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Purchase Discount %</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              value={purchaseDiscount || ''}
+              onChange={(e) => setPurchaseDiscount(parseFloat(e.target.value) || 0)}
+              placeholder="0"
+              className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-md font-mono"
+            />
+            <p className="mt-0.5 text-[9.5px] text-slate-400">Default trade discount from this supplier.</p>
           </div>
         </div>
 

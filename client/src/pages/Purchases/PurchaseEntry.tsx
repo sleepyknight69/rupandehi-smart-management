@@ -604,10 +604,17 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
       const quantity = line.quantity > 0 ? line.quantity : 1;
       const listPrice =
         line.rate > 0 ? line.rate : master?.purchase_price || master?.mrp || 0;
-      const defaultDiscount =
-        master?.default_purchase_discount_percent ?? master?.default_purchase_discount_pct ?? 0;
-      const lineDiscountAmount = roundMoney(quantity * listPrice * (defaultDiscount / 100));
-      const effectiveUnitPrice = roundMoney(listPrice * (1 - defaultDiscount / 100));
+      const discountPct =
+        line.discountPct > 0
+          ? line.discountPct
+          : line.grossAmount > 0
+          ? roundMoney((line.discountAmount / line.grossAmount) * 100)
+          : 0;
+      const gross = roundMoney(quantity * listPrice);
+      const lineDiscountAmount = roundMoney(gross * (discountPct / 100));
+      const lineTotal =
+        line.netAmount > 0 ? roundMoney(line.netAmount) : roundMoney(gross - lineDiscountAmount);
+      const effectiveUnitPrice = quantity > 0 ? roundMoney(lineTotal / quantity) : listPrice;
 
       return {
         id: `scan-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
@@ -620,12 +627,22 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
         quantity,
         listPrice,
         discountType: '%',
-        discountValue: defaultDiscount,
+        discountValue: discountPct,
         lineDiscountAmount,
         effectiveUnitPrice,
-        lineTotal: roundMoney(quantity * effectiveUnitPrice),
+        lineTotal,
       };
     });
+
+    // Only apply a bill-level discount when the bill did NOT print line discounts.
+    // Otherwise the trade discount is already inside the line net amounts.
+    if (bill.discountMode === 'INVOICE' && bill.tradeDiscount > 0) {
+      setTotalDiscountType('NPR');
+      setTotalDiscountValue(roundMoney(bill.tradeDiscount));
+    } else {
+      setTotalDiscountType('%');
+      setTotalDiscountValue(0);
+    }
 
     setRows(mappedRows.length > 0 ? mappedRows : [createNewEmptyRow()]);
 
@@ -1419,6 +1436,16 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
         parties={scanPartyOptions}
         hasExistingData={rows.some((row) => row.itemId > 0 || Boolean(row.name))}
         onApply={handleApplyScannedBill}
+        onItemCreated={(item) =>
+          setAllItems((previous) =>
+            previous.some((entry) => entry.id === item.id) ? previous : [...previous, item]
+          )
+        }
+        onPartyCreated={(account) =>
+          setSuppliers((previous) =>
+            previous.some((entry) => entry.id === account.id) ? previous : [...previous, account]
+          )
+        }
       />
 
       <PaymentSettlementModal

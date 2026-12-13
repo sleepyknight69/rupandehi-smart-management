@@ -10,13 +10,21 @@ interface QuickPartyModalProps {
   onClose: () => void;
   onCreated: (account: Account) => void;
   partyType: 'CUSTOMER' | 'SUPPLIER';
+  initialValues?: {
+    name?: string;
+    phone?: string;
+    panNumber?: string;
+    address?: string;
+    contactPerson?: string;
+  };
 }
 
 export const QuickPartyModal: React.FC<QuickPartyModalProps> = ({
   isOpen,
   onClose,
   onCreated,
-  partyType
+  partyType,
+  initialValues
 }) => {
   const { activeFiscalYear } = useAuth();
   const [name, setName] = useState('');
@@ -37,6 +45,13 @@ export const QuickPartyModal: React.FC<QuickPartyModalProps> = ({
   // Load account groups whenever modal opens
   useEffect(() => {
     if (!isOpen) return;
+
+    setName(initialValues?.name || '');
+    setPhone(initialValues?.phone || '');
+    setPanNumber(initialValues?.panNumber || '');
+    setAddress(initialValues?.address || '');
+    setContactPerson(initialValues?.contactPerson || '');
+    setError(null);
 
     setLoadingGroups(true);
     api.get('/accounts/groups')
@@ -95,10 +110,12 @@ export const QuickPartyModal: React.FC<QuickPartyModalProps> = ({
         groupId: Number(selectedGroupId),
         address: address.trim() || null,
         phone: phone.trim() || null,
+        pan_number: panNumber.trim() || null,
         panNumber: panNumber.trim() || null,
+        contact_person: contactPerson.trim() || null,
         contactPerson: contactPerson.trim() || null,
-        openingBalance: parseFloat(String(openingBalance)) || 0,
-        openingBalanceType: openingBalanceType || 'DR',
+        opening_balance: parseFloat(String(openingBalance)) || 0,
+        opening_balance_type: openingBalanceType || 'DR',
         fiscalYearId: activeFiscalYear?.id
       });
 
