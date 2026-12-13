@@ -9,6 +9,7 @@ interface ConfirmInputOptions {
   defaultValue?: string;
   required?: boolean;
   multiline?: boolean;
+  type?: 'text' | 'password';
   helperText?: string;
 }
 
@@ -245,6 +246,8 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
                     ) : (
                       <input
                         ref={inputRef as React.RefObject<HTMLInputElement>}
+                        type={dialog.input.type || 'text'}
+                        autoComplete={dialog.input.type === 'password' ? 'off' : undefined}
                         value={inputValue}
                         onChange={(event) => {
                           setInputValue(event.target.value);

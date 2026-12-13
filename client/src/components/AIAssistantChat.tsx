@@ -777,6 +777,26 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
       .map((m) => ({ role: m.role, content: m.content }))
       .concat({ role: 'user', content: userMessage });
 
+    const applyAssistantResponse = (result: any) => {
+      if (result.conversationId && result.conversationId !== currentConversationId) {
+        setCurrentConversationId(result.conversationId);
+        loadConversations();
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: result.messageId || `assistant-${Date.now()}`,
+          conversationId: result.conversationId || currentConversationId || '',
+          role: 'assistant',
+          content: result.response,
+          toolCalls: result.toolCalls,
+          pendingActions: result.pendingActions,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+    };
+
     try {
       const res = (await api.ai.chat(history, currentConversationId || undefined)) as any;
 
@@ -784,23 +804,49 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
         throw new Error(res.error || 'Failed to get response');
       }
 
-      if (res.conversationId && res.conversationId !== currentConversationId) {
-        setCurrentConversationId(res.conversationId);
-        loadConversations();
-      }
+      applyAssistantResponse(res);
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: res.messageId || `assistant-${Date.now()}`,
-          conversationId: res.conversationId || currentConversationId || '',
-          role: 'assistant',
-          content: res.response,
-          toolCalls: res.toolCalls,
-          pendingActions: res.pendingActions,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+      if (res.requiresOverride) {
+        setIsLoading(false);
+        const password = await prompt({
+          title: 'Verification required',
+          message:
+            'You have sent 3 off-topic requests in a row. This assistant is reserved for RSM ERP work and could be misused.\n\nEnter the RSM verification password to allow one authorized request.',
+          confirmLabel: 'Verify & allow once',
+          cancelLabel: 'Cancel',
+          tone: 'warning',
+          input: {
+            label: 'RSM verification password',
+            placeholder: 'Enter password',
+            type: 'password',
+            required: true,
+            helperText: 'A successful verification is valid for this one request only.',
+          },
+        });
+
+        if (password) {
+          try {
+            const verify = (await api.ai.verifyOverride(password)) as any;
+            if (!verify.success) {
+              showPopupAlert(verify.error || 'Incorrect verification password.', 'Verification Failed');
+            } else {
+              setIsLoading(true);
+              const retry = (await api.ai.chat(
+                history,
+                res.conversationId || currentConversationId || undefined,
+                verify.overrideToken
+              )) as any;
+
+              if (!retry.success) {
+                throw new Error(retry.error || 'Failed to get response');
+              }
+              applyAssistantResponse(retry);
+            }
+          } catch (verifyErr: any) {
+            showPopupAlert(verifyErr.message || 'Verification failed.', 'Verification Failed');
+          }
+        }
+      }
     } catch (err: any) {
       const message = err.message || 'Failed to send message';
       setError(message);
@@ -1282,6 +1328,14 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
               <p className="mt-1 text-[10.5px] leading-5 text-emerald-700">
                 I can prepare creates, edits, cancellations and deletes. Nothing is written until you
                 review the card and click Confirm.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3">
+              <p className="text-[11px] font-semibold text-amber-800">ERP-only assistant</p>
+              <p className="mt-1 text-[10.5px] leading-5 text-amber-700">
+                Off-topic and code requests are blocked before AI credits are used. After 3 in a row,
+                the verification password is required.
               </p>
             </div>
 

@@ -55,3 +55,5 @@ The built-in AI Staff answers internal ERP questions from live data — outstand
 3. Choose **DeepSeek**, keep model `deepseek-flash`, paste the key, tick **Enable AI Staff**, then **Test & Save**.
 
 For deployments, set `AI_PROVIDER=deepseek`, `AI_MODEL=deepseek-flash`, `AI_ENDPOINT=https://api.deepseek.com`, `AI_API_KEY=...`, and `AI_ENABLED=true` as environment variables (Docker/Render/host). The in-app **AI Settings** screen is the easiest way to configure a local install. Writes always require your confirmation; auth, user management, master-admin, backup/restore, email sending and AI configuration changes are blocked.
+
+The assistant is scoped to RSM ERP work only. Obvious non-ERP requests (code generation, essays, general knowledge, weather, politics, etc.) are blocked before any AI credits are spent. After **3 consecutive off-topic requests**, the app asks for the verification password (`AI_OVERRIDE_PASSWORD`, default `RSM@123`) to allow one authorized request. Change this password in production.

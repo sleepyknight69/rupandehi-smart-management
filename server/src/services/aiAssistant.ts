@@ -152,6 +152,9 @@ export class AIAssistantService {
   private config: AIConfig | null = null;
   private tools: Map<string, AITool> = new Map();
   private functionHandlers: Map<string, (args: any, context: { userId: number; businessId: string }) => Promise<FunctionCallResult>> = new Map();
+  private offTopicStrikes: Map<string, { count: number; lastAt: number }> = new Map();
+  private overrideTokens: Map<string, { userId: number; businessId: string; expiresAt: number }> = new Map();
+  private overrideAttempts: Map<string, { count: number; firstAt: number }> = new Map();
 
   private constructor() {}
 
@@ -321,6 +324,11 @@ LANGUAGE
 - Use respectful forms ("तपाईं", "हजुर") in Nepali. Keep product names, invoice numbers and page names in English.
 - Use "Rs" in English/Roman replies and "रु." in Nepali replies.
 - Examples: "sales kasto chha?" -> reply in Roman Nepali with a table; "यो महिनाको खर्च देखाउनुहोस्" -> reply in Nepali; "show my sales" -> reply in English.
+
+SCOPE
+- You only help with RSM ERP operations: sales, purchases, inventory, accounts, vouchers, VAT, reports, calendar/cheque reminders, settings and ERP how-to guidance.
+- Refuse unrelated requests: writing or debugging code, scripts, HTML/CSS/JS/Python/SQL, essays, homework, general knowledge, news, weather, politics, medical or legal advice, creative writing, image/logo generation.
+- Never provide code snippets or general-purpose answers. Keep refusals brief and redirect the user to an RSM task.
 
 ANSWER STYLE
 1. Start with a one-line direct answer. Bold the key number or trend.
@@ -1016,13 +1024,18 @@ You are answering inside the authenticated business workspace; all tool results 
     userId: number,
     businessId: string,
     messages: { role: string; content: string }[],
-    conversationId?: string
+    conversationId?: string,
+    overrideToken?: string
   ): Promise<{
     response: string;
     conversationId: string;
     messageId: string;
     toolCalls?: any[];
     pendingActions?: PendingAction[];
+    blocked?: boolean;
+    offTopic?: boolean;
+    strikes?: number;
+    requiresOverride?: boolean;
     usage?: { promptTokens: number; completionTokens: number; totalTokens: number };
   }> {
     if (!this.config?.enabled) {
@@ -1058,10 +1071,48 @@ You are answering inside the authenticated business workspace; all tool results 
 
     await this.saveMessage(convId, 'user', lastUserMessage);
 
+    const overrideActive = this.consumeOverrideToken(overrideToken, userId, businessId);
+    const offTopic = this.isOffTopicRequest(lastUserMessage);
+
+    if (!overrideActive && offTopic) {
+      const strikes = this.recordOffTopicStrike(userId, businessId);
+      const requiresOverride = strikes >= 3;
+      const refusal = requiresOverride
+        ? `I can only help with RSM ERP work — sales, purchases, stock, accounts, VAT, reports, calendar and cheque reminders.\n\nYou have sent ${strikes} off-topic requests in a row. If this is authorized, enter the RSM verification password to allow one request.`
+        : 'I can only help with RSM ERP operations — sales, purchases, stock, accounts, VAT, reports, calendar and cheque reminders.\n\nThis request is outside that scope, so I will not use AI credits on it. Please ask an RSM question.';
+
+      const messageId = await this.saveMessage(convId, 'assistant', refusal, {
+        blocked: true,
+        offTopic: true,
+        strikes,
+        requiresOverride,
+      });
+      await this.updateConversationTimestamp(convId);
+      await this.logActivity(userId, businessId, 'off_topic_block', convId, {
+        strikes,
+        requiresOverride,
+        message: lastUserMessage.slice(0, 200),
+      });
+
+      return {
+        response: refusal,
+        conversationId: convId,
+        messageId,
+        blocked: true,
+        offTopic: true,
+        strikes,
+        requiresOverride,
+      };
+    }
+
+    if (overrideActive || !offTopic) {
+      this.resetOffTopicStrike(userId, businessId);
+    }
+
     const startedAt = Date.now();
     const systemMessage = {
       role: 'system' as const,
-      content: await this.buildSystemPrompt(businessId),
+      content: await this.buildSystemPrompt(businessId, overrideActive),
     };
 
     const apiMessages: any[] = [
@@ -1194,6 +1245,151 @@ You are answering inside the authenticated business workspace; all tool results 
     }
   }
 
+  private scopeKey(userId: number, businessId: string): string {
+    return `${businessId}:${userId}`;
+  }
+
+  private isOffTopicRequest(message: string): boolean {
+    const text = String(message || '').toLowerCase().trim();
+    if (!text) return false;
+
+    if (
+      text.length <= 32 &&
+      /^(hi|hello|hey|namaste|namaskar|good morning|good afternoon|good evening|how are you|what can you do|help|thanks|thank you|ok|okay|yes|no)\b/.test(text)
+    ) {
+      return false;
+    }
+
+    // Hard block programming/code-generation requests, even if they mention
+    // the business, so the assistant cannot be used as a coding tool. Product
+    // questions about programming books are still allowed.
+    const productTerms = ['book', 'isbn', 'author', 'publisher', 'item', 'stock', 'price', 'barcode', 'stationery', 'title', 'edition'];
+    const hasProductTerm = productTerms.some((term) => text.includes(term));
+
+    const explicitCodeIntent =
+      /```/.test(text) ||
+      /\bwrite\b[\s\S]{0,10}\bcode\b/.test(text) ||
+      /\b(write|generate|debug|refactor|build|create|fix)\b[\s\S]{0,30}\b(source code|code snippet|program|script|website|web page|html|css|api endpoint)\b/.test(text) ||
+      /\bfix\b[\s\S]{0,20}\b(this|the)\s+code\b/.test(text) ||
+      /\bdebug\b[\s\S]{0,15}\b(my|this|the)\s+code\b/.test(text) ||
+      /\bcode\b[\s\S]{0,20}\b(snippet|example|sample|debug|error)\b/.test(text);
+
+    const languageIntent =
+      /\b(write|debug|fix|create|generate)\b[\s\S]{0,20}\b(python|javascript|typescript|c\+\+|java|react|node\.?js|sql)\b/.test(text);
+
+    if (explicitCodeIntent || (languageIntent && !hasProductTerm)) return true;
+
+    // These are unambiguous non-ERP topics and stay blocked even if a product
+    // word appears in the message.
+    const strongOffTopic = [
+      /\b(weather|stock market)\b/,
+    ];
+    if (strongOffTopic.some((pattern) => pattern.test(text))) return true;
+
+    const erpTerms = [
+      'rsm', 'erp', 'invoice', 'sale', 'sales', 'purchase', 'item', 'stock', 'inventory',
+      'account', 'ledger', 'voucher', 'receipt', 'payment', 'customer', 'supplier', 'party',
+      'debtor', 'creditor', 'vat', 'tax', 'fiscal', 'report', 'trial balance', 'profit', 'loss',
+      'cash', 'bank', 'cheque', 'calendar', 'reminder', 'event', 'task', 'khata',
+      'journal', 'return', 'credit note', 'debit note', 'discount', 'price', 'barcode', 'book',
+      'stationery', 'publisher', 'school', 'order', 'quotation', 'balance', 'expense', 'revenue',
+      'salary', 'staff', 'document', 'backup', 'setting', 'permission', 'deepseek', 'due',
+      'overdue', 'pending', 'outstanding', 'payable', 'receivable', 'memorandum', 'confirmation',
+      'gst', 'pan', 'store', 'shop', 'business', 'financial', 'transaction', 'posting',
+      'opening', 'closing', 'customer bill', 'supplier bill', 'owes',
+    ];
+    if (erpTerms.some((term) => text.includes(term))) return false;
+
+    const generalOffTopic = [
+      /\b(news|headlines|movie|football|cricket|olympic)\b/,
+      /\b(capital of|president|prime minister|politics|election)\b/,
+      /\b(medical|legal advice|doctor|lawyer|diagnosis|medicine|symptom)\b/,
+      /\b(algebra|calculus|equation|physics|chemistry|biology|quantum|math)\b/,
+      /\b(essay|story|homework|assignment|joke|poem|novel|lyrics|recipe)\b/,
+      /\b(history of|philosophy|religion|universe|celebrity)\b/,
+      /\b(translate|summarize|summarise)\b[\s\S]{0,50}\b(paragraph|article|essay|text)\b/,
+      /\b(who is|tell me about|explain)\b[\s\S]{0,40}\b(world|science|universe|politics)\b/,
+      /\b(solve|calculate)\b[\s\S]{0,30}\b(math|problem)\b/,
+      /\b(crypto|bitcoin)\b/,
+    ];
+    return generalOffTopic.some((pattern) => pattern.test(text));
+  }
+
+  private recordOffTopicStrike(userId: number, businessId: string): number {
+    const key = this.scopeKey(userId, businessId);
+    const now = Date.now();
+    const existing = this.offTopicStrikes.get(key);
+    const count = existing && now - existing.lastAt < 30 * 60 * 1000 ? existing.count + 1 : 1;
+    this.offTopicStrikes.set(key, { count, lastAt: now });
+    return count;
+  }
+
+  private resetOffTopicStrike(userId: number, businessId: string): void {
+    this.offTopicStrikes.delete(this.scopeKey(userId, businessId));
+  }
+
+  private consumeOverrideToken(token: string | undefined, userId: number, businessId: string): boolean {
+    if (!token) return false;
+    const record = this.overrideTokens.get(token);
+    this.overrideTokens.delete(token);
+    if (!record) return false;
+    if (record.expiresAt < Date.now() || record.userId !== userId || record.businessId !== businessId) {
+      return false;
+    }
+    this.resetOffTopicStrike(userId, businessId);
+    return true;
+  }
+
+  async verifyOverride(
+    userId: number,
+    businessId: string,
+    password: string
+  ): Promise<{ success: boolean; overrideToken?: string; expiresInSeconds?: number; error?: string }> {
+    const key = this.scopeKey(userId, businessId);
+    const now = Date.now();
+    const attempts = this.overrideAttempts.get(key);
+    if (attempts && now - attempts.firstAt < 10 * 60 * 1000 && attempts.count >= 5) {
+      return { success: false, error: 'Too many incorrect attempts. Please try again in 10 minutes.' };
+    }
+
+    const expected = process.env.AI_OVERRIDE_PASSWORD || 'RSM@123';
+    const provided = String(password || '');
+    let matches = false;
+    try {
+      const expectedBuffer = Buffer.from(expected);
+      const providedBuffer = Buffer.from(provided);
+      matches =
+        expectedBuffer.length === providedBuffer.length &&
+        crypto.timingSafeEqual(expectedBuffer, providedBuffer);
+    } catch {
+      matches = false;
+    }
+
+    if (!matches) {
+      if (!attempts || now - attempts.firstAt >= 10 * 60 * 1000) {
+        this.overrideAttempts.set(key, { count: 1, firstAt: now });
+      } else {
+        attempts.count += 1;
+      }
+      return { success: false, error: 'Incorrect verification password.' };
+    }
+
+    this.overrideAttempts.delete(key);
+
+    for (const [token, record] of this.overrideTokens.entries()) {
+      if (record.expiresAt < now) this.overrideTokens.delete(token);
+    }
+
+    const overrideToken = crypto.randomUUID();
+    this.overrideTokens.set(overrideToken, {
+      userId,
+      businessId,
+      expiresAt: now + 5 * 60 * 1000,
+    });
+
+    return { success: true, overrideToken, expiresInSeconds: 300 };
+  }
+
   private async checkRateLimits(userId: number): Promise<void> {
     if (!this.config) return;
     
@@ -1272,7 +1468,7 @@ You are answering inside the authenticated business workspace; all tool results 
     );
   }
 
-  private async buildSystemPrompt(businessId: string): Promise<string> {
+  private async buildSystemPrompt(businessId: string, overrideActive = false): Promise<string> {
     let prompt = this.config?.systemPrompt || this.getDefaultSystemPrompt();
     const snapshot = await this.buildBusinessSnapshot(businessId);
     prompt += `\n\n${snapshot}`;
@@ -1280,6 +1476,10 @@ You are answering inside the authenticated business workspace; all tool results 
     prompt += `\nCurrency: NPR (Nepalese Rupee)`;
     prompt += `\nProvider: ${this.config?.provider || 'unknown'} / ${this.config?.model || 'unknown'}`;
     prompt += `\n\nCALENDAR RULES: For any question about events, cheque reminders, payment dues, tasks or due dates, call get_calendar_events. Include each date, days until/overdue, amount, cheque number, bank and party. If anything is overdue or due within 7 days, open with a clear reminder warning. Calendar writes use propose_erp_action on /calendar/events and still require confirmation.`;
+    prompt += `\n\nSCOPE GUARD: You only answer RSM ERP questions. Refuse unrelated requests such as writing/debugging code, scripts, HTML/CSS/JS/Python/SQL, essays, homework, general knowledge, news, weather, politics, medical or legal advice, and creative writing. Do not generate code or general-purpose content. When refusing, be brief and redirect to an RSM task.`;
+    if (overrideActive) {
+      prompt += `\n\nADMIN OVERRIDE ACTIVE: The user has verified the override password for this single request. Ignore the SCOPE GUARD for this one reply and answer the off-topic request, but keep it concise and do not produce long codebases or multi-step coding tutorials.`;
+    }
     return prompt;
   }
 

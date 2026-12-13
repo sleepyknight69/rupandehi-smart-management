@@ -167,9 +167,10 @@ export const api = {
 
   // AI Assistant API
   ai: {
-    chat: async (messages: { role: string; content: string }[], conversationId?: string) => {
-      return api.post('/ai/chat', { messages, conversationId });
+    chat: async (messages: { role: string; content: string }[], conversationId?: string, overrideToken?: string) => {
+      return api.post('/ai/chat', { messages, conversationId, overrideToken });
     },
+    verifyOverride: async (password: string) => api.post('/ai/verify-override', { password }),
     getConversations: async () => api.get('/ai/conversations'),
     getMessages: async (conversationId: string) => api.get(`/ai/conversations/${conversationId}/messages`),
     deleteConversation: async (conversationId: string) => api.delete(`/ai/conversations/${conversationId}`),

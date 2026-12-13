@@ -787,6 +787,10 @@ export interface AIChatResponse {
   messageId: string;
   toolCalls?: any[];
   pendingActions?: AIPendingAction[];
+  blocked?: boolean;
+  offTopic?: boolean;
+  strikes?: number;
+  requiresOverride?: boolean;
   usage?: {
     promptTokens: number;
     completionTokens: number;

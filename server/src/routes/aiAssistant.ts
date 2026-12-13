@@ -23,7 +23,7 @@ router.post('/chat', requireActiveAdmin, async (req: Request, res: Response) => 
   try {
     await ensureInitialized();
 
-    const { messages, conversationId } = req.body;
+    const { messages, conversationId, overrideToken } = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       res.status(400).json({ success: false, error: 'Messages array is required' });
@@ -39,13 +39,37 @@ router.post('/chat', requireActiveAdmin, async (req: Request, res: Response) => 
       req.user.id,
       req.businessId,
       messages,
-      conversationId
+      conversationId,
+      typeof overrideToken === 'string' ? overrideToken : undefined
     );
 
     res.json({ success: true, ...result });
   } catch (err: any) {
     console.error('[AI Chat Error]', err);
     res.status(500).json({ success: false, error: err.message || 'AI chat failed' });
+  }
+});
+
+/**
+ * POST /api/ai/verify-override
+ * Verify the admin password after 3 consecutive off-topic requests.
+ * Returns a single-use, 5-minute override token.
+ */
+router.post('/verify-override', requireActiveAdmin, async (req: Request, res: Response) => {
+  try {
+    await ensureInitialized();
+
+    if (!req.user || !req.businessId) {
+      res.status(401).json({ success: false, error: 'Authentication required' });
+      return;
+    }
+
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const result = await aiAssistant.verifyOverride(req.user.id, req.businessId, password);
+    res.json(result);
+  } catch (err: any) {
+    console.error('[AI Override Verify Error]', err);
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 

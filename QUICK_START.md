@@ -67,6 +67,8 @@ The assistant answers live ERP questions such as *"Who owes me the most money?"*
 
 It can also prepare sales invoices, purchases, receipts, payments, returns, account/item changes and cancellations. Every write appears as a confirmation card in the chat; nothing is posted until you click **Confirm**. Auth, user management, master-admin, backup/restore, email sending and AI configuration changes are intentionally blocked.
 
+The assistant is restricted to RSM ERP work. Obvious off-topic requests (code, essays, general knowledge, weather, etc.) are blocked before AI credits are used. After 3 consecutive off-topic requests, it asks for the verification password — default `RSM@123` (change `AI_OVERRIDE_PASSWORD` in production).
+
 > Optional for deployments: set the `AI_*` environment variables (`AI_PROVIDER`, `AI_MODEL`, `AI_ENDPOINT`, `AI_API_KEY`, `AI_ENABLED`) in Docker/Render. For local use, the in-app AI Settings screen is all you need.
 
 ---
