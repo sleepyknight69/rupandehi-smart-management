@@ -7,6 +7,7 @@ import { DatePickerBS } from '../../components/DatePickerBS';
 import { SearchableCombobox, ComboboxOption } from '../../components/SearchableCombobox';
 import { PaymentSettlementModal, PaymentSettlementData } from '../../components/PaymentSettlementModal';
 import { PrintPromptModal } from '../../components/PrintPromptModal';
+import { FonePayQRModal } from '../../components/FonePayQRModal';
 import { PrintInvoice } from './PrintInvoice';
 import { getTodayDatePair } from '../../services/dateUtils';
 import { showPopupAlert } from '../../services/alert';
@@ -24,7 +25,8 @@ import {
   List,
   Settings,
   HelpCircle,
-  Search
+  Search,
+  QrCode
 } from 'lucide-react';
 
 export interface SalesLineItem {
@@ -126,6 +128,7 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
   // Post-Save Settlement & Print Flow
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [printPromptOpen, setPrintPromptOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
   const [savedInvoiceData, setSavedInvoiceData] = useState<any | null>(null);
 
   // In-page Print Preview Mode
@@ -1426,6 +1429,17 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
           <div className="flex items-center gap-2.5">
             <button
               type="button"
+              onClick={() => setQrModalOpen(true)}
+              disabled={grandTotal <= 0}
+              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100 transition-colors shadow-2xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Show dynamic FonePay QR for this invoice amount"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span>FonePay QR</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleResetForm}
               className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
               title="Clear current inputs and start fresh invoice"
@@ -1449,6 +1463,15 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
       </div>
       </>
       )}
+
+      <FonePayQRModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        amount={grandTotal}
+        qrString={settings?.fonepay_qr_string}
+        invoiceNumber={invoiceNumber}
+        merchantName={settings?.business_name}
+      />
 
       {/* Payment Settlement Modal */}
       <PaymentSettlementModal

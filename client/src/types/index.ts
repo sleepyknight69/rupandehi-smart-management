@@ -29,6 +29,7 @@ export interface BusinessSettings {
   purchase_prefix?: string;
   purchase_start_number?: number;
   print_behavior?: 'ASK' | 'AUTO_PRINT' | 'DO_NOT_PRINT';
+  fonepay_qr_string?: string | null;
 }
 
 export interface FiscalYear {

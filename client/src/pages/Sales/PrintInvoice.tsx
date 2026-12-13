@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Printer, ArrowLeft } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
+import { buildDynamicFonePayQr } from '../../services/fonepayQr';
 
 interface PrintInvoiceProps {
   invoice: any;
@@ -63,6 +65,15 @@ export const PrintInvoice: React.FC<PrintInvoiceProps> = ({
   const totalAmount = invoice?.total_amount || 0;
   const paidAmount = invoice?.paid_amount || 0;
   const outstandingBalance = invoice?.outstanding_balance || 0;
+
+  const dynamicFonePayQr = useMemo(() => {
+    if (!settings?.fonepay_qr_string || !totalAmount || totalAmount <= 0) return null;
+    try {
+      return buildDynamicFonePayQr(settings.fonepay_qr_string, totalAmount);
+    } catch {
+      return null;
+    }
+  }, [settings?.fonepay_qr_string, totalAmount]);
 
   return (
     <div className="space-y-4">
@@ -221,6 +232,22 @@ export const PrintInvoice: React.FC<PrintInvoiceProps> = ({
             <div className="text-[11px] text-slate-500">
               Terms: Goods once sold will only be accepted for return within 7 business days with this original bill.
             </div>
+
+            {dynamicFonePayQr && (
+              <div className="flex items-center gap-3 border border-slate-300 rounded p-2 bg-white">
+                <QRCodeSVG value={dynamicFonePayQr} size={96} level="M" includeMargin />
+                <div>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-rose-600">
+                    FonePay
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-800">Scan to pay</p>
+                  <p className="text-sm font-bold tabular-nums text-slate-900">
+                    NPR {totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  </p>
+                  <p className="text-[9px] text-slate-500">Amount embedded in QR</p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="border border-slate-300 rounded p-3 text-xs font-mono space-y-1.5">

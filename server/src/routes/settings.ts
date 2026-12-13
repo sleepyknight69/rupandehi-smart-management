@@ -35,7 +35,8 @@ router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
     sales_invoice_start_number,
     purchase_prefix,
     purchase_start_number,
-    print_behavior
+    print_behavior,
+    fonepay_qr_string
   } = req.body;
 
   let current = await dbHelper.get('SELECT * FROM business_settings WHERE business_id = ?', [businessId]);
@@ -50,7 +51,8 @@ router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
      SET business_name = ?, short_name = ?, pan_number = ?, address = ?, phone = ?, email = ?, 
          date_preference = ?, allow_negative_stock = ?, currency = ?, timezone = ?,
          sales_invoice_prefix = ?, sales_invoice_start_number = ?,
-         purchase_prefix = ?, purchase_start_number = ?, print_behavior = ?, updated_at = ?
+         purchase_prefix = ?, purchase_start_number = ?, print_behavior = ?,
+         fonepay_qr_string = ?, updated_at = ?
      WHERE id = ?`,
     [
       business_name || current?.business_name || 'Business',
@@ -68,6 +70,7 @@ router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
       purchase_prefix || current?.purchase_prefix || 'PUR-',
       purchase_start_number !== undefined ? parseInt(purchase_start_number, 10) : (current?.purchase_start_number || 1),
       print_behavior || current?.print_behavior || 'ASK',
+      fonepay_qr_string !== undefined ? fonepay_qr_string : current?.fonepay_qr_string,
       now,
       targetId
     ]

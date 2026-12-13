@@ -73,6 +73,7 @@ export async function runMigrations(): Promise<void> {
       purchase_start_number INT DEFAULT 1,
       purchase_prefix VARCHAR(50) DEFAULT 'PUR-',
       print_behavior VARCHAR(20) DEFAULT 'ASK',
+      fonepay_qr_string TEXT,
       updated_at VARCHAR(50) NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
@@ -1076,6 +1077,7 @@ export async function runMigrations(): Promise<void> {
   await safeAddColumn('business_settings', 'purchase_start_number', 'INT DEFAULT 1');
   await safeAddColumn('business_settings', 'purchase_prefix', "VARCHAR(50) DEFAULT 'PUR-'");
   await safeAddColumn('business_settings', 'print_behavior', "VARCHAR(20) DEFAULT 'ASK'");
+  await safeAddColumn('business_settings', 'fonepay_qr_string', 'TEXT');
 
   await safeAddColumn('sales_invoices', 'cheque_number', 'VARCHAR(100)');
   await safeAddColumn('sales_invoices', 'cheque_bank', 'VARCHAR(150)');
