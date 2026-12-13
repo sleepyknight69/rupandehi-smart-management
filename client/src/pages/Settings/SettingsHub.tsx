@@ -24,6 +24,8 @@ import { TermsOfService } from '../Legal/TermsOfService';
 import { PrivacyPolicy } from '../Legal/PrivacyPolicy';
 import { Modal } from '../../components/Modal';
 import { FONT_SIZE_OPTIONS, getStoredFontSize, applyFontSize, FontSizeKey } from '../../utils/fontSize';
+import { parsePaymentProviders, PaymentProviderConfig } from '../../services/fonepayQr';
+import { NEPALI_BANKS } from '../../data/nepaliBanks';
 
 export const SettingsHub: React.FC = () => {
   const { settings, updateSettings, logout } = useAuth();
@@ -41,6 +43,12 @@ export const SettingsHub: React.FC = () => {
   const [datePreference, setDatePreference] = useState<'BS' | 'AD'>('BS');
   const [allowNegativeStock, setAllowNegativeStock] = useState(false);
   const [fonepayQrString, setFonepayQrString] = useState('');
+  const [esewaQrString, setEsewaQrString] = useState('');
+  const [khaltiQrString, setKhaltiQrString] = useState('');
+  const [bankProviders, setBankProviders] = useState<PaymentProviderConfig[]>([]);
+  const [selectedBank, setSelectedBank] = useState(NEPALI_BANKS[0]);
+  const [customBankName, setCustomBankName] = useState('');
+  const [bankQrString, setBankQrString] = useState('');
 
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -70,8 +78,56 @@ export const SettingsHub: React.FC = () => {
       setDatePreference(settings.date_preference || 'BS');
       setAllowNegativeStock(settings.allow_negative_stock === 1);
       setFonepayQrString(settings.fonepay_qr_string || '');
+
+      const providers = parsePaymentProviders(settings.payment_qr_providers);
+      setEsewaQrString(providers.find((provider) => provider.kind === 'esewa')?.template || '');
+      setKhaltiQrString(providers.find((provider) => provider.kind === 'khalti')?.template || '');
+      setBankProviders(providers.filter((provider) => provider.id.startsWith('bank-')));
     }
   }, [settings]);
+
+  useEffect(() => {
+    const bankName = selectedBank === 'Other bank' ? customBankName.trim() : selectedBank;
+    if (!bankName) {
+      setBankQrString('');
+      return;
+    }
+    const existing = bankProviders.find(
+      (provider) => provider.label.toLowerCase() === bankName.toLowerCase()
+    );
+    setBankQrString(existing?.template || '');
+  }, [selectedBank, customBankName, bankProviders]);
+
+  const resolveBankName = () =>
+    (selectedBank === 'Other bank' ? customBankName : selectedBank).trim();
+
+  const handleAddBankProvider = () => {
+    const bankName = resolveBankName();
+    if (!bankName) {
+      setError('Enter a bank name before adding its QR.');
+      return;
+    }
+    if (!bankQrString.trim()) {
+      setError('Paste the bank QR string before adding it.');
+      return;
+    }
+
+    const id = `bank-${bankName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+    const provider: PaymentProviderConfig = {
+      id,
+      label: bankName,
+      kind: 'emvco',
+      template: bankQrString.trim(),
+      enabled: true,
+    };
+
+    setBankProviders((prev) => [...prev.filter((item) => item.id !== id), provider]);
+    setError(null);
+  };
+
+  const handleRemoveBankProvider = (id: string) => {
+    setBankProviders((prev) => prev.filter((provider) => provider.id !== id));
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,6 +136,45 @@ export const SettingsHub: React.FC = () => {
     setSaving(true);
 
     try {
+      const otherProviders: PaymentProviderConfig[] = [];
+
+      if (esewaQrString.trim()) {
+        otherProviders.push({
+          id: 'esewa',
+          label: 'eSewa',
+          kind: 'esewa',
+          template: esewaQrString.trim(),
+          enabled: true,
+        });
+      }
+
+      if (khaltiQrString.trim()) {
+        otherProviders.push({
+          id: 'khalti',
+          label: 'Khalti',
+          kind: 'khalti',
+          template: khaltiQrString.trim(),
+          enabled: true,
+        });
+      }
+
+      let finalBankProviders = [...bankProviders];
+      const bankName = resolveBankName();
+      if (bankName && bankQrString.trim()) {
+        const id = `bank-${bankName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+        finalBankProviders = [
+          ...finalBankProviders.filter((provider) => provider.id !== id),
+          {
+            id,
+            label: bankName,
+            kind: 'emvco',
+            template: bankQrString.trim(),
+            enabled: true,
+          },
+        ];
+      }
+      otherProviders.push(...finalBankProviders);
+
       const res = await api.put('/settings', {
         business_name: businessName.trim(),
         short_name: shortName.trim(),
@@ -89,7 +184,8 @@ export const SettingsHub: React.FC = () => {
         email: email.trim() || null,
         date_preference: datePreference,
         allow_negative_stock: allowNegativeStock ? 1 : 0,
-        fonepay_qr_string: fonepayQrString.trim() || null
+        fonepay_qr_string: fonepayQrString.trim() || null,
+        payment_qr_providers: otherProviders.length ? JSON.stringify(otherProviders) : null
       });
 
       if (res.success && res.settings) {
@@ -340,6 +436,141 @@ export const SettingsHub: React.FC = () => {
                 QR string entered — save the form to apply it to invoices.
               </p>
             )}
+          </div>
+
+          <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
+            <div>
+              <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <QrCode className="h-4 w-4 text-purple-600" />
+                Dynamic Payment QR — Other Providers
+              </h3>
+              <p className="mt-1 text-[10px] leading-5 text-slate-500">
+                These appear under the invoice <strong>Other</strong> button, alongside FonePay.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="rounded-lg border border-emerald-100 bg-emerald-50/50 p-3">
+                <label className="block text-[11px] font-semibold text-emerald-800 mb-1">
+                  eSewa QR / payload
+                </label>
+                <textarea
+                  value={esewaQrString}
+                  onChange={(event) => setEsewaQrString(event.target.value)}
+                  rows={3}
+                  placeholder='{"eSewa_id":"9867747781","name":"Gita Oli"}'
+                  className="w-full rounded-md border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[10.5px] leading-5 focus:border-emerald-400 focus:ring-emerald-500"
+                />
+                <p className="mt-1 text-[9.5px] leading-4 text-emerald-700">
+                  JSON amount/remarks are added automatically. You can also use{' '}
+                  <code>{'{{amount}}'}</code>, <code>{'{{bill}}'}</code> or{' '}
+                  <code>{'{{remarks}}'}</code> placeholders.
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-purple-100 bg-purple-50/50 p-3">
+                <label className="block text-[11px] font-semibold text-purple-800 mb-1">
+                  Khalti QR / payload
+                </label>
+                <textarea
+                  value={khaltiQrString}
+                  onChange={(event) => setKhaltiQrString(event.target.value)}
+                  rows={3}
+                  placeholder='{"khalti_id":"...","name":"..."} or https://...'
+                  className="w-full rounded-md border border-purple-200 bg-white px-2.5 py-2 font-mono text-[10.5px] leading-5 focus:border-purple-400 focus:ring-purple-500"
+                />
+                <p className="mt-1 text-[9.5px] leading-4 text-purple-700">
+                  JSON or URL payloads are supported. Add placeholders if your merchant QR needs
+                  a specific field layout.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                  <Building2 className="h-3.5 w-3.5 text-sky-600" />
+                  Bank QR
+                </h4>
+                <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[9px] font-semibold text-sky-700 ring-1 ring-sky-100">
+                  EMVCo / NepalPay
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select
+                  value={selectedBank}
+                  onChange={(event) => setSelectedBank(event.target.value)}
+                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-[11px]"
+                >
+                  {NEPALI_BANKS.map((bank) => (
+                    <option key={bank} value={bank}>
+                      {bank}
+                    </option>
+                  ))}
+                </select>
+
+                {selectedBank === 'Other bank' && (
+                  <input
+                    type="text"
+                    value={customBankName}
+                    onChange={(event) => setCustomBankName(event.target.value)}
+                    placeholder="Bank name"
+                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-[11px]"
+                  />
+                )}
+              </div>
+
+              <textarea
+                value={bankQrString}
+                onChange={(event) => setBankQrString(event.target.value)}
+                rows={2}
+                placeholder="000201... bank-issued QR string"
+                className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-mono text-[10.5px] leading-5"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="max-w-md text-[9.5px] leading-4 text-slate-500">
+                  Paste the QR string issued by your bank. Most Nepali bank QRs use EMVCo or
+                  NepalPay, so the amount and bill remark are embedded automatically.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleAddBankProvider}
+                  className="rounded-md bg-slate-900 px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-slate-800"
+                >
+                  Add / update bank
+                </button>
+              </div>
+
+              {bankProviders.length > 0 && (
+                <div className="space-y-1">
+                  {bankProviders.map((provider) => (
+                    <div
+                      key={provider.id}
+                      className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
+                    >
+                      <span className="truncate text-[10.5px] font-medium text-slate-700">
+                        {provider.label}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveBankProvider(provider.id)}
+                        className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        title="Remove bank QR"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <p className="text-[9.5px] leading-4 text-slate-400">
+              eSewa and Khalti QR payloads vary by merchant. Test one small payment with each
+              provider before using it live.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200">

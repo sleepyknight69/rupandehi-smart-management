@@ -60,6 +60,20 @@ The assistant is scoped to RSM ERP work only. Obvious non-ERP requests (code gen
 
 ### FonePay Dynamic QR
 
-Paste your static FonePay merchant QR string in **Settings → Profile & Tax → FonePay Merchant QR String**. The invoice screen then shows a **FonePay QR** button at the bottom. It embeds the exact invoice total into the QR, switches the EMVCo point-of-initiation tag to dynamic, and recalculates the CRC. The printed invoice also includes the QR when the string is configured.
+Paste your static FonePay merchant QR string in **Settings → Profile & Tax → FonePay Merchant QR String**. The invoice screen then shows a **FonePay QR** button at the bottom. It embeds the exact invoice total into the QR, switches the EMVCo point-of-initiation tag to dynamic, adds the remark `Paid to bill : <bill number>`, and recalculates the CRC. The printed invoice also includes the QR when the string is configured.
 
-This only generates the payment QR; it does not automatically confirm payment. Staff should verify the payment in the bank/FonePay app before clearing the invoice. Test with a small amount before using it live.
+The invoice footer has two payment buttons:
+
+- **FonePay** — the configured FonePay dynamic QR.
+- **Other** — a picker for the configured eSewa, Khalti and bank QRs.
+
+In **Settings → Profile & Tax → Dynamic Payment QR**, paste:
+- an eSewa JSON/payload such as `{"eSewa_id":"...","name":"..."}`
+- a Khalti JSON/URL/payload
+- bank QR strings selected from a list of major Nepali banks (plus **Other bank**)
+
+Most Nepali bank QR codes use the NepalPay/EMVCo format, so RSM inserts the amount, adds the `Paid to bill : <bill number>` remark, and recalculates the CRC. Bank strings must be obtained from your bank.
+
+eSewa/Khalti QR payloads vary by merchant. RSM adds `amount` and `remarks` fields to JSON payloads, appends amount parameters to URLs, and supports `{{amount}}`, `{{bill}}` and `{{remarks}}` placeholders. Test one small payment with each provider before going live.
+
+This only generates the payment QR; it does not automatically confirm payment. Staff should verify the payment in the bank/FonePay/eSewa/Khalti app before clearing the invoice.

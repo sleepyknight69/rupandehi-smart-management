@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { roundMoney } from '../../services/accounting';
@@ -7,7 +7,9 @@ import { DatePickerBS } from '../../components/DatePickerBS';
 import { SearchableCombobox, ComboboxOption } from '../../components/SearchableCombobox';
 import { PaymentSettlementModal, PaymentSettlementData } from '../../components/PaymentSettlementModal';
 import { PrintPromptModal } from '../../components/PrintPromptModal';
-import { FonePayQRModal } from '../../components/FonePayQRModal';
+import { PaymentQRModal } from '../../components/PaymentQRModal';
+import { PaymentProviderPickerModal } from '../../components/PaymentProviderPickerModal';
+import { parsePaymentProviders, PaymentProviderConfig } from '../../services/fonepayQr';
 import { PrintInvoice } from './PrintInvoice';
 import { getTodayDatePair } from '../../services/dateUtils';
 import { showPopupAlert } from '../../services/alert';
@@ -26,7 +28,8 @@ import {
   Settings,
   HelpCircle,
   Search,
-  QrCode
+  QrCode,
+  Wallet
 } from 'lucide-react';
 
 export interface SalesLineItem {
@@ -129,6 +132,9 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [printPromptOpen, setPrintPromptOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [otherPickerOpen, setOtherPickerOpen] = useState(false);
+  const [selectedOtherProvider, setSelectedOtherProvider] = useState<PaymentProviderConfig | null>(null);
+  const [otherQrOpen, setOtherQrOpen] = useState(false);
   const [savedInvoiceData, setSavedInvoiceData] = useState<any | null>(null);
 
   // In-page Print Preview Mode
@@ -679,6 +685,11 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
 
   const rawTotal = roundMoney(netBeforeTotalDiscount - calculatedInvoiceDiscountAmount);
   const grandTotal = rawTotal; // Keep decimals (e.g., 10.96) instead of rounding to integer
+
+  const otherPaymentProviders = useMemo(
+    () => parsePaymentProviders(settings?.payment_qr_providers),
+    [settings?.payment_qr_providers]
+  );
   const roundingAdjustment = 0; // No rounding adjustment needed when keeping decimals
 
   // Validate and Initiate Save
@@ -1435,7 +1446,18 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
               title="Show dynamic FonePay QR for this invoice amount"
             >
               <QrCode className="w-3.5 h-3.5" />
-              <span>FonePay QR</span>
+              <span>FonePay</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOtherPickerOpen(true)}
+              disabled={grandTotal <= 0}
+              className="px-3.5 py-2 text-xs font-semibold text-purple-800 bg-purple-50 border border-purple-200 rounded-md hover:bg-purple-100 transition-colors shadow-2xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Show eSewa, Khalti or bank QR for this invoice amount"
+            >
+              <Wallet className="w-3.5 h-3.5" />
+              <span>Other</span>
             </button>
 
             <button
@@ -1464,12 +1486,37 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
       </>
       )}
 
-      <FonePayQRModal
+      <PaymentQRModal
         isOpen={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
+        provider={{
+          id: 'fonepay',
+          label: 'FonePay',
+          kind: 'emvco',
+          template: settings?.fonepay_qr_string || '',
+        }}
         amount={grandTotal}
-        qrString={settings?.fonepay_qr_string}
-        invoiceNumber={invoiceNumber}
+        billNumber={invoiceNumber}
+        merchantName={settings?.business_name}
+      />
+
+      <PaymentProviderPickerModal
+        isOpen={otherPickerOpen}
+        onClose={() => setOtherPickerOpen(false)}
+        providers={otherPaymentProviders}
+        onSelect={(provider) => {
+          setSelectedOtherProvider(provider);
+          setOtherPickerOpen(false);
+          setOtherQrOpen(true);
+        }}
+      />
+
+      <PaymentQRModal
+        isOpen={otherQrOpen}
+        onClose={() => setOtherQrOpen(false)}
+        provider={selectedOtherProvider}
+        amount={grandTotal}
+        billNumber={invoiceNumber}
         merchantName={settings?.business_name}
       />
 

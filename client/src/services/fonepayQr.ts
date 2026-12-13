@@ -85,7 +85,11 @@ export function crc16Ccitt(payload: string): string {
  * the given amount. The merchant identity, MCC, currency, name, city and
  * additional data are preserved.
  */
-export function buildDynamicFonePayQr(staticQr: string, amount: number): string {
+export function buildDynamicFonePayQr(
+  staticQr: string,
+  amount: number,
+  billNumber?: string
+): string {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new FonePayQrError('A positive invoice amount is required.');
   }
@@ -105,8 +109,12 @@ export function buildDynamicFonePayQr(staticQr: string, amount: number): string 
   if (!country) {
     throw new FonePayQrError('FonePay QR is missing the country tag (58).');
   }
-  if (!fields.some((field) => field.tag === '26')) {
-    throw new FonePayQrError('FonePay QR is missing the FonePay merchant tag (26).');
+  const hasMerchantAccount = fields.some((field) => {
+    const tagNumber = Number(field.tag);
+    return field.tag === '29' || (tagNumber >= 26 && tagNumber <= 51);
+  });
+  if (!hasMerchantAccount) {
+    throw new FonePayQrError('QR is missing a merchant account tag (26–51 or 29).');
   }
 
   const withoutAmountAndCrc = fields.filter((field) => field.tag !== '54' && field.tag !== '63');
@@ -117,6 +125,29 @@ export function buildDynamicFonePayQr(staticQr: string, amount: number): string 
   } else {
     const formatIndex = withoutAmountAndCrc.findIndex((field) => field.tag === '00');
     withoutAmountAndCrc.splice(formatIndex + 1, 0, { tag: '01', value: '12' });
+  }
+
+  const remark = billNumber ? `Paid to bill : ${String(billNumber).trim()}` : '';
+  if (remark) {
+    const remarkValue = remark.slice(0, 80);
+    const tag62Index = withoutAmountAndCrc.findIndex((field) => field.tag === '62');
+    if (tag62Index >= 0) {
+      const subFields = parseTlv(withoutAmountAndCrc[tag62Index].value);
+      const remarkIndex = subFields.findIndex((field) => field.tag === '08');
+      if (remarkIndex >= 0) {
+        subFields[remarkIndex] = { tag: '08', value: remarkValue };
+      } else {
+        subFields.push({ tag: '08', value: remarkValue });
+      }
+      withoutAmountAndCrc[tag62Index] = { tag: '62', value: buildTlv(subFields) };
+    } else {
+      const tag60Index = withoutAmountAndCrc.findIndex((field) => field.tag === '60');
+      const insertAt = tag60Index >= 0 ? tag60Index + 1 : withoutAmountAndCrc.length;
+      withoutAmountAndCrc.splice(insertAt, 0, {
+        tag: '62',
+        value: buildTlv([{ tag: '08', value: remarkValue }]),
+      });
+    }
   }
 
   const amountValue = amount.toFixed(2);
@@ -137,11 +168,152 @@ export function buildDynamicFonePayQr(staticQr: string, amount: number): string 
   return `${payloadWithoutCrc}${checksum}`;
 }
 
-export function getDynamicFonePayQr(staticQr: string | null | undefined, amount: number): string | null {
+export function getDynamicFonePayQr(
+  staticQr: string | null | undefined,
+  amount: number,
+  billNumber?: string
+): string | null {
   if (!staticQr || !staticQr.trim()) return null;
   try {
-    return buildDynamicFonePayQr(staticQr, amount);
+    return buildDynamicFonePayQr(staticQr, amount, billNumber);
   } catch {
     return null;
+  }
+}
+
+export type PaymentQrKind = 'emvco' | 'esewa' | 'khalti' | 'custom';
+
+export interface PaymentProviderConfig {
+  id: string;
+  label: string;
+  kind: PaymentQrKind;
+  template: string;
+  enabled?: boolean;
+}
+
+export interface DynamicPaymentQrResult {
+  payload: string;
+  warning?: string;
+}
+
+/**
+ * Build a dynamic payload for any configured payment provider.
+ *
+ * - EMVCo / FonePay / NepalPay bank QRs: inserts the amount and remark and
+ *   recalculates the CRC.
+ * - JSON providers (eSewa/Khalti style): adds amount/bill/remarks fields.
+ * - Template strings: replaces {{amount}}, {{bill}} and {{remarks}}.
+ * - URLs: appends amount and remarks query parameters.
+ */
+export function buildDynamicPaymentQr(
+  provider: PaymentProviderConfig,
+  amount: number,
+  billNumber?: string
+): DynamicPaymentQrResult {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new FonePayQrError('A positive invoice amount is required.');
+  }
+
+  const template = String(provider.template || '').trim();
+  if (!template) throw new FonePayQrError(`${provider.label} QR string is empty.`);
+
+  const remark = billNumber ? `Paid to bill : ${String(billNumber).trim()}` : '';
+
+  const replacePlaceholders = (input: string) =>
+    input
+      .replace(/\{\{\s*amount\s*\}\}/gi, amount.toFixed(2))
+      .replace(/\{\{\s*bill\s*\}\}/gi, billNumber || '')
+      .replace(/\{\{\s*remarks\s*\}\}/gi, remark);
+
+  const placeholderReplaced = replacePlaceholders(template);
+  if (placeholderReplaced !== template) {
+    return {
+      payload: placeholderReplaced,
+      warning: 'Template placeholders were replaced with the invoice amount and bill number.',
+    };
+  }
+
+  if (template.startsWith('000201')) {
+    return { payload: buildDynamicFonePayQr(template, amount, billNumber) };
+  }
+
+  if (template.startsWith('{')) {
+    let parsed: any;
+    try {
+      parsed = JSON.parse(template);
+    } catch {
+      throw new FonePayQrError(`${provider.label} QR JSON is invalid.`);
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new FonePayQrError(`${provider.label} QR JSON must be an object.`);
+    }
+
+    parsed.amount = amount.toFixed(2);
+    if (billNumber) {
+      parsed.billNumber = billNumber;
+      parsed.remarks = remark;
+    }
+
+    return {
+      payload: JSON.stringify(parsed),
+      warning:
+        'Amount and bill fields were added to the JSON. Test one small payment with this provider before going live.',
+    };
+  }
+
+  try {
+    const url = new URL(template);
+    url.searchParams.set('amount', amount.toFixed(2));
+    if (billNumber) {
+      url.searchParams.set('billNumber', billNumber);
+      url.searchParams.set('remarks', remark);
+    }
+    return {
+      payload: url.toString(),
+      warning:
+        'Amount and bill parameters were appended to the URL. Test one small payment with this provider before going live.',
+    };
+  } catch {
+    // Not a URL; fall through.
+  }
+
+  return {
+    payload: template,
+    warning:
+      'This provider string has no {{amount}} placeholder or supported format, so the QR is static.',
+  };
+}
+
+export function getDynamicPaymentQr(
+  provider: PaymentProviderConfig | null | undefined,
+  amount: number,
+  billNumber?: string
+): DynamicPaymentQrResult | null {
+  if (!provider || !provider.template || !provider.template.trim()) return null;
+  try {
+    return buildDynamicPaymentQr(provider, amount, billNumber);
+  } catch {
+    return null;
+  }
+}
+
+export function parsePaymentProviders(raw: string | null | undefined): PaymentProviderConfig[] {
+  if (!raw || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((provider: any) => provider && provider.template && provider.label)
+      .map((provider: any) => ({
+        id: String(provider.id || provider.label),
+        label: String(provider.label),
+        kind: (['emvco', 'esewa', 'khalti', 'custom'].includes(provider.kind)
+          ? provider.kind
+          : 'custom') as PaymentQrKind,
+        template: String(provider.template),
+        enabled: provider.enabled !== false,
+      }));
+  } catch {
+    return [];
   }
 }

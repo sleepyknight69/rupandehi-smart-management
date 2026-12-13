@@ -69,11 +69,11 @@ export const PrintInvoice: React.FC<PrintInvoiceProps> = ({
   const dynamicFonePayQr = useMemo(() => {
     if (!settings?.fonepay_qr_string || !totalAmount || totalAmount <= 0) return null;
     try {
-      return buildDynamicFonePayQr(settings.fonepay_qr_string, totalAmount);
+      return buildDynamicFonePayQr(settings.fonepay_qr_string, totalAmount, invoice?.invoice_number);
     } catch {
       return null;
     }
-  }, [settings?.fonepay_qr_string, totalAmount]);
+  }, [settings?.fonepay_qr_string, totalAmount, invoice?.invoice_number]);
 
   return (
     <div className="space-y-4">
@@ -244,6 +244,11 @@ export const PrintInvoice: React.FC<PrintInvoiceProps> = ({
                   <p className="text-sm font-bold tabular-nums text-slate-900">
                     NPR {totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                   </p>
+                  {invoice?.invoice_number && (
+                    <p className="text-[9px] font-semibold text-rose-700">
+                      Paid to bill : {invoice.invoice_number}
+                    </p>
+                  )}
                   <p className="text-[9px] text-slate-500">Amount embedded in QR</p>
                 </div>
               </div>
