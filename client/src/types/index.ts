@@ -31,6 +31,9 @@ export interface BusinessSettings {
   print_behavior?: 'ASK' | 'AUTO_PRINT' | 'DO_NOT_PRINT';
   fonepay_qr_string?: string | null;
   payment_qr_providers?: string | null;
+  bill_scan_api_key?: string | null;
+  bill_scan_model?: string | null;
+  bill_scan_endpoint?: string | null;
 }
 
 export interface FiscalYear {

@@ -1,3 +1,4 @@
+import './config/loadEnv';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import path from 'path';
@@ -22,6 +23,7 @@ import salesConfirmationsRoutes from './routes/salesConfirmations';
 import masterAdminRoutes from './routes/masterAdmin';
 import businessPortalRoutes from './routes/businessPortal';
 import aiAssistantRoutes from './routes/aiAssistant';
+import billScanRoutes from './routes/billScan';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -70,6 +72,7 @@ app.use('/api/sales-confirmations', salesConfirmationsRoutes);
 app.use('/api/master', masterAdminRoutes);
 app.use('/api/business', businessPortalRoutes);
 app.use('/api/ai', aiAssistantRoutes);
+app.use('/api/scan', billScanRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req: Request, res: Response) => {

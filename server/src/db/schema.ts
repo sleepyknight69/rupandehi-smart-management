@@ -75,6 +75,9 @@ export async function runMigrations(): Promise<void> {
       print_behavior VARCHAR(20) DEFAULT 'ASK',
       fonepay_qr_string TEXT,
       payment_qr_providers TEXT,
+      bill_scan_api_key TEXT,
+      bill_scan_model VARCHAR(100) DEFAULT 'gemini-3.5-flash-lite',
+      bill_scan_endpoint VARCHAR(255) DEFAULT 'https://generativelanguage.googleapis.com/v1beta/openai',
       updated_at VARCHAR(50) NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
@@ -1080,6 +1083,13 @@ export async function runMigrations(): Promise<void> {
   await safeAddColumn('business_settings', 'print_behavior', "VARCHAR(20) DEFAULT 'ASK'");
   await safeAddColumn('business_settings', 'fonepay_qr_string', 'TEXT');
   await safeAddColumn('business_settings', 'payment_qr_providers', 'TEXT');
+  await safeAddColumn('business_settings', 'bill_scan_api_key', 'TEXT');
+  await safeAddColumn('business_settings', 'bill_scan_model', "VARCHAR(100) DEFAULT 'gemini-3.5-flash-lite'");
+  await safeAddColumn(
+    'business_settings',
+    'bill_scan_endpoint',
+    "VARCHAR(255) DEFAULT 'https://generativelanguage.googleapis.com/v1beta/openai'"
+  );
 
   await safeAddColumn('sales_invoices', 'cheque_number', 'VARCHAR(100)');
   await safeAddColumn('sales_invoices', 'cheque_bank', 'VARCHAR(150)');

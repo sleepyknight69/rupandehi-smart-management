@@ -9,9 +9,11 @@ import { PaymentSettlementModal, PaymentSettlementData } from '../../components/
 import { PrintPromptModal } from '../../components/PrintPromptModal';
 import { PaymentQRModal } from '../../components/PaymentQRModal';
 import { PaymentProviderPickerModal } from '../../components/PaymentProviderPickerModal';
+import { BillScanModal } from '../../components/BillScanModal';
+import { BillScanItemOption, BillScanPartyOption, ScannedBill } from '../../services/billScan';
 import { parsePaymentProviders, PaymentProviderConfig } from '../../services/fonepayQr';
 import { PrintInvoice } from './PrintInvoice';
-import { getTodayDatePair } from '../../services/dateUtils';
+import { getTodayDatePair, adToBs } from '../../services/dateUtils';
 import { showPopupAlert } from '../../services/alert';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { handleFormEnterKeyDown, focusNextFormField } from '../../utils/keyboardNavigation';
@@ -29,7 +31,8 @@ import {
   HelpCircle,
   Search,
   QrCode,
-  Wallet
+  Wallet,
+  ScanLine
 } from 'lucide-react';
 
 export interface SalesLineItem {
@@ -136,6 +139,7 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
   const [selectedOtherProvider, setSelectedOtherProvider] = useState<PaymentProviderConfig | null>(null);
   const [otherQrOpen, setOtherQrOpen] = useState(false);
   const [savedInvoiceData, setSavedInvoiceData] = useState<any | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
 
   // In-page Print Preview Mode
   const [printPreviewMode, setPrintPreviewMode] = useState(false);
@@ -596,6 +600,96 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
         }
       }
     }, 50);
+  };
+
+  const scanItemOptions: BillScanItemOption[] = useMemo(
+    () =>
+      allItems.map((item) => ({
+        id: item.id,
+        name: item.name,
+        code: item.code,
+        unitId: item.unit_id || null,
+        unitSymbol: item.unit_symbol || null,
+        rate: item.mrp && item.mrp > 0 ? item.mrp : item.selling_price,
+      })),
+    [allItems]
+  );
+
+  const scanPartyOptions: BillScanPartyOption[] = useMemo(
+    () =>
+      customers.map((customer) => ({
+        id: customer.id,
+        name: customer.name,
+        address: customer.address,
+        phone: customer.phone,
+        pan: customer.pan_number,
+      })),
+    [customers]
+  );
+
+  const handleApplyScannedBill = (bill: ScannedBill) => {
+    if (bill.partyId) setCustomerId(bill.partyId);
+
+    if (bill.dateAd) {
+      setDateAd(bill.dateAd);
+      try {
+        setDateBs(adToBs(bill.dateAd));
+      } catch {
+        // Keep the existing BS date if conversion fails.
+      }
+    }
+
+    if (!narration.trim() && bill.billNo) {
+      setNarration(`Scanned from bill ${bill.billNo}`);
+    }
+
+    const pcsUnit = units.find(
+      (u) => u.symbol?.toLowerCase().includes('pc') || u.name?.toLowerCase().includes('piece')
+    );
+
+    const mappedRows: SalesLineItem[] = bill.items.map((line, index) => {
+      const master = allItems.find((item) => item.id === line.itemId);
+      const quantity = line.quantity > 0 ? line.quantity : 1;
+      const listPrice = line.rate > 0 ? line.rate : master?.mrp || master?.selling_price || 0;
+      const defaultDiscount =
+        master?.default_sales_discount_percent ?? master?.default_sales_discount_pct ?? 0;
+      const lineDiscountAmount = roundMoney(quantity * listPrice * (defaultDiscount / 100));
+      const effectiveUnitPrice = roundMoney(listPrice * (1 - defaultDiscount / 100));
+
+      return {
+        id: `scan-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+        itemId: line.itemId || 0,
+        code: line.code || master?.code || '',
+        name: line.name || master?.name || line.rawName || '',
+        unitId: line.unitId || master?.unit_id || pcsUnit?.id || units[0]?.id || 1,
+        unitSymbol: line.unitSymbol || master?.unit_symbol || pcsUnit?.symbol || 'Pcs',
+        stock: master?.currentStock || 0,
+        quantity,
+        listPrice,
+        discountType: '%',
+        discountValue: defaultDiscount,
+        lineDiscountAmount,
+        effectiveUnitPrice,
+        lineTotal: roundMoney(quantity * effectiveUnitPrice),
+      };
+    });
+
+    setRows(mappedRows.length > 0 ? mappedRows : [createNewEmptyRow()]);
+
+    const unmatched = bill.items.filter((line) => !line.itemId).length;
+    if (unmatched > 0) {
+      showPopupAlert(
+        `${unmatched} scanned item(s) are not matched to a catalog item yet. Pick the item before saving.`,
+        'Review scanned items',
+        'warning'
+      );
+    } else {
+      showPopupAlert(
+        `Filled ${mappedRows.length} item(s) from the bill. Check the amounts and save.`,
+        'Bill scanned',
+        'success'
+      );
+    }
   };
 
   const updateRow = (index: number, partial: Partial<SalesLineItem>) => {
@@ -1182,6 +1276,11 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
 
                   {/* Interactive Searchable Item Input in Row */}
                   <td className="px-3 py-2">
+                    {row.itemId === 0 && row.name && (
+                      <p className="mb-1 truncate text-[10px] font-semibold text-amber-700">
+                        From bill: {row.name} — select the catalog item
+                      </p>
+                    )}
                     <SearchableCombobox
                       options={itemOptions}
                       value={row.itemId}
@@ -1428,21 +1527,23 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
         </div>
 
         {/* Action Buttons Toolbar */}
-        <div className="p-4 bg-slate-100 border-t border-slate-300 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('sales-list')}
-            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-2xs"
-          >
-            Cancel / Back to List
-          </button>
+        <div className="p-3 sm:p-4 bg-slate-100 border-t border-slate-300 flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-800 shadow-2xs transition-colors hover:bg-indigo-100"
+              title="Read a bill photo and fill this invoice"
+            >
+              <ScanLine className="w-3.5 h-3.5" />
+              <span>Scan Bill</span>
+            </button>
 
-          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setQrModalOpen(true)}
               disabled={grandTotal <= 0}
-              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100 transition-colors shadow-2xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 shadow-2xs transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
               title="Show dynamic FonePay QR for this invoice amount"
             >
               <QrCode className="w-3.5 h-3.5" />
@@ -1453,7 +1554,7 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
               type="button"
               onClick={() => setOtherPickerOpen(true)}
               disabled={grandTotal <= 0}
-              className="px-3.5 py-2 text-xs font-semibold text-purple-800 bg-purple-50 border border-purple-200 rounded-md hover:bg-purple-100 transition-colors shadow-2xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-purple-200 bg-purple-50 px-3.5 py-2 text-xs font-semibold text-purple-800 shadow-2xs transition-colors hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-50"
               title="Show eSewa, Khalti or bank QR for this invoice amount"
             >
               <Wallet className="w-3.5 h-3.5" />
@@ -1463,7 +1564,7 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
             <button
               type="button"
               onClick={handleResetForm}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
               title="Clear current inputs and start fresh invoice"
             >
               <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
@@ -1472,19 +1573,37 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
 
             <button
               type="button"
-              data-save-button="true"
-              disabled={saving}
-              onClick={handleInitiateSave}
-              className="px-6 py-2.5 text-xs font-bold text-white bg-rsm-600 hover:bg-rsm-700 rounded-md transition-all shadow-sm flex items-center gap-2 disabled:opacity-50 focus:ring-4 focus:ring-rsm-500/50 focus:outline-hidden ring-offset-2 ring-2 ring-rsm-600 focus:scale-[1.02] cursor-pointer"
+              onClick={() => onNavigate('sales-list')}
+              className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{saving ? 'Saving...' : 'Post & Save Invoice [Ctrl+S]'}</span>
+              Cancel / Back to List
             </button>
           </div>
+
+          <button
+            type="button"
+            data-save-button="true"
+            disabled={saving}
+            onClick={handleInitiateSave}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-rsm-600 px-6 py-3 text-sm font-bold text-white shadow-sm ring-2 ring-rsm-600 ring-offset-2 transition-all hover:bg-rsm-700 focus:scale-[1.01] focus:outline-hidden focus:ring-4 focus:ring-rsm-500/50 disabled:opacity-50 sm:w-auto sm:self-end sm:py-2.5 sm:text-xs"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{saving ? 'Saving...' : 'Post & Save Invoice [Ctrl+S]'}</span>
+          </button>
         </div>
       </div>
       </>
       )}
+
+      <BillScanModal
+        isOpen={scanOpen}
+        onClose={() => setScanOpen(false)}
+        kind="sale"
+        items={scanItemOptions}
+        parties={scanPartyOptions}
+        hasExistingData={rows.some((row) => row.itemId > 0 || Boolean(row.name))}
+        onApply={handleApplyScannedBill}
+      />
 
       <PaymentQRModal
         isOpen={qrModalOpen}

@@ -6,6 +6,8 @@ import { DatePickerBS } from '../../components/DatePickerBS';
 import { SearchableCombobox, ComboboxOption } from '../../components/SearchableCombobox';
 import { QuickPartyModal } from '../../components/QuickPartyModal';
 import { QuickItemModal } from '../../components/QuickItemModal';
+import { BillScanModal } from '../../components/BillScanModal';
+import { BillScanItemOption, BillScanPartyOption, ScannedBill } from '../../services/billScan';
 import { roundMoney } from '../../services/accounting';
 import { focusNextFormField } from '../../utils/keyboardNavigation';
 import {
@@ -18,7 +20,8 @@ import {
   List,
   Building,
   CreditCard,
-  FileText
+  FileText,
+  ScanLine
 } from 'lucide-react';
 
 interface SalesReturnRow {
@@ -77,6 +80,7 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
   const [targetItemRowIdx, setTargetItemRowIdx] = useState<number | null>(null);
 
   // Rows for return bill
+  const [scanOpen, setScanOpen] = useState(false);
   const [rows, setRows] = useState<SalesReturnRow[]>([
     {
       id: 'row-1',
@@ -304,6 +308,85 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
     }, 50);
   };
 
+  const scanItemOptions: BillScanItemOption[] = catalogItems.map((item: any) => ({
+    id: item.id,
+    name: item.name,
+    code: item.code,
+    unitId: item.unit_id || null,
+    unitSymbol: item.unit_symbol || null,
+    rate: item.mrp && item.mrp > 0 ? item.mrp : item.selling_price || 0,
+  }));
+
+  const scanPartyOptions: BillScanPartyOption[] = customers.map((customer) => ({
+    id: customer.id,
+    name: customer.name,
+    address: customer.address,
+    phone: customer.phone,
+    pan: customer.pan_number,
+  }));
+
+  const handleApplyScannedBill = (bill: ScannedBill) => {
+    if (bill.partyId) setCustomerId(bill.partyId);
+
+    if (!reason.trim() && bill.billNo) {
+      setReason(`Goods returned against invoice ${bill.billNo}`);
+    }
+
+    const pcsUnit = units.find(
+      (u) => u.symbol?.toLowerCase().includes('pc') || u.name?.toLowerCase().includes('piece')
+    );
+
+    const mappedRows: SalesReturnRow[] = bill.items.map((line, index) => {
+      const quantity = line.quantity > 0 ? line.quantity : 1;
+      const unitPrice = line.rate > 0 ? line.rate : line.catalogPrice || 0;
+      const total = roundMoney(quantity * unitPrice);
+
+      return {
+        id: `scan-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+        itemId: line.itemId || 0,
+        name: line.name || line.rawName || '',
+        code: line.code || '',
+        unitId: line.unitId || pcsUnit?.id || units[0]?.id || 1,
+        unitSymbol: line.unitSymbol || pcsUnit?.symbol || 'Pcs',
+        returnQty: quantity,
+        unitPrice,
+        discountType: '%',
+        discountValue: 0,
+        lineDiscountAmount: 0,
+        lineTotal: total,
+      };
+    });
+
+    setRows(
+      mappedRows.length > 0
+        ? mappedRows
+        : [
+            {
+              id: `row-${Date.now()}`,
+              itemId: 0,
+              name: '',
+              code: '',
+              unitId: pcsUnit?.id || units[0]?.id || 1,
+              unitSymbol: pcsUnit?.symbol || units[0]?.symbol || 'Pcs',
+              returnQty: 1,
+              unitPrice: 0,
+              discountType: '%',
+              discountValue: 0,
+              lineDiscountAmount: 0,
+              lineTotal: 0,
+            },
+          ]
+    );
+
+    const originalBillNote = bill.matchedDocumentId
+      ? ` Original invoice #${bill.matchedDocumentNumber} found — select it above to enforce return limits.`
+      : '';
+    setSuccessMsg(
+      `Filled ${mappedRows.length} line(s) from the scanned bill. Set the actual return quantity, then save.${originalBillNote}`
+    );
+    setTimeout(() => setSuccessMsg(null), 8000);
+  };
+
   // Totals
   const activeReturnRows = rows.filter((r) => r.itemId > 0 && r.returnQty > 0);
   const subtotal = roundMoney(rows.reduce((sum, r) => sum + (r.returnQty > 0 ? r.lineTotal : 0), 0));
@@ -440,22 +523,34 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
           </p>
         </div>
 
-        <div className="inline-flex rounded-md border border-slate-300 p-0.5 bg-slate-100 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="px-3 py-1.5 font-medium rounded transition-colors flex items-center gap-1.5 bg-white text-slate-900 shadow-2xs font-bold"
+            onClick={() => setScanOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 shadow-2xs transition-colors hover:bg-indigo-100"
+            title="Read the original customer invoice photo"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Return</span>
+            <ScanLine className="w-3.5 h-3.5" />
+            <span>Scan Bill</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('returns-sales-list')}
-            className="px-3 py-1.5 font-medium rounded transition-colors flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
-          >
-            <List className="w-3.5 h-3.5" />
-            <span>Returns List</span>
-          </button>
+
+          <div className="inline-flex rounded-md border border-slate-300 p-0.5 bg-slate-100 text-xs">
+            <button
+              type="button"
+              className="px-3 py-1.5 font-medium rounded transition-colors flex items-center gap-1.5 bg-white text-slate-900 shadow-2xs font-bold"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Return</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('returns-sales-list')}
+              className="px-3 py-1.5 font-medium rounded transition-colors flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
+            >
+              <List className="w-3.5 h-3.5" />
+              <span>Returns List</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -640,23 +735,30 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
                         <div className="text-[10px] text-slate-400 font-mono">{row.code}</div>
                       </div>
                     ) : (
-                      <SearchableCombobox
-                        options={itemOptions}
-                        value={row.itemId}
-                        onChange={(val, opt) => {
-                          if (opt && opt.raw) {
-                            handleSelectCatalogItem(idx, opt.raw);
-                          } else {
-                            updateRow(idx, { itemId: 0, name: '', unitPrice: 0, lineTotal: 0 });
-                          }
-                        }}
-                        placeholder="Type book or stationery title..."
-                        onAddNew={() => {
-                          setTargetItemRowIdx(idx);
-                          setQuickItemOpen(true);
-                        }}
-                        addNewText="Add Item"
-                      />
+                      <>
+                        {row.itemId === 0 && row.name && (
+                          <p className="mb-1 truncate text-[10px] font-semibold text-amber-700">
+                            From bill: {row.name} — select the catalog item
+                          </p>
+                        )}
+                        <SearchableCombobox
+                          options={itemOptions}
+                          value={row.itemId}
+                          onChange={(val, opt) => {
+                            if (opt && opt.raw) {
+                              handleSelectCatalogItem(idx, opt.raw);
+                            } else {
+                              updateRow(idx, { itemId: 0, name: '', unitPrice: 0, lineTotal: 0 });
+                            }
+                          }}
+                          placeholder="Type book or stationery title..."
+                          onAddNew={() => {
+                            setTargetItemRowIdx(idx);
+                            setQuickItemOpen(true);
+                          }}
+                          addNewText="Add Item"
+                        />
+                      </>
                     )}
                   </td>
 
@@ -887,6 +989,16 @@ export const SalesReturnEntry: React.FC<SalesReturnEntryProps> = ({ onNavigate }
           </div>
         </div>
       </div>
+
+      <BillScanModal
+        isOpen={scanOpen}
+        onClose={() => setScanOpen(false)}
+        kind="saleReturn"
+        items={scanItemOptions}
+        parties={scanPartyOptions}
+        hasExistingData={rows.some((row) => row.itemId > 0 || Boolean(row.name))}
+        onApply={handleApplyScannedBill}
+      />
 
       {/* Quick Party Modal */}
       {quickCustomerOpen && (

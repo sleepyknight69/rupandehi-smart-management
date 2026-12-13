@@ -13,7 +13,10 @@ import {
   Check,
   UserX,
   AlertTriangle,
-  QrCode
+  QrCode,
+  ScanLine,
+  KeyRound,
+  ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
@@ -49,6 +52,11 @@ export const SettingsHub: React.FC = () => {
   const [selectedBank, setSelectedBank] = useState(NEPALI_BANKS[0]);
   const [customBankName, setCustomBankName] = useState('');
   const [bankQrString, setBankQrString] = useState('');
+  const [billScanApiKey, setBillScanApiKey] = useState('');
+  const [billScanModel, setBillScanModel] = useState('gemini-3.5-flash-lite');
+  const [billScanEndpoint, setBillScanEndpoint] = useState(
+    'https://generativelanguage.googleapis.com/v1beta/openai'
+  );
 
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -78,6 +86,11 @@ export const SettingsHub: React.FC = () => {
       setDatePreference(settings.date_preference || 'BS');
       setAllowNegativeStock(settings.allow_negative_stock === 1);
       setFonepayQrString(settings.fonepay_qr_string || '');
+      setBillScanApiKey(settings.bill_scan_api_key || '');
+      setBillScanModel(settings.bill_scan_model || 'gemini-3.5-flash-lite');
+      setBillScanEndpoint(
+        settings.bill_scan_endpoint || 'https://generativelanguage.googleapis.com/v1beta/openai'
+      );
 
       const providers = parsePaymentProviders(settings.payment_qr_providers);
       setEsewaQrString(providers.find((provider) => provider.kind === 'esewa')?.template || '');
@@ -185,7 +198,11 @@ export const SettingsHub: React.FC = () => {
         date_preference: datePreference,
         allow_negative_stock: allowNegativeStock ? 1 : 0,
         fonepay_qr_string: fonepayQrString.trim() || null,
-        payment_qr_providers: otherProviders.length ? JSON.stringify(otherProviders) : null
+        payment_qr_providers: otherProviders.length ? JSON.stringify(otherProviders) : null,
+        bill_scan_api_key: billScanApiKey.trim() || null,
+        bill_scan_model: billScanModel.trim() || 'gemini-3.5-flash-lite',
+        bill_scan_endpoint:
+          billScanEndpoint.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai'
       });
 
       if (res.success && res.settings) {
@@ -571,6 +588,98 @@ export const SettingsHub: React.FC = () => {
               eSewa and Khalti QR payloads vary by merchant. Test one small payment with each
               provider before using it live.
             </p>
+          </div>
+
+          <div className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                  <ScanLine className="h-4 w-4 text-indigo-600" />
+                  Bill Scanner (Gemini Flash-Lite)
+                </h3>
+                <p className="mt-1 max-w-xl text-[10px] leading-5 text-slate-600">
+                  Paste a free Google AI Studio API key to enable <strong>Scan Bill</strong> in
+                  purchase, sales, purchase return and sales return forms. The scanned bill fills
+                  the form — nothing is saved until you press the save button.
+                </p>
+              </div>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-indigo-300 bg-white px-2.5 py-1.5 text-[10px] font-bold text-indigo-700 hover:bg-indigo-50"
+              >
+                Get free key
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+
+            <div>
+              <label className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                <KeyRound className="h-3 w-3" />
+                Gemini API key
+                {billScanApiKey.trim() && (
+                  <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[8.5px] font-bold text-emerald-800">
+                    SAVED
+                  </span>
+                )}
+              </label>
+              <input
+                type="password"
+                value={billScanApiKey}
+                onChange={(event) => setBillScanApiKey(event.target.value)}
+                placeholder="AIza..."
+                autoComplete="off"
+                className="w-full rounded-md border border-indigo-200 bg-white px-2.5 py-2 font-mono text-[11px] focus:border-indigo-400 focus:ring-indigo-500"
+              />
+              <p className="mt-1 text-[9.5px] leading-4 text-slate-500">
+                Create it at aistudio.google.com → Get API key. No credit card is required. The
+                key is stored with your business settings and is never shown to other businesses.
+              </p>
+            </div>
+
+            <details className="rounded-md border border-indigo-100 bg-white px-2.5 py-2">
+              <summary className="cursor-pointer text-[10px] font-semibold text-slate-500">
+                Advanced — model and API endpoint
+              </summary>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div>
+                  <label className="mb-0.5 block text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                    Model
+                  </label>
+                  <input
+                    type="text"
+                    value={billScanModel}
+                    onChange={(event) => setBillScanModel(event.target.value)}
+                    placeholder="gemini-3.5-flash-lite"
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-[10.5px]"
+                  />
+                  <p className="mt-0.5 text-[9px] text-slate-400">
+                    Try gemini-3.1-flash-lite if this model is not available.
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-0.5 block text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                    Endpoint
+                  </label>
+                  <input
+                    type="text"
+                    value={billScanEndpoint}
+                    onChange={(event) => setBillScanEndpoint(event.target.value)}
+                    placeholder="https://generativelanguage.googleapis.com/v1beta/openai"
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-[10.5px]"
+                  />
+                </div>
+              </div>
+            </details>
+
+            <div className="flex items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-[9.5px] leading-4 text-amber-800 ring-1 ring-amber-100">
+              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+              <span>
+                On Gemini's free tier, Google may use uploaded bill photos to improve its
+                products. Use a paid key or test with non-sensitive bills if that matters to you.
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200">

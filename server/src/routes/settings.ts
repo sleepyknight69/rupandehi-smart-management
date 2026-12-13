@@ -37,7 +37,10 @@ router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
     purchase_start_number,
     print_behavior,
     fonepay_qr_string,
-    payment_qr_providers
+    payment_qr_providers,
+    bill_scan_api_key,
+    bill_scan_model,
+    bill_scan_endpoint
   } = req.body;
 
   let current = await dbHelper.get('SELECT * FROM business_settings WHERE business_id = ?', [businessId]);
@@ -53,7 +56,8 @@ router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
          date_preference = ?, allow_negative_stock = ?, currency = ?, timezone = ?,
          sales_invoice_prefix = ?, sales_invoice_start_number = ?,
          purchase_prefix = ?, purchase_start_number = ?, print_behavior = ?,
-         fonepay_qr_string = ?, payment_qr_providers = ?, updated_at = ?
+         fonepay_qr_string = ?, payment_qr_providers = ?,
+         bill_scan_api_key = ?, bill_scan_model = ?, bill_scan_endpoint = ?, updated_at = ?
      WHERE id = ?`,
     [
       business_name || current?.business_name || 'Business',
@@ -73,6 +77,9 @@ router.put('/', requireActiveAdmin, async (req: Request, res: Response) => {
       print_behavior || current?.print_behavior || 'ASK',
       fonepay_qr_string !== undefined ? fonepay_qr_string : current?.fonepay_qr_string,
       payment_qr_providers !== undefined ? payment_qr_providers : current?.payment_qr_providers,
+      bill_scan_api_key !== undefined ? bill_scan_api_key : current?.bill_scan_api_key,
+      bill_scan_model !== undefined ? bill_scan_model : current?.bill_scan_model,
+      bill_scan_endpoint !== undefined ? bill_scan_endpoint : current?.bill_scan_endpoint,
       now,
       targetId
     ]

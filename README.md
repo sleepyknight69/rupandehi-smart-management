@@ -77,3 +77,31 @@ Most Nepali bank QR codes use the NepalPay/EMVCo format, so RSM inserts the amou
 eSewa/Khalti QR payloads vary by merchant. RSM adds `amount` and `remarks` fields to JSON payloads, appends amount parameters to URLs, and supports `{{amount}}`, `{{bill}}` and `{{remarks}}` placeholders. Test one small payment with each provider before going live.
 
 This only generates the payment QR; it does not automatically confirm payment. Staff should verify the payment in the bank/FonePay/eSewa/Khalti app before clearing the invoice.
+
+### Bill Scanning (Gemini Flash-Lite)
+
+RSM can read a photo of a bill and fill the purchase, sales, purchase return or sales return form automatically. It **never saves a transaction by itself** — the scanned values are placed in the form for review, and the user still presses **Post & Save**.
+
+Setup:
+
+1. Get a free key at **https://aistudio.google.com/apikey** (no credit card).
+2. Open **Settings → Profile & Tax → Bill Scanner (Gemini Flash-Lite)** and paste the key.
+   Alternatively, set these in `server/.env`:
+
+   ```env
+   VISION_ENDPOINT=https://generativelanguage.googleapis.com/v1beta/openai
+   VISION_MODEL=gemini-3.5-flash-lite
+   VISION_API_KEY=AIza...
+   ```
+
+3. Open any entry form and press **Scan Bill**, then take a photo or choose an image.
+
+Behaviour:
+
+- The photo is resized in the browser, sent to the server, and not stored.
+- The server extracts the party, bill number, date, items, quantity, rate and totals.
+- Scanned items are matched to the item catalog and the party is matched to suppliers/customers.
+- Unmatched lines are shown with an amber warning; pick the catalog item before saving.
+- If the bill's printed total does not match the scanned lines, a warning is shown.
+- For returns, the scanned quantities prefill the return table; change them to the actual quantity being returned.
+- Gemini's free tier may use uploaded images to improve Google products. For sensitive bills use a paid key, or test with non-sensitive bills first.

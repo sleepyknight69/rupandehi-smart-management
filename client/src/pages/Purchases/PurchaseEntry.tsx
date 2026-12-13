@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { roundMoney } from '../../services/accounting';
 import { Account, Item, Unit, PurchaseInvoice } from '../../types';
 import { DatePickerBS } from '../../components/DatePickerBS';
-import { getTodayDatePair } from '../../services/dateUtils';
+import { getTodayDatePair, adToBs } from '../../services/dateUtils';
 import { SearchableCombobox, ComboboxOption } from '../../components/SearchableCombobox';
 import { PaymentSettlementModal, PaymentSettlementData } from '../../components/PaymentSettlementModal';
+import { BillScanModal } from '../../components/BillScanModal';
+import { BillScanItemOption, BillScanPartyOption, ScannedBill } from '../../services/billScan';
 import { showPopupAlert } from '../../services/alert';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { focusNextFormField } from '../../utils/keyboardNavigation';
@@ -21,7 +23,8 @@ import {
   Edit,
   List,
   Search,
-  Settings
+  Settings,
+  ScanLine
 } from 'lucide-react';
 
 export interface PurchaseLineItem {
@@ -76,6 +79,7 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
 
   // Line items
   const [rows, setRows] = useState<PurchaseLineItem[]>([]);
+  const [scanOpen, setScanOpen] = useState(false);
 
   // Auxiliary data
   const [suppliers, setSuppliers] = useState<Account[]>([]);
@@ -550,6 +554,95 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
     };
 
     setRows(updated);
+  };
+
+  const scanItemOptions: BillScanItemOption[] = useMemo(
+    () =>
+      allItems.map((item) => ({
+        id: item.id,
+        name: item.name,
+        code: item.code,
+        unitId: item.unit_id || null,
+        unitSymbol: item.unit_symbol || null,
+        rate: item.purchase_price && item.purchase_price > 0 ? item.purchase_price : item.mrp,
+      })),
+    [allItems]
+  );
+
+  const scanPartyOptions: BillScanPartyOption[] = useMemo(
+    () =>
+      suppliers.map((supplier) => ({
+        id: supplier.id,
+        name: supplier.name,
+        address: supplier.address,
+        phone: supplier.phone,
+        pan: supplier.pan_number,
+      })),
+    [suppliers]
+  );
+
+  const handleApplyScannedBill = (bill: ScannedBill) => {
+    if (bill.partyId) setSupplierId(bill.partyId);
+    if (bill.billNo) setSupplierBillNo(bill.billNo);
+
+    if (bill.dateAd) {
+      setDateAd(bill.dateAd);
+      setSupplierBillDate(bill.dateAd);
+      try {
+        setDateBs(adToBs(bill.dateAd));
+      } catch {
+        // Keep the existing BS date if conversion fails.
+      }
+    }
+
+    const pcsUnit = units.find(
+      (u) => u.symbol?.toLowerCase().includes('pc') || u.name?.toLowerCase().includes('piece')
+    );
+
+    const mappedRows: PurchaseLineItem[] = bill.items.map((line, index) => {
+      const master = allItems.find((item) => item.id === line.itemId);
+      const quantity = line.quantity > 0 ? line.quantity : 1;
+      const listPrice =
+        line.rate > 0 ? line.rate : master?.purchase_price || master?.mrp || 0;
+      const defaultDiscount =
+        master?.default_purchase_discount_percent ?? master?.default_purchase_discount_pct ?? 0;
+      const lineDiscountAmount = roundMoney(quantity * listPrice * (defaultDiscount / 100));
+      const effectiveUnitPrice = roundMoney(listPrice * (1 - defaultDiscount / 100));
+
+      return {
+        id: `scan-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+        itemId: line.itemId || 0,
+        code: line.code || master?.code || '',
+        name: line.name || master?.name || line.rawName || '',
+        unitId: line.unitId || master?.unit_id || pcsUnit?.id || units[0]?.id || 1,
+        unitSymbol: line.unitSymbol || master?.unit_symbol || pcsUnit?.symbol || 'Pcs',
+        stock: master?.currentStock || 0,
+        quantity,
+        listPrice,
+        discountType: '%',
+        discountValue: defaultDiscount,
+        lineDiscountAmount,
+        effectiveUnitPrice,
+        lineTotal: roundMoney(quantity * effectiveUnitPrice),
+      };
+    });
+
+    setRows(mappedRows.length > 0 ? mappedRows : [createNewEmptyRow()]);
+
+    const unmatched = bill.items.filter((line) => !line.itemId).length;
+    if (unmatched > 0) {
+      showPopupAlert(
+        `${unmatched} scanned item(s) are not matched to a catalog item yet. Pick the item before saving.`,
+        'Review scanned items',
+        'warning'
+      );
+    } else {
+      showPopupAlert(
+        `Filled ${mappedRows.length} item(s) from the bill. Check the amounts and save.`,
+        'Bill scanned',
+        'success'
+      );
+    }
   };
 
   const updateRow = (index: number, partial: Partial<PurchaseLineItem>) => {
@@ -1047,6 +1140,11 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
 
                   {/* Autocomplete Searchable Item */}
                   <td className="px-3 py-2">
+                    {row.itemId === 0 && row.name && (
+                      <p className="mb-1 truncate text-[10px] font-semibold text-amber-700">
+                        From bill: {row.name} — select the catalog item
+                      </p>
+                    )}
                     <SearchableCombobox
                       options={itemOptions}
                       value={row.itemId}
@@ -1267,20 +1365,22 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
         </div>
 
         {/* Action Buttons Toolbar */}
-        <div className="p-4 bg-slate-100 border-t border-slate-300 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('purchases-list')}
-            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-2xs"
-          >
-            Cancel / Back to List
-          </button>
+        <div className="p-3 sm:p-4 bg-slate-100 border-t border-slate-300 flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-800 shadow-2xs transition-colors hover:bg-indigo-100"
+              title="Read a supplier bill photo and fill this form"
+            >
+              <ScanLine className="w-3.5 h-3.5" />
+              <span>Scan Bill</span>
+            </button>
 
-          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={handleResetForm}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
               title="Clear current inputs and start fresh purchase voucher"
             >
               <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
@@ -1289,19 +1389,37 @@ export const PurchaseEntry: React.FC<PurchaseEntryProps> = ({
 
             <button
               type="button"
-              data-save-button="true"
-              disabled={saving}
-              onClick={handleInitiateSave}
-              className="px-6 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-all shadow-sm flex items-center gap-2 disabled:opacity-50 focus:ring-4 focus:ring-blue-500/50 focus:outline-hidden ring-offset-2 ring-2 ring-blue-600 focus:scale-[1.02] cursor-pointer"
+              onClick={() => onNavigate('purchases-list')}
+              className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{saving ? 'Saving...' : 'Post & Save Purchase [Ctrl+S]'}</span>
+              Cancel / Back to List
             </button>
           </div>
+
+          <button
+            type="button"
+            data-save-button="true"
+            disabled={saving}
+            onClick={handleInitiateSave}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm ring-2 ring-blue-600 ring-offset-2 transition-all hover:bg-blue-700 focus:scale-[1.01] focus:outline-hidden focus:ring-4 focus:ring-blue-500/50 disabled:opacity-50 sm:w-auto sm:self-end"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{saving ? 'Saving...' : 'Post & Save Purchase [Ctrl+S]'}</span>
+          </button>
         </div>
       </div>
       </>
       )}
+
+      <BillScanModal
+        isOpen={scanOpen}
+        onClose={() => setScanOpen(false)}
+        kind="purchase"
+        items={scanItemOptions}
+        parties={scanPartyOptions}
+        hasExistingData={rows.some((row) => row.itemId > 0 || Boolean(row.name))}
+        onApply={handleApplyScannedBill}
+      />
 
       <PaymentSettlementModal
         isOpen={paymentModalOpen}
