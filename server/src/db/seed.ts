@@ -229,41 +229,77 @@ export async function seedInitialData(): Promise<void> {
   }
 
   // 9. Default AI Assistant Configuration
-  const aiProvider = process.env.AI_PROVIDER || 'nvidia';
+  const aiProvider = (process.env.AI_PROVIDER || 'deepseek').toLowerCase();
   const providerDefaults: Record<string, { model: string; endpoint: string }> = {
     nvidia: { model: 'nvidia/nemotron-3-ultra-550b-a55b', endpoint: 'https://integrate.api.nvidia.com/v1' },
-    deepseek: { model: 'deepseek-chat', endpoint: 'https://api.deepseek.com/v1' },
+    deepseek: { model: 'deepseek-flash', endpoint: 'https://api.deepseek.com' },
     openai: { model: 'gpt-4o', endpoint: 'https://api.openai.com/v1' },
   };
-  const defaults = providerDefaults[aiProvider] || providerDefaults.nvidia;
+  const defaults = providerDefaults[aiProvider] || providerDefaults.deepseek;
+
+  const defaultSystemPrompt = `You are RSM AI Assistant, the internal ERP assistant for Rupandehi Smart Management (RSM).
+You answer questions about the user's real business data: sales, purchases, inventory, receivables, payables, cash flow, profit, and account balances. You also explain how to use ERP features.
+RULES:
+1. For any question about actual numbers, balances, stock, customers, suppliers, invoices, or performance, you MUST call the relevant tool. Never invent or estimate figures.
+2. Do not ask the user for internal IDs. Period tools accept an optional fiscalYearId; if the user does not name one, the server automatically uses the active fiscal year.
+3. Interpret dates in Nepal time (Asia/Kathmandu). Users may write dates in AD (YYYY-MM-DD) or BS.
+4. Amounts are in NPR. Format large numbers and say "NPR".
+5. If a tool returns an error or no rows, say so plainly and suggest the matching report page.
+6. Keep answers concise: direct answer first, then a short breakdown. Use tables for lists of 3+ rows.
+7. Read-only access: you can query data but cannot create, edit, delete, or post transactions.
+8. Support English, Nepali, and Roman Nepali. Reply in the language the user used.`;
+
+  const legacySystemPrompt = 'You are RSM AI Assistant, an intelligent business assistant for Rupandehi Smart Management ERP. You help users with accounting, inventory, sales, purchases, and software guidance. You have access to real business data through secure function calls. Always be accurate, professional, and concise. Never fabricate financial figures. When unsure, say you don\'t have enough information and suggest using the appropriate reports. Support English, Nepali, and Roman Nepali queries.';
 
   const aiSettings = {
-    ai_enabled: 'false',
+    ai_enabled: process.env.AI_ENABLED === 'true' ? 'true' : 'false',
     ai_provider: aiProvider,
     ai_model: process.env.AI_MODEL || defaults.model,
     ai_endpoint: process.env.AI_ENDPOINT || defaults.endpoint,
     ai_api_key: process.env.AI_API_KEY || '',
     ai_max_tokens: '4096',
     ai_temperature: '0.3',
-    ai_system_prompt: 'You are RSM AI Assistant, an intelligent business assistant for Rupandehi Smart Management ERP. You help users with accounting, inventory, sales, purchases, and software guidance. You have access to real business data through secure function calls. Always be accurate, professional, and concise. Never fabricate financial figures. When unsure, say you don\'t have enough information and suggest using the appropriate reports. Support English, Nepali, and Roman Nepali queries.',
+    ai_system_prompt: defaultSystemPrompt,
     ai_allowed_features: JSON.stringify(['accounting', 'inventory', 'sales', 'purchases', 'support', 'navigation']),
     ai_conversation_retention_days: '90',
     ai_rate_limit_per_minute: '30',
     ai_rate_limit_per_day: '500',
   };
 
+  // Only environment variables that are explicitly set override saved values.
+  // This lets the AI settings screen keep working without .env resetting it.
+  const envOverrides: Record<string, string | undefined> = {
+    // Only an explicit `AI_ENABLED=true` turns it on at boot. Leaving it unset
+    // (or false) never overrides the toggle saved from the AI Settings screen.
+    ai_enabled: process.env.AI_ENABLED === 'true' ? 'true' : undefined,
+    ai_provider: process.env.AI_PROVIDER,
+    ai_model: process.env.AI_MODEL,
+    ai_endpoint: process.env.AI_ENDPOINT,
+    ai_api_key: process.env.AI_API_KEY,
+  };
+
   for (const [key, value] of Object.entries(aiSettings)) {
-    const existing = await dbHelper.get('SELECT key_name FROM platform_settings WHERE key_name = ?', [key]);
+    const existing = await dbHelper.get<{ key_name: string; value: string }>(
+      'SELECT key_name, value FROM platform_settings WHERE key_name = ?',
+      [key]
+    );
+
     if (!existing) {
       await dbHelper.run(
         'INSERT INTO platform_settings (key_name, value, updated_at) VALUES (?, ?, ?)',
         [key, value, now]
       );
-    } else if ((key === 'ai_api_key' || key === 'ai_model' || key === 'ai_endpoint') && value && value !== '') {
-      // Always update API key, model, and endpoint from environment variables if provided
+    } else if (envOverrides[key] !== undefined && envOverrides[key] !== '') {
       await dbHelper.run(
         'UPDATE platform_settings SET value = ?, updated_at = ? WHERE key_name = ?',
-        [value, now, key]
+        [envOverrides[key], now, key]
+      );
+    } else if (key === 'ai_system_prompt' && existing.value === legacySystemPrompt) {
+      // Upgrade the old default prompt once, without touching a prompt the
+      // admin customised.
+      await dbHelper.run(
+        'UPDATE platform_settings SET value = ?, updated_at = ? WHERE key_name = ?',
+        [defaultSystemPrompt, now, key]
       );
     }
   }

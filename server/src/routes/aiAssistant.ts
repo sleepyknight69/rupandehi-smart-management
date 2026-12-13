@@ -79,6 +79,22 @@ router.get('/conversations/:id/messages', requireActiveAdmin, async (req: Reques
     await ensureInitialized();
 
     const { id } = req.params;
+    if (!req.user || !req.businessId) {
+      res.status(401).json({ success: false, error: 'Authentication required' });
+      return;
+    }
+
+    // A conversation ID is not a capability. Only the owner in the current
+    // business may read its messages.
+    const conversation = await dbHelper.get(
+      'SELECT id FROM ai_conversations WHERE id = ? AND user_id = ? AND business_id = ?',
+      [id, req.user.id, req.businessId]
+    );
+    if (!conversation) {
+      res.status(404).json({ success: false, error: 'Conversation not found' });
+      return;
+    }
+
     const messages = await aiAssistant.getConversationMessages(id);
     res.json({ success: true, messages });
   } catch (err: any) {
@@ -185,7 +201,7 @@ router.put('/config', requireActiveAdmin, async (req: Request, res: Response) =>
   try {
     await ensureInitialized();
 
-    const updates = req.body;
+    const updates = req.body || {};
     const allowedKeys = [
       'enabled',
       'provider',
@@ -201,17 +217,24 @@ router.put('/config', requireActiveAdmin, async (req: Request, res: Response) =>
       'rateLimitPerDay',
     ];
 
-    const filteredUpdates: any = {};
+    // Pass camelCase fields through untouched. The service also accepts
+    // snake_case aliases and applies the values to the in-memory config
+    // immediately, so no server restart is needed after saving.
+    const filteredUpdates: Record<string, any> = {};
     for (const key of allowedKeys) {
       if (updates[key] !== undefined) {
-        // Convert camelCase to snake_case for config keys
-        const configKey = key.replace(/([A-Z])/g, '_$1').toLowerCase();
-        filteredUpdates[configKey] = updates[key];
+        filteredUpdates[key] = updates[key];
       }
     }
 
     await aiAssistant.updateConfig(filteredUpdates);
-    res.json({ success: true, message: 'AI configuration updated' });
+
+    const config = aiAssistant.getConfig();
+    res.json({
+      success: true,
+      message: 'AI configuration updated',
+      config: config ? { ...config, apiKey: config.apiKey ? '****' : '' } : null,
+    });
   } catch (err: any) {
     console.error('[AI Config Update Error]', err);
     res.status(500).json({ success: false, error: err.message });
@@ -272,21 +295,23 @@ router.get('/suggestions', requireActiveAdmin, async (req: Request, res: Respons
  */
 router.get('/activity-logs', requireActiveAdmin, async (req: Request, res: Response) => {
   try {
-    const limit = Math.min(parseInt(req.query.limit as string) || 50, 100);
-    const offset = parseInt(req.query.offset as string) || 0;
-    const userId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
-    const businessId = req.query.businessId as string | undefined;
+    if (!req.businessId) {
+      res.status(401).json({ success: false, error: 'Authentication required' });
+      return;
+    }
 
-    let whereClause = 'WHERE 1=1';
-    const params: any[] = [];
+    const limit = Math.min(Math.max(parseInt(req.query.limit as string) || 50, 1), 100);
+    const offset = Math.max(parseInt(req.query.offset as string) || 0, 0);
+    const userId = req.query.userId ? parseInt(req.query.userId as string) : undefined;
+
+    // Always scope to the caller's business. Cross-business logs are never
+    // exposed from the business AI endpoints.
+    let whereClause = 'WHERE business_id = ?';
+    const params: any[] = [req.businessId];
 
     if (userId) {
       whereClause += ' AND user_id = ?';
       params.push(userId);
-    }
-    if (businessId) {
-      whereClause += ' AND business_id = ?';
-      params.push(businessId);
     }
 
     const totalRow = await dbHelper.get<{ c: number }>(
@@ -326,46 +351,60 @@ router.get('/activity-logs', requireActiveAdmin, async (req: Request, res: Respo
  */
 router.get('/usage-stats', requireActiveAdmin, async (req: Request, res: Response) => {
   try {
-    const periodDays = parseInt(req.query.periodDays as string) || 30;
+    if (!req.businessId) {
+      res.status(401).json({ success: false, error: 'Authentication required' });
+      return;
+    }
+
+    const periodDays = Math.min(Math.max(parseInt(req.query.periodDays as string) || 30, 1), 365);
     const cutoffDate = new Date(Date.now() - periodDays * 24 * 60 * 60 * 1000).toISOString();
 
     const totalConversations = await dbHelper.get<{ c: number }>(
-      'SELECT COUNT(*) as c FROM ai_conversations WHERE created_at >= ?',
-      [cutoffDate]
+      'SELECT COUNT(*) as c FROM ai_conversations WHERE business_id = ? AND created_at >= ?',
+      [req.businessId, cutoffDate]
     );
 
     const totalMessages = await dbHelper.get<{ c: number }>(
-      'SELECT COUNT(*) as c FROM ai_messages WHERE created_at >= ?',
-      [cutoffDate]
+      `SELECT COUNT(*) as c
+       FROM ai_messages m
+       JOIN ai_conversations c ON c.id = m.conversation_id
+       WHERE c.business_id = ? AND m.created_at >= ?`,
+      [req.businessId, cutoffDate]
     );
 
     const uniqueUsers = await dbHelper.get<{ c: number }>(
-      'SELECT COUNT(DISTINCT user_id) as c FROM ai_conversations WHERE created_at >= ?',
-      [cutoffDate]
+      'SELECT COUNT(DISTINCT user_id) as c FROM ai_conversations WHERE business_id = ? AND created_at >= ?',
+      [req.businessId, cutoffDate]
     );
 
     const avgMessagesPerConv = await dbHelper.get<{ avg: number }>(
-      'SELECT AVG(message_count) as avg FROM ai_conversations WHERE created_at >= ?',
-      [cutoffDate]
+      'SELECT AVG(message_count) as avg FROM ai_conversations WHERE business_id = ? AND created_at >= ?',
+      [req.businessId, cutoffDate]
     );
 
-    const toolCalls = await dbHelper.all(
-      `SELECT JSON_EXTRACT(metadata, '$.toolCalls') as tool_calls, created_at
-       FROM ai_messages
-       WHERE role = 'assistant' AND created_at >= ? AND JSON_EXTRACT(metadata, '$.toolCalls') IS NOT NULL`,
-      [cutoffDate]
+    const toolCallRows = await dbHelper.all(
+      `SELECT JSON_EXTRACT(m.metadata, '$.toolCalls') as tool_calls
+       FROM ai_messages m
+       JOIN ai_conversations c ON c.id = m.conversation_id
+       WHERE c.business_id = ? AND m.role = 'assistant' AND m.created_at >= ?
+         AND JSON_EXTRACT(m.metadata, '$.toolCalls') IS NOT NULL`,
+      [req.businessId, cutoffDate]
     );
 
     const toolUsage: Record<string, number> = {};
-    for (const msg of toolCalls) {
-      if (msg.tool_calls) {
-        try {
-          const calls = JSON.parse(msg.tool_calls);
-          for (const call of calls) {
-            toolUsage[call.function?.name || 'unknown'] = (toolUsage[call.function?.name || 'unknown'] || 0) + 1;
-          }
-        } catch {}
+    for (const row of toolCallRows) {
+      let calls: any = row.tool_calls;
+      try {
+        if (typeof calls === 'string') calls = JSON.parse(calls);
+      } catch {
+        continue;
       }
+      if (!Array.isArray(calls)) continue;
+      for (const call of calls) {
+        const name = call?.function?.name || 'unknown';
+        toolUsage[name] = (toolUsage[name] || 0) + 1;
+      }
+    }
 
     res.json({
       success: true,
@@ -374,11 +413,10 @@ router.get('/usage-stats', requireActiveAdmin, async (req: Request, res: Respons
         totalConversations: totalConversations?.c || 0,
         totalMessages: totalMessages?.c || 0,
         uniqueUsers: uniqueUsers?.c || 0,
-        avgMessagesPerConversation: Math.round(avgMessagesPerConv?.avg || 0),
+        avgMessagesPerConversation: Math.round(Number(avgMessagesPerConv?.avg) || 0),
         toolUsage,
       },
     });
-  } // Close try block
   } catch (err: any) {
     console.error('[AI Usage Stats Error]', err);
     res.status(500).json({ success: false, error: err.message });

@@ -56,11 +56,16 @@ npm run dev
 
 ---
 
-## 🤖 Enable AI Assistant
+## 🤖 Enable AI Assistant (DeepSeek)
 1. Click the **purple sparkle button** (bottom-right) or press `Alt+Shift+A`
-2. Click **⚙️ Settings** (gear icon) in chat header
-3. Get free API key: https://integrate.api.nvidia.com/
-4. Paste key → Click **"Test Connection"** → **Enable** checkbox → Save
+2. Click **⚙️ Settings** (gear icon) in the chat header
+3. Get an API key: https://platform.deepseek.com/api_keys
+4. Set **Provider** to `DeepSeek`, keep model `deepseek-flash`
+5. Paste the key → click **Test Connection** → tick **Enable AI Assistant** → **Save**
+
+The assistant can then answer live ERP questions such as *"Who owes me the most money?"*, *"Which items are low on stock?"*, or *"What were my sales this month?"* — it reads your real business data through read-only tools.
+
+> Optional for deployments: set the `AI_*` environment variables (`AI_PROVIDER`, `AI_MODEL`, `AI_ENDPOINT`, `AI_API_KEY`, `AI_ENABLED`) in Docker/Render. For local use, the in-app AI Settings screen is all you need.
 
 ---
 

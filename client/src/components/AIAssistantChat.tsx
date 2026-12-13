@@ -44,6 +44,12 @@ import { AIConversation, AIMessage, AIChatRequest, AIChatResponse, AIConfigRespo
 import { Modal } from './Modal';
 import { showPopupAlert } from '../services/alert';
 
+const PROVIDER_DEFAULTS: Record<string, { label: string; model: string; endpoint: string }> = {
+  deepseek: { label: 'DeepSeek', model: 'deepseek-flash', endpoint: 'https://api.deepseek.com' },
+  nvidia: { label: 'NVIDIA (Nemotron)', model: 'nvidia/nemotron-3-ultra-550b-a55b', endpoint: 'https://integrate.api.nvidia.com/v1' },
+  openai: { label: 'OpenAI', model: 'gpt-4o', endpoint: 'https://api.openai.com/v1' },
+};
+
 interface AIAssistantChatProps {
   isOpen: boolean;
   onClose: () => void;
@@ -63,6 +69,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   const [isStreaming, setIsStreaming] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
   const [config, setConfig] = useState<any>(null);
+  const [configDraft, setConfigDraft] = useState<any>(null);
   const [showConfig, setShowConfig] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -104,9 +111,8 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
       const res = await api.ai.getConversations();
       if (res.success && res.conversations) {
         setConversations(res.conversations);
-        if (res.conversations.length > 0 && !currentConversationId) {
-          setCurrentConversationId(res.conversations[0].id);
-        }
+        // Do not auto-open an old conversation with an empty local message
+        // list. A fresh chat starts empty until the user clicks a conversation.
       }
     } catch (err: any) {
       console.error('[AI Assistant] Failed to load conversations:', err);
@@ -118,6 +124,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
       const res = await api.ai.getConfig();
       if (res.success && res.config) {
         setConfig(res.config);
+        setConfigDraft({ ...res.config, apiKey: '' });
       }
     } catch (err) {
       console.error('[AI Assistant] Failed to load config:', err);
@@ -147,10 +154,12 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   };
 
   const handleNewChat = async () => {
-    const newConvId = crypto.randomUUID();
-    setCurrentConversationId(newConvId);
+    // The server creates the conversation on the first message. Sending a
+    // client-generated ID here would violate the ai_messages foreign key.
+    setCurrentConversationId(null);
     setMessages([]);
     setInputValue('');
+    setError(null);
     setShowSuggestions(true);
   };
 
@@ -202,16 +211,16 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
     }
   };
 
-  const handleSendMessage = async () => {
-    if (!inputValue.trim() || isLoading) return;
-    
-    const userMessage = inputValue.trim();
+  const handleSendMessage = async (overrideText?: string, historyOverride?: AIMessage[]) => {
+    const userMessage = (overrideText ?? inputValue).trim();
+    if (!userMessage || isLoading) return;
+
     setInputValue('');
     setIsLoading(true);
     setError(null);
     setShowSuggestions(false);
 
-    // Add user message optimistically
+    // Add user message optimistically. It stays visible after the response.
     const tempUserMsg: AIMessage = {
       id: `temp-${Date.now()}`,
       conversationId: currentConversationId || '',
@@ -221,41 +230,44 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
     };
     setMessages(prev => [...prev, tempUserMsg]);
 
+    const baseMessages = historyOverride ?? messages;
+    const history = baseMessages
+      .filter(m =>
+        (m.role === 'user' || m.role === 'assistant') &&
+        !m.id.startsWith('error-') &&
+        !m.content.startsWith('Error:')
+      )
+      .map(m => ({ role: m.role, content: m.content }))
+      .concat({ role: 'user', content: userMessage });
+
     try {
-      const res = await api.ai.chat(
-        messages.map(m => ({ role: m.role, content: m.content })).concat({ role: 'user', content: userMessage }),
-        currentConversationId || undefined
-      ) as any;
+      const res = await api.ai.chat(history, currentConversationId || undefined) as any;
 
-      if (res.success) {
-        // Update conversation ID if new
-        if (!currentConversationId) {
-          setCurrentConversationId(res.conversationId);
-          loadConversations();
-        }
-
-        // Replace temp message with actual response
-        setMessages(prev => {
-          const filtered = prev.filter(m => m.id !== tempUserMsg.id);
-          return [...filtered, {
-            id: res.messageId,
-            conversationId: res.conversationId,
-            role: 'assistant',
-            content: res.response,
-            toolCalls: res.toolCalls,
-            createdAt: new Date().toISOString(),
-          }];
-        });
-      } else {
+      if (!res.success) {
         throw new Error(res.error || 'Failed to get response');
       }
+
+      if (res.conversationId && res.conversationId !== currentConversationId) {
+        setCurrentConversationId(res.conversationId);
+        loadConversations();
+      }
+
+      setMessages(prev => [...prev, {
+        id: res.messageId || `assistant-${Date.now()}`,
+        conversationId: res.conversationId || currentConversationId || '',
+        role: 'assistant',
+        content: res.response,
+        toolCalls: res.toolCalls,
+        createdAt: new Date().toISOString(),
+      }]);
     } catch (err: any) {
-      setError(err.message || 'Failed to send message');
+      const message = err.message || 'Failed to send message';
+      setError(message);
       setMessages(prev => [...prev, {
         id: `error-${Date.now()}`,
         conversationId: currentConversationId || '',
         role: 'assistant',
-        content: `Error: ${err.message || 'Failed to get response'}`,
+        content: `Error: ${message}`,
         createdAt: new Date().toISOString(),
       }]);
     } finally {
@@ -264,8 +276,18 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   };
 
   const handleSuggestionClick = (suggestion: string) => {
-    setInputValue(suggestion);
-    handleSendMessage();
+    handleSendMessage(suggestion);
+  };
+
+  const handleRegenerate = (assistantMessageId: string) => {
+    const index = messages.findIndex(m => m.id === assistantMessageId);
+    if (index < 0) return;
+    const lastUserMessage = [...messages.slice(0, index)].reverse().find(m => m.role === 'user');
+    if (!lastUserMessage) return;
+
+    const historyBeforeReply = messages.slice(0, index - 1);
+    setMessages(historyBeforeReply);
+    handleSendMessage(lastUserMessage.content, historyBeforeReply);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -275,22 +297,60 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
     }
   };
 
-  const handleConfigSave = async (newConfig: any) => {
+  const openConfig = () => {
+    setConfigDraft(config ? { ...config, apiKey: '' } : null);
+    setShowConfig(true);
+  };
+
+  const updateDraft = (patch: Record<string, any>) => {
+    setConfigDraft((prev: any) => ({ ...(prev || {}), ...patch }));
+  };
+
+  const handleProviderChange = (provider: string) => {
+    const defaults = PROVIDER_DEFAULTS[provider] || PROVIDER_DEFAULTS.deepseek;
+    setConfigDraft((prev: any) => ({
+      ...(prev || {}),
+      provider,
+      model: defaults.model,
+      endpoint: defaults.endpoint,
+    }));
+  };
+
+  const persistConfig = async (draft: any): Promise<boolean> => {
+    const payload = { ...(draft || {}) };
+    // An empty key means "keep the existing secret". The server also ignores
+    // the masked value, but omitting it avoids ever sending a placeholder.
+    if (!payload.apiKey) delete payload.apiKey;
+
+    const res = await api.ai.updateConfig(payload);
+    if (!res.success) {
+      throw new Error(res.error || 'Failed to save config');
+    }
+
+    const saved = res.config || { ...config, ...payload };
+    setConfig(saved);
+    setConfigDraft({ ...saved, apiKey: '' });
+    return true;
+  };
+
+  const handleConfigSave = async () => {
     try {
-      const res = await api.ai.updateConfig(newConfig);
-      if (res.success) {
-        setConfig({ ...config, ...newConfig });
-        setShowConfig(false);
-        showPopupAlert('AI configuration saved', 'Success');
-      }
+      setIsLoading(true);
+      await persistConfig(configDraft);
+      setShowConfig(false);
+      showPopupAlert('AI configuration saved', 'Success');
     } catch (err: any) {
       showPopupAlert(err.message || 'Failed to save config', 'Error');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleTestConnection = async () => {
     try {
       setIsLoading(true);
+      // Save first so the connection test uses the key/model currently in the form.
+      await persistConfig(configDraft);
       const res = await api.ai.testConnection();
       if (res.success) {
         showPopupAlert(`Connection successful! Latency: ${res.latencyMs}ms`, 'Success');
@@ -325,6 +385,10 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
   };
 
   const currentConversation = conversations.find(c => c.id === currentConversationId);
+  const providerLabel = PROVIDER_DEFAULTS[config?.provider]?.label || 'AI';
+  const modelLabel = config?.model || '';
+  const hasApiKey = Boolean(config?.apiKey);
+  const isConfigured = Boolean(config?.enabled && hasApiKey);
 
   if (!isOpen) return null;
 
@@ -346,14 +410,20 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
             </div>
             <div>
               <h2 className="font-semibold text-sm">RSM AI Assistant</h2>
-              <p className="text-[11px] text-slate-400">Nemotron 3 Ultra • Ready to help</p>
+              <p className="text-[11px] text-slate-400">
+                {isConfigured
+                  ? `${providerLabel}${modelLabel ? ` • ${modelLabel}` : ''} • Ready`
+                  : hasApiKey
+                    ? `${providerLabel} • Disabled`
+                    : 'Not configured • Open settings'}
+              </p>
             </div>
           </div>
         </div>
         
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowConfig(!showConfig)}
+            onClick={openConfig}
             className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
             title="Settings"
           >
@@ -385,41 +455,49 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
           subtitle="Configure the AI Assistant behavior and API connection"
         >
           <div className="space-y-4 max-h-[70vh] overflow-y-auto">
-            {config ? (
+            {configDraft ? (
               <React.Fragment>
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={config.enabled}
-                      onChange={(e) => handleConfigSave({ ...config, enabled: e.target.checked })}
+                      checked={Boolean(configDraft.enabled)}
+                      onChange={(e) => updateDraft({ enabled: e.target.checked })}
                       className="w-4 h-4 text-purple-600 border-slate-300 rounded focus:ring-purple-500"
                     />
                     <span className="text-sm font-medium text-slate-700">Enable AI Assistant</span>
                   </label>
+                  <p className="text-[11px] text-slate-500 mt-1 ml-7">
+                    The assistant can read ERP data but cannot create, edit, or delete records.
+                  </p>
                 </div>
 
                 <div className="space-y-3 text-sm">
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">Provider</label>
                     <select
-                      value={config.provider}
-                      onChange={(e) => handleConfigSave({ ...config, provider: e.target.value })}
+                      value={configDraft.provider || 'deepseek'}
+                      onChange={(e) => handleProviderChange(e.target.value)}
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                     >
+                      <option value="deepseek">DeepSeek (recommended for ERP)</option>
                       <option value="nvidia">NVIDIA (Nemotron)</option>
-                      <option value="deepseek">DeepSeek</option>
                       <option value="openai">OpenAI</option>
-                      <option value="anthropic">Anthropic</option>
                     </select>
+                    {configDraft.provider === 'deepseek' && (
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Get a key at platform.deepseek.com/api_keys. Use <code>deepseek-flash</code> or <code>deepseek-v4-pro</code>.
+                      </p>
+                    )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">Model</label>
                     <input
                       type="text"
-                      value={config.model}
-                      onChange={(e) => handleConfigSave({ ...config, model: e.target.value })}
+                      value={configDraft.model || ''}
+                      onChange={(e) => updateDraft({ model: e.target.value })}
+                      placeholder="deepseek-flash"
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                     />
                   </div>
@@ -428,8 +506,9 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                     <label className="block text-xs font-medium text-slate-700 mb-1">API Endpoint</label>
                     <input
                       type="text"
-                      value={config.endpoint}
-                      onChange={(e) => handleConfigSave({ ...config, endpoint: e.target.value })}
+                      value={configDraft.endpoint || ''}
+                      onChange={(e) => updateDraft({ endpoint: e.target.value })}
+                      placeholder="https://api.deepseek.com"
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                     />
                   </div>
@@ -439,9 +518,9 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                     <div className="relative">
                       <input
                         type="password"
-                        value={config.apiKey === '****' ? '' : config.apiKey}
-                        onChange={(e) => handleConfigSave({ ...config, apiKey: e.target.value })}
-                        placeholder="Enter API key"
+                        value={configDraft.apiKey || ''}
+                        onChange={(e) => updateDraft({ apiKey: e.target.value })}
+                        placeholder={config?.apiKey ? 'Saved • leave blank to keep' : 'sk-...'}
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 pr-10"
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">Stored securely</span>
@@ -453,8 +532,8 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                       <label className="block text-xs font-medium text-slate-700 mb-1">Max Tokens</label>
                       <input
                         type="number"
-                        value={config.maxTokens}
-                        onChange={(e) => handleConfigSave({ ...config, maxTokens: parseInt(e.target.value) })}
+                        value={configDraft.maxTokens ?? 4096}
+                        onChange={(e) => updateDraft({ maxTokens: parseInt(e.target.value) })}
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500"
                       />
                     </div>
@@ -465,8 +544,8 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                         step="0.1"
                         min="0"
                         max="2"
-                        value={config.temperature}
-                        onChange={(e) => handleConfigSave({ ...config, temperature: parseFloat(e.target.value) })}
+                        value={configDraft.temperature ?? 0.3}
+                        onChange={(e) => updateDraft({ temperature: parseFloat(e.target.value) })}
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500"
                       />
                     </div>
@@ -475,31 +554,32 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">System Prompt</label>
                     <textarea
-                      value={config.systemPrompt}
-                      onChange={(e) => handleConfigSave({ ...config, systemPrompt: e.target.value })}
+                      value={configDraft.systemPrompt || ''}
+                      onChange={(e) => updateDraft({ systemPrompt: e.target.value })}
                       rows={4}
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 font-mono text-xs"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Rate Limit (per minute)</label>
-                    <input
-                      type="number"
-                      value={config.rateLimitPerMinute}
-                      onChange={(e) => handleConfigSave({ ...config, rateLimitPerMinute: parseInt(e.target.value) })}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Rate Limit (per day)</label>
-                    <input
-                      type="number"
-                      value={config.rateLimitPerDay}
-                      onChange={(e) => handleConfigSave({ ...config, rateLimitPerDay: parseInt(e.target.value) })}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500"
-                    />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Rate Limit (per minute)</label>
+                      <input
+                        type="number"
+                        value={configDraft.rateLimitPerMinute ?? 30}
+                        onChange={(e) => updateDraft({ rateLimitPerMinute: parseInt(e.target.value) })}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Rate Limit (per day)</label>
+                      <input
+                        type="number"
+                        value={configDraft.rateLimitPerDay ?? 500}
+                        onChange={(e) => updateDraft({ rateLimitPerDay: parseInt(e.target.value) })}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
                   </div>
 
                   <div className="flex gap-2 pt-2 border-t border-slate-200">
@@ -509,13 +589,20 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                       className="flex-1 px-4 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       <Zap className="w-4 h-4" />
-                      Test Connection
+                      Test &amp; Save
+                    </button>
+                    <button
+                      onClick={handleConfigSave}
+                      disabled={isLoading}
+                      className="flex-1 px-4 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors disabled:opacity-50"
+                    >
+                      Save
                     </button>
                     <button
                       onClick={() => setShowConfig(false)}
-                      className="flex-1 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors"
+                      className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors"
                     >
-                      Close
+                      Cancel
                     </button>
                   </div>
                 </div>
@@ -652,14 +739,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                           <Copy className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => {
-                            // Regenerate - resend last user message
-                            const lastUserMsg = [...messages].reverse().find(m => m.role === 'user');
-                            if (lastUserMsg) {
-                              setInputValue(lastUserMsg.content);
-                              handleSendMessage();
-                            }
-                          }}
+                          onClick={() => handleRegenerate(message.id)}
                           className="p-1 text-slate-400 hover:text-slate-600 rounded transition-colors"
                           title="Regenerate"
                         >
@@ -742,7 +822,7 @@ export const AIAssistantChat: React.FC<AIAssistantChatProps> = ({
                 </div>
               </div>
               <button
-                onClick={handleSendMessage}
+                onClick={() => handleSendMessage()}
                 disabled={!inputValue.trim() || isLoading}
                 className="p-3 text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors"
                 aria-label="Send message"
