@@ -1534,7 +1534,7 @@ export const SalesEntry: React.FC<SalesEntryProps> = ({
 
             <div className="flex justify-between text-base font-bold text-slate-900 pt-2 border-t-2 border-slate-800">
               <span>Grand Total:</span>
-              <span className="text-xl font-medium tabular-nums text-rsm-700 font-sans" style={{ fontFamily: "'Noto Sans', 'Segoe UI', system-ui, sans-serif" }}>
+              <span className="text-xl font-medium tabular-nums text-rsm-700 font-sans">
                 NPR {grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </span>
             </div>

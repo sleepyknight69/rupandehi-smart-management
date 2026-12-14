@@ -117,10 +117,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
             </div>
             <div className="leading-tight min-w-0">
-              <span className="block text-sm font-bold text-white tracking-wide truncate">
+              <span className="block text-sm font-extrabold text-white tracking-tight truncate">
                 {settings?.short_name || 'RSM'}
               </span>
-              <span className="block text-[11px] text-slate-400 truncate max-w-[170px]">
+              <span className="block text-[11px] font-medium text-slate-400 truncate max-w-[170px]">
                 {settings?.business_name || 'My Business'}
               </span>
             </div>

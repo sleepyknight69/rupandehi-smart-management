@@ -1,20 +1,35 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   html {
-    font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 
   body {
     @apply bg-slate-50 text-slate-900 antialiased font-sans;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    /* Plus Jakarta Sans is a variable font; 450 gives a warmer, less thin
+       body weight than the old Inter 300/400 setup while staying readable. */
+    font-weight: 450;
+    letter-spacing: -0.004em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Strong, humanist headings and emphasis instead of uniformly slim text. */
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    letter-spacing: -0.018em;
+  }
+
+  h1, h2 {
+    font-weight: 750;
+  }
+
+  strong, b {
+    font-weight: 700;
   }
 
   /* Compact table styling for wholesale accounting */
